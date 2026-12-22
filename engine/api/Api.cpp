@@ -1,12 +1,17 @@
 #include "api/Api.h"
 
+#include "core/Json.h"
 #include "navmesh/NavMesh.h"
 #include "sim/Colliders.h"
+#include "sim/Visibility.h"
 
 #include <memory>
+#include <set>
 
 namespace chora::api {
 namespace {
+
+using IKore::json::Value;
 
 // Writes compact JSON; keys are given in the order wanted.
 class Json {
@@ -48,6 +53,26 @@ private:
 };
 
 [[noreturn]] void bad(const std::string& what) { throw Error("request.invalid", what); }
+Value parse(const std::string& json) {
+    Value v;
+    if (!IKore::json::parse(json, v) || !v.isObj()) bad("not a JSON object");
+    return v;
+}
+double number(const Value& o, const char* key, double lo, double hi) {
+    const Value& v = o.at(key);
+    if (!v.isNum() || !(v.num >= lo && v.num <= hi)) bad(std::string("'") + key + "' is missing or out of range");
+    return v.num;
+}
+V3 position(const Value& o) {
+    const Value& p = o.at("at");
+    if (p.size() != 3) bad("'at' must be [x, y, z]");
+    V3 r;
+    for (std::size_t i = 0; i < 3; ++i) {
+        if (!p[i].isNum() || !(std::fabs(p[i].num) <= static_cast<double>(kMaxCoord))) bad("'at' is out of range");
+        r[i] = p[i].num / kUnitsPerMetre;
+    }
+    return r;
+}
 std::int64_t squareCm(double m2) { return roundUnits(m2 * 1e4); }
 
 void width(Json& j, const Scene& s, const ClearWidth& c) {
@@ -99,6 +124,57 @@ std::string encroachmentReport(const Scene& s) {
     j.open('[');
     for (const Encroachment& e : encroachments(s)) j.open('{').key("a").str(e.a).key("b").str(e.b).key("depth").num(e.depth).close('}');
     return j.close(']').take();
+}
+
+std::string sightlines(const Scene& s, const std::string& request, int threads) {
+    const Value rq = parse(request);
+    VisibilityOptions opt;
+    opt.cell = number(rq, "cell", 200, 100000) / kUnitsPerMetre;
+    opt.targetHeight = number(rq, "target_height", 0, 100000) / kUnitsPerMetre;
+    opt.threads = threads;
+    std::vector<Sensor> sensors;
+    std::set<int> floors;
+    for (const Value& o : rq.at("sensors").arr) {
+        Sensor x;
+        x.id = o.at("id").asStr();
+        x.floor = s.floorIndex(o.at("floor").asStr());
+        if (x.floor < 0) bad("sensor '" + x.id + "' is on an unknown floor");
+        x.position = position(o);
+        x.yawDeg = number(o, "yaw_mdeg", -360000, 360000) / 1000.0;
+        x.pitchDeg = number(o, "pitch_mdeg", -90000, 90000) / 1000.0;
+        x.fovDeg = number(o, "fov_mdeg", 1, 360000) / 1000.0;
+        x.verticalFovDeg = number(o, "vfov_mdeg", 1, 180000) / 1000.0;
+        x.range = number(o, "range", 1, 1e7) / kUnitsPerMetre;
+        floors.insert(x.floor);
+        sensors.push_back(std::move(x));
+        if (sensors.size() > 254) bad("more than 254 sensors");
+    }
+    const TriangleSoup soup = triangulate(s);
+    const Bvh bvh(soup.triangles);
+    Json j;
+    j.open('{').key("floors").open('[');
+    std::int64_t walkable = 0, seen = 0;
+    for (const int f : floors) {
+        const VisibilityGrid g = visibility(s, bvh, f, sensors, opt);
+        walkable += g.walkable;
+        seen += g.seen;
+        j.open('{').key("floor").str(s.floors[f].id).key("cells").num(g.walkable).key("seen").num(g.seen);
+        j.key("coverage_ppm").num(g.walkable ? g.seen * 1000000 / g.walkable : 0).key("grid_sha256").str(gridHash(g)).close('}');
+    }
+    j.close(']').key("coverage_ppm").num(walkable ? seen * 1000000 / walkable : 0);
+    const auto ends = [&](const char* key) {
+        std::vector<Endpoint> v;
+        for (const Value& o : rq.at(key).arr) v.push_back({o.at("id").asStr(), position(o)});
+        if (v.size() > 1000) bad("more than 1000 endpoints");
+        return v;
+    };
+    const auto tx = ends("emitters"), rx = ends("receivers");
+    const auto blocked = occlusionMatrix(bvh, tx, rx);
+    j.key("occluded").open('[');
+    for (std::size_t i = 0; i < tx.size(); ++i)
+        for (std::size_t k = 0; k < rx.size(); ++k)
+            if (blocked[i * rx.size() + k]) j.open('[').str(tx[i].id).str(rx[k].id).close(']');
+    return j.close(']').key("pairs").num(static_cast<std::int64_t>(blocked.size())).close('}').take();
 }
 
 std::string planJson(const importers::Plan& p) {

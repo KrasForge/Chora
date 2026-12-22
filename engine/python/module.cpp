@@ -47,6 +47,7 @@ NB_MODULE(_engine, m) {
     m.def("check_scene", [](const std::string& s, const api::Geometry& g) { api::loadScene(s, g); }, release);
     m.def("analyze", [](const std::string& s, const api::Geometry& g, std::int64_t body, std::int64_t need) { return api::analyze(api::loadScene(s, g), body, need); }, release);
     m.def("encroachments", [](const std::string& s, const api::Geometry& g) { return api::encroachmentReport(api::loadScene(s, g)); }, release);
+    m.def("sightlines", [](const std::string& s, const api::Geometry& g, const std::string& rq, int threads) { return api::sightlines(api::loadScene(s, g), rq, threads); }, release);
     m.def("room_solids", [](const std::string& s, const api::Geometry& g) { return api::roomSolids(api::loadScene(s, g)); }, release);
 
     // Importers. Arrays are read in place, without copying the column buffers.

@@ -6,6 +6,7 @@ from typing import Any
 
 from chora import _engine
 from chora.bundle import SceneBundle
+from chora.canonical import dumps
 from chora.errors import ChoraError
 
 
@@ -30,6 +31,10 @@ def analyze(b: SceneBundle, body_radius: int, required: int) -> dict[str, Any]:
 
 def encroachments(b: SceneBundle) -> list[dict[str, Any]]:
     return json.loads(call(_engine.encroachments, b.scene_json, b.geometry))
+
+
+def sightlines(b: SceneBundle, request: dict[str, Any], threads: int = 4) -> dict[str, Any]:
+    return json.loads(call(_engine.sightlines, b.scene_json, b.geometry, dumps(request), threads))
 
 
 def room_solids(b: SceneBundle) -> list[dict[str, Any]]:

@@ -18,6 +18,9 @@ Scene loadScene(const std::string& scene, const Geometry& geometry);
 
 std::string analyze(const Scene& scene, std::int64_t bodyRadius, std::int64_t requiredClearance);
 std::string encroachmentReport(const Scene& scene);
+// `request`: {"cell":2500,"target_height":10000,"sensors":[{"id","floor","at":[x,y,z],"yaw_mdeg",
+// "pitch_mdeg","fov_mdeg","vfov_mdeg","range"}],"emitters":[...],"receivers":[{"id","at"}]}
+std::string sightlines(const Scene& scene, const std::string& request, int threads);
 
 std::string planJson(const importers::Plan& plan);
 // Rooms as watertight solids: [{"id","floor","area_cm2","mesh":{"t","v"}}]

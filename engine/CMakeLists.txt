@@ -1,6 +1,8 @@
 # Optional pieces, off by default because they need more than a C++17 compiler.
 option(CHORA_BUILD_PYTHON "Build the chora._engine Python module (needs nanobind)" OFF)
 
+find_package(Threads REQUIRED)
+
 add_library(chora_engine STATIC
     api/Api.cpp
     scene/Scene.cpp
@@ -9,11 +11,13 @@ add_library(chora_engine STATIC
     importers/StepWkb.cpp
     navmesh/Cdt.cpp
     navmesh/NavMesh.cpp
+    sim/Bvh.cpp
     sim/Colliders.cpp
+    sim/Visibility.cpp
 )
 target_include_directories(chora_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(chora_engine PRIVATE CHORA_VERSION="${PROJECT_VERSION}")
-target_link_libraries(chora_engine PUBLIC chora_charta)
+target_link_libraries(chora_engine PUBLIC chora_charta Threads::Threads)
 set_target_properties(chora_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(MSVC)
     target_compile_options(chora_engine PRIVATE /W3)
