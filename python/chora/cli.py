@@ -23,6 +23,7 @@ def _parser() -> argparse.ArgumentParser:
     c = sub.add_parser("simulate", help="run every check and write a receipt")
     c.add_argument("scene", help="scene digest, 8 or more digits")
     c.add_argument("scenario", help="chora.scenario-v1 file in the workspace")
+    c.add_argument("--evidence", help="folder with cited Noesis bundles and documents")
     c.add_argument("--key", default=os.environ.get("CHORA_SIGNING_KEY"), help="Ed25519 private key (default: $CHORA_SIGNING_KEY)")
     c.add_argument("--no-render", action="store_true", help="leave the pictures out, e.g. where EGL is missing")
     c.add_argument("--out", type=Path, help="also copy the run to this new folder")
@@ -38,6 +39,10 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("run", type=Path)
     c.add_argument("--trusted", type=Path, default=os.environ.get("CHORA_TRUSTED_KEYS"), help="chora.trusted-keys-v1 file (default: $CHORA_TRUSTED_KEYS)")
     c.add_argument("--replay", action="store_true", help="also run all checks again and compare")
+    c = sub.add_parser("review-card", help="write a review card comparing two runs")
+    c.add_argument("baseline")
+    c.add_argument("proposal")
+    c.add_argument("out", type=Path)
     c = sub.add_parser("keygen", help="make a signing key and print its trusted-keys file")
     c.add_argument("path", type=Path)
     c = sub.add_parser("serve", help="start the MCP server")
@@ -66,6 +71,12 @@ def _run(a: argparse.Namespace) -> int:
 
         serve(ws.root, a.host, a.port)
         return 0
+    if a.command == "review-card":
+        from chora.modulo import write_card
+
+        write_card(ws.run(a.baseline), ws.run(a.proposal), a.out)
+        print(a.out / "card.md")
+        return 0
     if a.command == "import-scene":
         answer = service.import_scene(ws, a.manifest)
     elif a.command == "rewind":
@@ -75,7 +86,7 @@ def _run(a: argparse.Namespace) -> int:
     else:
         if a.out and a.out.exists():
             raise ChoraError("file.exists", f"{a.out} exists already")
-        answer = service.simulate(ws, a.scene, a.scenario, a.key, not a.no_render)
+        answer = service.simulate(ws, a.scene, a.scenario, a.evidence, a.key, not a.no_render)
         run = json.loads(answer)
         if a.out:
             shutil.copytree(ws.path(f".chora/runs/{run['run']}"), a.out)

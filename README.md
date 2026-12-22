@@ -25,6 +25,7 @@ chora keygen key.pem > trusted.json                       # once; key.pem is not
 chora import-scene hall/manifest.json                     # prints the scene digest
 chora simulate 3f2a91c0 scenario.json --key key.pem --out run
 chora verify-receipt run --trusted trusted.json           # offline; --replay also repeats the checks
+chora review-card <run> <run> card/                       # side by side, for a reviewer
 chora serve                                               # MCP on 127.0.0.1:8200/mcp
 ```
 
@@ -62,8 +63,9 @@ A check that cannot run has the status `error`, and a receipt with any `fail` or
 approved. The verdict follows from the recorded report alone; `verify-receipt` works it out again, so a
 signature cannot vouch for a verdict that the measurements do not support.
 
-A limit marked `regulatory` must cite its source. Citations cannot be checked yet, so such a limit
-always has the status `error`.
+A limit is either `project` (chosen by you) or `regulatory`. A regulatory one must cite a passage in a
+Noesis evidence bundle: document digest, character range, quote, jurisdiction and edition. The quote
+must be in the document at that place and must contain the value with its unit.
 
 ### MCP
 
@@ -72,6 +74,10 @@ Six tools: `import_scene`, `analyze_topology_and_clearance`, `simulate_scenario`
 `.praxis/artifacts/` and are named as `artifact://<sha256>.<ext>`. Calls are confined to the workspace
 folder and run in their own process with a time and memory limit. The server has no login. It listens
 on localhost; anywhere else the network has to decide who may reach it.
+
+### Modulo
+
+Modulo cannot receive cards from outside yet. `chora review-card` writes the card as a folder instead.
 
 ## Limits of the model
 

@@ -1,6 +1,7 @@
 """Signing and offline verification of receipts and the run folders that hold them.
 
-A run folder has ``receipt.json``, ``report.json``, ``scenario.json``, ``scene/`` and ``renders/``.
+A run folder has ``receipt.json``, ``report.json``, ``scenario.json``, ``scene/``, ``renders/`` and,
+when limits are cited, ``evidence/``.
 """
 
 import base64
@@ -20,6 +21,7 @@ from chora import schema, verify
 from chora.bundle import SceneBundle, read_file
 from chora.canonical import digest, dumps, loads, sha256
 from chora.errors import ChoraError
+from chora.evidence import EvidenceStore
 
 _RAW = (serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 
@@ -88,19 +90,21 @@ class Run:
     scenario: dict[str, Any]
     images: dict[str, bytes] = field(default_factory=dict)  # by PNG digest
 
-    def save(self, folder: Path) -> None:
+    def save(self, folder: Path, evidence: EvidenceStore | None = None) -> None:
         (folder / "renders").mkdir(parents=True, exist_ok=True)
         self.bundle.save(folder / "scene")
         (folder / "scenario.json").write_text(dumps(self.scenario), encoding="utf-8")
         (folder / "report.json").write_text(dumps(self.report), encoding="utf-8")
         for name, png in self.images.items():
             (folder / "renders" / f"{name}.png").write_bytes(png)
+        if evidence:
+            evidence.copy_cited(list(self.scenario["assertions"].values()), folder / "evidence")
         (folder / "receipt.json").write_text(dumps(self.receipt), encoding="utf-8")  # last: its presence means complete
 
 
-def run_checks(bundle: SceneBundle, scenario: dict[str, Any], *, key: Ed25519PrivateKey | None = None, render: bool = True) -> Run:
+def run_checks(bundle: SceneBundle, scenario: dict[str, Any], *, evidence: EvidenceStore | None = None, key: Ed25519PrivateKey | None = None, render: bool = True) -> Run:
     verify.check_scenario(scenario)
-    report, session = verify.measure(bundle, scenario)
+    report, session = verify.measure(bundle, scenario, evidence)
     predicates, _, _ = verify.judge(scenario, report)
     drawn = verify.pictures(bundle, report, predicates, session) if render else []
     receipt = verify.body(bundle, scenario, report, [meta for meta, _ in drawn])
@@ -130,6 +134,11 @@ def verify_run(folder: Path, trusted: dict[str, Ed25519PublicKey], *, replay: bo
     for name, png in run.images.items():
         if sha256(png) != name:
             raise ChoraError("receipt.artifact", f"render {name[:16]} does not match its digest")
+    cited = [t for t in run.scenario["assertions"].values() if t["kind"] == "regulatory"]
+    if cited and r["approved"]:  # a failed receipt may exist precisely because a citation is broken
+        store = EvidenceStore(folder / "evidence")
+        for threshold in cited:
+            store.verify(threshold)
     expected = verify.body(run.bundle, run.scenario, run.report, r["renders"])
     for name in ("predicates", "not_configured", "approved", "simulation", "sim_seed", "scope"):
         if r[name] != expected[name]:
@@ -137,7 +146,8 @@ def verify_run(folder: Path, trusted: dict[str, Ed25519PublicKey], *, replay: bo
     if replay:
         if r["engine"] != expected["engine"]:
             raise ChoraError("replay.engine", f"the receipt was made by {r['engine']}, this is {expected['engine']}")
-        report, _ = verify.measure(run.bundle, run.scenario)
+        store = EvidenceStore(folder / "evidence") if cited else None
+        report, _ = verify.measure(run.bundle, run.scenario, store)
         if digest(report) != r["report_sha256"]:
             raise ChoraError("replay.differs", "running the checks again gives another report")
     return r

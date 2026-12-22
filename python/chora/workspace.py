@@ -65,9 +65,9 @@ class Workspace:
     def scenario(self, source: str | dict[str, Any]) -> dict[str, Any]:
         return loads(read_file(self.path(source))) if isinstance(source, str) else source
 
-    def save_run(self, run: Run) -> str:
+    def save_run(self, run: Run, evidence: Any = None) -> str:
         ident = digest(run.receipt)
-        run.save(self.path(f".chora/runs/{ident}"))
+        run.save(self.path(f".chora/runs/{ident}"), evidence)
         return ident
 
     def run(self, ident: str) -> Run:

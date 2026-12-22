@@ -5,11 +5,13 @@ import sys
 
 import pytest
 from chora import native
-from chora.canonical import dumps
+from chora.canonical import dumps, loads, sha256
 from chora.errors import ChoraError
+from chora.evidence import _IDENTITY, EvidenceStore, _tag, threshold_from
 from chora.ingest.build import build
+from chora.modulo import write_card
 from chora.receipt import load_key, load_trusted, new_key, run_checks, sign, verify_run
-from chora.units import length, milliseconds, ppm
+from chora.units import length, mentions, milliseconds, ppm
 from conftest import manifest, scenario
 
 
@@ -190,12 +192,86 @@ def test_sightlines():
 def test_units():
     assert length("1.00", "m") == 10000 and length("36", "in") == 9144 and length("0.00001", "m") == 1  # rounded up
     assert milliseconds("2.5", "min") == 150000 and ppm("80", "percent") == 800000
+    assert mentions("at least 0,90 m wide", "0.9", "m") and mentions("36 inches minimum", "36", "in")
+    assert not mentions("at least 10.90 m wide", "0.9", "m") and not mentions("0.90 mm", "0.9", "m")
     assert code_of(length, "1", "s") == "threshold.unit" and code_of(length, "1e3", "m") == "threshold.value"
 
 
-def test_a_cited_limit_cannot_pass_unchecked():
-    span = {"document_id": "d", "doc_sha256": "0" * 64, "char_start": 0, "char_end": 6, "quote": "1.00 m", "jurisdiction": "x", "edition": "x", "bundle_id": "sha256:" + "0" * 64, "object_id": "o"}
+# ---- citations. The document is made up for these tests and quotes no real standard. ----
+
+TEXT = "EXAMPLE RULES (fictional)\n\n4.2 Every escape route shall have a clear width of at least 1.00 m.\n"
+QUOTE = "a clear width of at least 1.00 m"
+
+
+def evidence(folder, text=TEXT, value="1.00", **changes):
+    start = TEXT.index(QUOTE)
+    locator = {"cited": True, "document_id": "example-rules", "doc_sha256": sha256(TEXT), "char_start": start, "char_end": start + len(QUOTE)}
+    obj = {"id": "ev-1", "type": "evidence", "payload": {"locator": locator, "quote": QUOTE, "jurisdiction": "Example Town", "edition": "2026"} | changes, "references": []}
+    obj["sha256"] = _tag(obj)
+    bundle = {
+        "contract": "noesis-evidence-bundle-v1", "created_at_ms": 0, "operation": {"type": "example"}, "roots": ["ev-1"], "external_references": [],
+        "completeness": {"status": "complete"}, "manifest": {"entries": [{"id": "ev-1", "sha256": obj["sha256"]}]}, "objects": [obj],
+    }  # fmt: skip
+    bundle["bundle_id"] = _tag({k: bundle[k] for k in _IDENTITY})
+    (folder / "bundles").mkdir(parents=True)
+    (folder / "documents").mkdir()
+    (folder / "bundles" / "b.json").write_text(json.dumps(bundle))
+    (folder / "documents" / f"{sha256(TEXT)}.txt").write_text(text)
+    return bundle
+
+
+def test_cited_threshold_is_carried_into_the_receipt(tmp_path, keys):
+    key, trusted_file = keys
     s = scenario()
-    s["assertions"]["min_clearance"] = {"value": "1.00", "unit": "m", "kind": "regulatory", "citation": span}
-    run = run_checks(build_hall(), s, render=False)
-    assert not run.receipt["approved"] and failing(run) == {"min_clearance": "error"}
+    s["assertions"]["min_clearance"] = threshold_from(evidence(tmp_path / "ev"), "ev-1", "1.00", "m")
+    store = EvidenceStore(tmp_path / "ev")
+    run = run_checks(build_hall(), s, evidence=store, key=key, render=False)
+    assert run.receipt["approved"]
+    cited = run.receipt["predicates"][1]["threshold"]["citation"]
+    assert TEXT[cited["char_start"] : cited["char_end"]] == QUOTE and cited["doc_sha256"] == sha256(TEXT)
+    run.save(tmp_path / "run", store)
+    assert verify_run(tmp_path / "run", load_trusted(trusted_file), replay=True)["approved"]
+    shutil.rmtree(tmp_path / "run/evidence/documents")
+    assert code_of(verify_run, tmp_path / "run", load_trusted(trusted_file)) == "citation.document_missing"
+    assert failing(run_checks(build_hall(), s, render=False)) == {"min_clearance": "error"}  # no evidence given
+
+
+def test_broken_citations_fail(tmp_path):
+    s = scenario()
+    good = threshold_from(evidence(tmp_path / "ev"), "ev-1", "1.00", "m")
+    store = EvidenceStore(tmp_path / "ev")
+    c = good["citation"]
+    cases = [
+        (good | {"value": "0.80"}, "citation.value"),
+        (good | {"unit": "cm"}, "citation.value"),
+        (good | {"citation": c | {"char_start": c["char_start"] - 1}}, "citation.mismatch"),
+        (good | {"citation": c | {"doc_sha256": "0" * 64}}, "citation.mismatch"),
+        (good | {"citation": c | {"edition": "2020"}}, "citation.mismatch"),
+        (good | {"citation": c | {"bundle_id": "sha256:" + "0" * 64}}, "citation.bundle_missing"),
+    ]
+    for threshold, code in cases:
+        assert code_of(store.verify, threshold) == code
+        s["assertions"]["min_clearance"] = threshold
+        assert failing(run_checks(build_hall(), s, evidence=store, render=False)) == {"min_clearance": "error"}
+    evidence(tmp_path / "changed", text=TEXT.replace("1.00", "0.80"))
+    assert code_of(EvidenceStore(tmp_path / "changed").verify, good) == "citation.document_changed"
+    raw = (tmp_path / "ev/bundles/b.json").read_text()
+    (tmp_path / "ev/bundles/b.json").write_text(raw.replace("Example Town", "Another Town"))
+    assert code_of(EvidenceStore, tmp_path / "ev") == "evidence.digest"
+    del good["citation"]
+    s["assertions"]["min_clearance"] = good
+    assert code_of(run_checks, build_hall(), s, render=False) == "schema.invalid"
+
+
+def test_review_card(tmp_path, render):
+    if not render:
+        pytest.skip("no EGL")
+    a, b = run_checks(build_hall(3.4), scenario()), run_checks(build_hall(), scenario())
+    card = write_card(a, b, tmp_path / "card")
+    assert card["baseline"]["approved"] is False and card["proposal"]["approved"] is True
+    text = (tmp_path / "card/card.md").read_text()
+    assert "0.75 m (fail)" in text and "1.20 m (pass)" in text
+    for side in ("baseline", "proposal"):
+        for path in card[side]["renders"].values():
+            assert sha256((tmp_path / "card" / path).read_bytes()) in path
+    assert loads((tmp_path / "card/card.json").read_bytes()) == card

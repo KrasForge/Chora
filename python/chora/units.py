@@ -9,7 +9,14 @@ GRID = 10000  # scene units per metre
 _LENGTH = {"m": Fraction(1), "cm": Fraction(1, 100), "mm": Fraction(1, 1000), "in": Fraction(254, 10000), "ft": Fraction(3048, 10000)}
 _TIME = {"s": Fraction(1), "min": Fraction(60)}
 _RATIO = {"ratio": Fraction(1), "percent": Fraction(1, 100)}
+_ALIASES = {
+    "metre": "m", "metres": "m", "meter": "m", "meters": "m", "millimetre": "mm", "millimetres": "mm", "millimeters": "mm",
+    "centimetre": "cm", "centimetres": "cm", "centimeters": "cm", "inch": "in", "inches": "in", '"': "in", "foot": "ft", "feet": "ft",
+    "second": "s", "seconds": "s", "sec": "s", "minute": "min", "minutes": "min", "%": "percent", "per cent": "percent",
+}  # fmt: skip
 _NUMBER = r"\d{1,9}(?:\.\d{1,9})?"
+_WORDS = "|".join(sorted((re.escape(u) for u in {*_LENGTH, *_TIME, *_RATIO, *_ALIASES}), key=len, reverse=True))
+_QUANTITY = re.compile(rf"(?<![\w.,])({_NUMBER}|\d{{1,9}},\d{{1,9}})\s*({_WORDS})(?![\w])", re.IGNORECASE)
 
 
 def number(text: str) -> Fraction:
@@ -43,3 +50,11 @@ def ppm(value: str, unit: str) -> int:
     if f > 1_000_000:
         raise ChoraError("threshold.value", "a proportion cannot exceed 100 percent")
     return _up(f)
+
+
+def mentions(text: str, value: str, unit: str) -> bool:
+    """Whether the text states this value in this unit, e.g. ``0,90 m`` for ("0.9", "m")."""
+    want = number(value)
+    return any(
+        Fraction(n.replace(",", ".")) == want and _ALIASES.get(u.lower(), u.lower()) == unit for n, u in _QUANTITY.findall(text)
+    )

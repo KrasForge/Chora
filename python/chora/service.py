@@ -8,6 +8,7 @@ from chora import native, verify
 from chora.bundle import SceneBundle
 from chora.canonical import digest, dumps
 from chora.errors import ChoraError
+from chora.evidence import EvidenceStore
 from chora.ingest.build import build, edit
 from chora.receipt import Run, load_key, run_checks
 from chora.workspace import Workspace
@@ -26,6 +27,10 @@ def _limits(bundle: SceneBundle, scenario: dict[str, Any] | None = None) -> None
             raise ChoraError("limit.ticks", f"more than {MAX_TICKS} ticks")
         if sum(g["count"] for g in scenario["groups"]) > MAX_AGENTS:
             raise ChoraError("limit.agents", f"more than {MAX_AGENTS} people")
+
+
+def _evidence(ws: Workspace, folder: str | None) -> EvidenceStore | None:
+    return EvidenceStore(ws.path(folder)) if folder else None
 
 
 def import_scene(ws: Workspace, manifest: str | None = None, base: str | None = None, edits: list[dict[str, Any]] | None = None) -> str:
@@ -91,11 +96,12 @@ def _verdict(ws: Workspace, run: Run, ident: str) -> dict[str, Any]:
     return out
 
 
-def simulate(ws: Workspace, scene: str, scenario: str | dict[str, Any], key: str | None = None, render: bool = True) -> str:
+def simulate(ws: Workspace, scene: str, scenario: str | dict[str, Any], evidence: str | None = None, key: str | None = None, render: bool = True) -> str:
     bundle, doc = ws.scene(scene), ws.scenario(scenario)
     _limits(bundle, doc)
-    run = run_checks(bundle, doc, key=load_key(Path(key)) if key else None, render=render)
-    ident = ws.save_run(run)
+    store = _evidence(ws, evidence)
+    run = run_checks(bundle, doc, evidence=store, key=load_key(Path(key)) if key else None, render=render)
+    ident = ws.save_run(run, store)
     return ws.fit(_verdict(ws, run, ident), ("renders", "checks"))
 
 

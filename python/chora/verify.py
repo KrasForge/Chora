@@ -12,6 +12,7 @@ from chora import native, schema
 from chora.bundle import SceneBundle
 from chora.canonical import digest, sha256
 from chora.errors import ChoraError
+from chora.evidence import EvidenceStore
 from chora.units import length, milliseconds, ppm
 
 SCOPE = (
@@ -39,7 +40,7 @@ def _part(fn: Callable[[], Any]) -> dict[str, Any]:
         return {"error": {"code": exc.code, "detail": exc.detail[:400]}}
 
 
-def measure(bundle: SceneBundle, scenario: dict[str, Any]) -> tuple[dict[str, Any], Any]:
+def measure(bundle: SceneBundle, scenario: dict[str, Any], evidence: EvidenceStore | None) -> tuple[dict[str, Any], Any]:
     """The report and the finished simulation, or None when it could not run."""
     limits, report = scenario["assertions"], {}
     required = length(limits["min_clearance"]["value"], limits["min_clearance"]["unit"])
@@ -59,7 +60,9 @@ def measure(bundle: SceneBundle, scenario: dict[str, Any]) -> tuple[dict[str, An
 
     def cited(threshold: dict[str, Any]) -> bool:
         if threshold["kind"] == "regulatory":
-            raise ChoraError("citation.unsupported", "citations cannot be checked yet, so this limit does not count")
+            if evidence is None:
+                raise ChoraError("citation.bundle_missing", "no evidence folder was given")
+            evidence.verify(threshold)
         return True
 
     report["citations"] = {name: _part(lambda t=t: cited(t)) for name, t in limits.items()}

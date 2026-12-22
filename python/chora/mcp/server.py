@@ -53,9 +53,9 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S) -> MCPServer:
         return await call("analyze", scene=scene, min_clearance_m=min_clearance_m, body_radius_m=body_radius_m)
 
     @server.tool(structured_output=False)
-    async def simulate_scenario(scene: str, scenario: str | dict[str, Any]) -> str:
+    async def simulate_scenario(scene: str, scenario: str | dict[str, Any], evidence: str | None = None) -> str:
         """Run all checks of a chora.scenario-v1 (file path or object). Returns the verdict and a run ID."""
-        return await call("simulate", scene=scene, scenario=scenario, key=os.environ.get("CHORA_SIGNING_KEY"))
+        return await call("simulate", scene=scene, scenario=scenario, evidence=evidence, key=os.environ.get("CHORA_SIGNING_KEY"))
 
     @server.tool(structured_output=False)
     async def rewind_and_inspect(scene: str, scenario: str | dict[str, Any], tick: int) -> str:
