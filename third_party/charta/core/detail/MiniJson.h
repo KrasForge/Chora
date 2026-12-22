@@ -96,8 +96,13 @@ private:
         skipWs();
         if (pos_ >= text_.size()) return false;
         const char ch = text_[pos_];
-        if (ch == '{') return readObject(dst);
-        if (ch == '[') return readArray(dst);
+        if (ch == '{' || ch == '[') {
+            if (depth_ >= kMaxDepth) return false; // nesting is recursion, so bound the stack
+            ++depth_;
+            const bool ok = ch == '{' ? readObject(dst) : readArray(dst);
+            --depth_;
+            return ok;
+        }
         if (ch == '"') {
             dst.type = JsonValue::Type::Str;
             return readString(dst.str);
@@ -210,8 +215,11 @@ private:
         return false;
     }
 
+    static constexpr int kMaxDepth = 200;
+
     const std::string& text_;
     std::size_t pos_ = 0;
+    int depth_ = 0;
 };
 
 inline bool parseJson(const std::string& src, JsonValue& out, bool strictEof = true) {

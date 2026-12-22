@@ -1,0 +1,28 @@
+"""Thin layer over the C++ engine: Python objects in and out, engine errors as ``ChoraError``."""
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+from chora import _engine
+from chora.bundle import SceneBundle
+from chora.errors import ChoraError
+
+
+def call(fn: Callable[..., Any], *args: Any) -> Any:
+    try:
+        return fn(*args)
+    except _engine.EngineError as exc:
+        raise ChoraError(*exc.args) from None
+
+
+def version() -> str:
+    return _engine.version()
+
+
+def check_scene(b: SceneBundle) -> None:
+    call(_engine.check_scene, b.scene_json, b.geometry)
+
+
+def room_solids(b: SceneBundle) -> list[dict[str, Any]]:
+    return json.loads(call(_engine.room_solids, b.scene_json, b.geometry))

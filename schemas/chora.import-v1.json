@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Chora/schemas/chora.import-v1.json",
+  "title": "Chora import manifest",
+  "description": "Lists the files a scene is built from. Lengths are in metres. Every file is pinned by SHA-256.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "chora.import-v1"
+    },
+    "frame": {
+      "type": "object",
+      "properties": {
+        "crs": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "easting": {
+          "type": "number"
+        },
+        "northing": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "crs"
+      ],
+      "additionalProperties": false
+    },
+    "floors": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "z": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "plan": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "sha256": {
+                    "$ref": "#/$defs/sha256"
+                  },
+                  "kind": {
+                    "enum": [
+                      "svg",
+                      "sketch"
+                    ]
+                  },
+                  "anchor": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "$ref": "#/$defs/point"
+                      },
+                      "to": {
+                        "$ref": "#/$defs/point"
+                      },
+                      "metres": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "metres",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "at": {
+                    "$ref": "#/$defs/point"
+                  },
+                  "wall_thickness": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "door_height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "grid_px": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "door_states": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "enum": [
+                        "open",
+                        "closed",
+                        "locked",
+                        "jammed"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "height",
+              "id",
+              "plan",
+              "z"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "z": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "outline": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/point"
+                },
+                "minItems": 3,
+                "maxItems": 100000
+              },
+              "walls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "a": {
+                      "$ref": "#/$defs/point"
+                    },
+                    "b": {
+                      "$ref": "#/$defs/point"
+                    },
+                    "thickness": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "height": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "a",
+                    "b",
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 100000
+              },
+              "doors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "wall": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "offset": {
+                      "type": "number"
+                    },
+                    "width": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "height": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "state": {
+                      "enum": [
+                        "open",
+                        "closed",
+                        "locked",
+                        "jammed"
+                      ]
+                    },
+                    "exit": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "offset",
+                    "wall",
+                    "width"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 100000
+              }
+            },
+            "required": [
+              "height",
+              "id",
+              "outline",
+              "z"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "stairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "from_floor": {
+            "$ref": "#/$defs/id"
+          },
+          "to_floor": {
+            "$ref": "#/$defs/id"
+          },
+          "from": {
+            "$ref": "#/$defs/point"
+          },
+          "to": {
+            "$ref": "#/$defs/point"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "length": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "blocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from",
+          "from_floor",
+          "id",
+          "length",
+          "to",
+          "to_floor",
+          "width"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 100000
+    },
+    "corridors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "floor": {
+            "$ref": "#/$defs/id"
+          },
+          "a": {
+            "$ref": "#/$defs/point"
+          },
+          "b": {
+            "$ref": "#/$defs/point"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "floor",
+          "id",
+          "width"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 100000
+    },
+    "obstacles": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "floor": {
+                "$ref": "#/$defs/id"
+              },
+              "box": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "z": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "box",
+              "floor",
+              "id",
+              "z"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "floor": {
+                "$ref": "#/$defs/id"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "at": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "yaw_deg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "at",
+              "floor",
+              "id",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 100000
+    },
+    "buildings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "id_column": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "height_column": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "exclude_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "minItems": 0,
+            "maxItems": 100000
+          }
+        },
+        "required": [
+          "path",
+          "snapshot_id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 100000
+    },
+    "terrain": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "path",
+          "snapshot_id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 100000
+    }
+  },
+  "required": [
+    "floors",
+    "frame",
+    "schema"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._:/@+-]{0,119}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}

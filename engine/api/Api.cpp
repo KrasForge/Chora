@@ -1,0 +1,173 @@
+#include "api/Api.h"
+
+#include "navmesh/NavMesh.h"
+
+#include <memory>
+
+namespace chora::api {
+namespace {
+
+// Writes compact JSON; keys are given in the order wanted.
+class Json {
+public:
+    Json& open(char c) { item(); s_ += c; fresh_ = true; return *this; }
+    Json& close(char c) { s_ += c; fresh_ = false; return *this; }
+    Json& key(const char* k) { item(); quote(k); s_ += ':'; fresh_ = true; return *this; }
+    Json& str(const std::string& v) { item(); quote(v); return *this; }
+    Json& num(std::int64_t v) { item(); s_ += std::to_string(v); return *this; }
+    Json& flag(bool v) { item(); s_ += v ? "true" : "false"; return *this; }
+    Json& null() { item(); s_ += "null"; return *this; }
+    Json& point(D2 p) { return open('[').num(roundUnits(p.x)).num(roundUnits(p.y)).close(']'); }
+    Json& strings(const std::vector<std::string>& v) {
+        open('[');
+        for (const auto& s : v) str(s);
+        return close(']');
+    }
+    Json& raw(const std::string& json) { item(); s_ += json; return *this; }
+    std::string take() { return std::move(s_); }
+
+private:
+    void item() {
+        if (!fresh_) s_ += ',';
+        fresh_ = false;
+    }
+    void quote(const std::string& v) {
+        static const char* hexDigits = "0123456789abcdef";
+        s_ += '"';
+        for (char c : v) {
+            const auto u = static_cast<unsigned char>(c);
+            if (c == '"' || c == '\\') (s_ += '\\') += c;
+            else if (u < 0x20) ((s_ += "\\u00") += hexDigits[u >> 4]) += hexDigits[u & 15];
+            else s_ += c;
+        }
+        s_ += '"';
+    }
+    std::string s_;
+    bool fresh_ = true;
+};
+
+std::int64_t squareCm(double m2) { return roundUnits(m2 * 1e4); }
+
+} // namespace
+
+std::string engineVersion() { return "chora-engine " CHORA_VERSION; }
+
+Scene loadScene(const std::string& scene, const Geometry& geometry) {
+    for (const auto& [digest, mesh] : geometry)
+        if (sha256Hex(mesh) != digest) throw Error("bundle.digest", "mesh " + digest.substr(0, 16) + " does not match its digest");
+    return parseScene(scene, geometry);
+}
+
+std::string planJson(const importers::Plan& p) {
+    Json j;
+    j.open('{').key("walls").open('[');
+    for (const auto& [a, b] : p.walls) j.open('[').point(raw(a)).point(raw(b)).close(']');
+    j.close(']').key("doors").open('[');
+    for (const auto& d : p.doors) j.open('{').key("wall").num(d.wall).key("offset").num(d.offset).key("width").num(d.width).key("exit").flag(d.exit).close('}');
+    j.close(']').key("outline").open('[');
+    for (P2 v : p.outline) j.point(raw(v));
+    return j.close(']').close('}').take();
+}
+
+std::string roomSolids(const Scene& s) {
+    Json j;
+    j.open('[');
+    for (const Room& r : findRooms(s)) {
+        const Mesh m = extrudeRoom(s, r);
+        if (!isWatertight(m)) throw Error("room.open", "room " + r.id + " does not close");
+        j.open('{').key("id").str(r.id).key("floor").str(s.floors[r.floor].id).key("area_cm2").num(squareCm(r.area)).key("mesh").raw(importers::meshJson(m)).close('}');
+    }
+    return j.close(']').take();
+}
+
+std::string stepInfo(const std::string& text) {
+    const importers::StepInfo i = importers::scanStep(text);
+    Json j;
+    return j.open('{').key("schema").str(i.schema).key("unit").str(i.unit).key("nanometres_per_unit").num(roundUnits(i.metresPerUnit * 1e9)).close('}').take();
+}
+
+namespace {
+
+// Decodes every row, checks the declared CRS against the values, then hands out local grid points.
+struct Layer {
+    std::vector<std::vector<std::vector<importers::RingD>>> rows;
+    crs::Kind kind;
+    Origin origin;
+    std::unique_ptr<crs::Enu> enu;
+
+    Layer(const std::uint8_t* data, std::size_t size, const std::int64_t* offsets, std::size_t n, const std::string& crsName, const Origin& o)
+        : kind(crs::classify(crsName)), origin(o) {
+        std::vector<D2> all;
+        std::size_t total = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            if (offsets[i] < 0 || offsets[i] > offsets[i + 1] || static_cast<std::uint64_t>(offsets[i + 1]) > size) throw Error("wkb.invalid", "row offsets are out of range");
+            rows.push_back(importers::readWkbPolygons(data + offsets[i], static_cast<std::size_t>(offsets[i + 1] - offsets[i])));
+            for (const auto& poly : rows.back())
+                for (const auto& ring : poly)
+                    for (const auto& p : ring.points) all.push_back({p.x, p.y});
+            if ((total = all.size()) > importers::kMaxVertices) throw Error("limit.vertices", "layer has too many points");
+        }
+        crs::requirePlausible(kind, all);
+        if (kind == crs::Kind::Geographic) enu = std::make_unique<crs::Enu>(crs::Geodetic{o.a, o.b, o.height});
+    }
+    std::array<std::int64_t, 3> local(const crs::Vec3d& p, bool flat) const {
+        crs::Vec3d v;
+        if (enu) v = enu->forward({p.y, p.x, flat ? origin.height : p.z}); // GeoParquet stores longitude first
+        else if (kind == crs::Kind::LocalEnu) v = p;
+        else v = {p.x - origin.a, p.y - origin.b, p.z - origin.height};
+        std::array<std::int64_t, 3> g{};
+        const double c[3] = {v.x, v.y, flat ? 0.0 : v.z};
+        for (std::size_t k = 0; k < 3; ++k) {
+            if (!(std::fabs(c[k]) * kUnitsPerMetre <= static_cast<double>(kMaxCoord))) throw Error("crs.far_from_origin", "layer reaches more than 20 km from the scene origin");
+            g[k] = toUnits(c[k]);
+        }
+        return g;
+    }
+};
+
+} // namespace
+
+std::string projectPolygons(const std::uint8_t* data, std::size_t size, const std::int64_t* offsets, std::size_t n, const std::string& crs, const Origin& origin) {
+    const Layer layer(data, size, offsets, n, crs, origin);
+    Json j;
+    j.open('[');
+    for (const auto& row : layer.rows) {
+        j.open('[');
+        for (const auto& poly : row) {
+            j.open('[');
+            for (const auto& ring : poly) {
+                j.open('[');
+                for (const auto& p : ring.points) {
+                    const auto g = layer.local(p, true);
+                    j.open('[').num(g[0]).num(g[1]).close(']');
+                }
+                j.close(']');
+            }
+            j.close(']');
+        }
+        j.close(']');
+    }
+    return j.close(']').take();
+}
+
+std::string projectTerrain(const std::uint8_t* data, std::size_t size, const std::int64_t* offsets, std::size_t n, const std::string& crs, const Origin& origin) {
+    const Layer layer(data, size, offsets, n, crs, origin);
+    Mesh m;
+    std::map<std::array<std::int64_t, 3>, std::uint32_t> ids;
+    for (const auto& row : layer.rows)
+        for (const auto& poly : row) {
+            if (poly.size() != 1 || poly[0].points.size() != 3) throw Error("terrain.invalid", "terrain must consist of triangles with heights");
+            std::array<std::uint32_t, 3> t{};
+            for (std::size_t k = 0; k < 3; ++k) {
+                const auto g = layer.local(poly[0].points[k], false);
+                const auto [it, fresh] = ids.emplace(g, static_cast<std::uint32_t>(m.vertices.size()));
+                if (fresh) m.vertices.push_back(g);
+                t[k] = it->second;
+            }
+            if (t[0] != t[1] && t[1] != t[2] && t[2] != t[0]) m.triangles.push_back(t);
+        }
+    if (m.triangles.empty()) throw Error("terrain.invalid", "terrain has no triangles");
+    return importers::meshJson(m);
+}
+
+} // namespace chora::api
