@@ -1,6 +1,7 @@
 #include "api/Api.h"
 
 #include "navmesh/NavMesh.h"
+#include "sim/Colliders.h"
 
 #include <memory>
 
@@ -46,7 +47,15 @@ private:
     bool fresh_ = true;
 };
 
+[[noreturn]] void bad(const std::string& what) { throw Error("request.invalid", what); }
 std::int64_t squareCm(double m2) { return roundUnits(m2 * 1e4); }
+
+void width(Json& j, const Scene& s, const ClearWidth& c) {
+    j.open('{').key("id").str(c.id).key("width");
+    if (c.pinch.width < 0) j.null(); // no way through at all
+    else j.num(static_cast<std::int64_t>(std::floor(std::min(c.pinch.width, 1e12)))); // round down: never report more room than there is
+    j.key("at").point(c.pinch.at).key("floor").str(s.floors[c.pinch.floor].id).key("causes").strings(c.pinch.causes).close('}');
+}
 
 } // namespace
 
@@ -56,6 +65,40 @@ Scene loadScene(const std::string& scene, const Geometry& geometry) {
     for (const auto& [digest, mesh] : geometry)
         if (sha256Hex(mesh) != digest) throw Error("bundle.digest", "mesh " + digest.substr(0, 16) + " does not match its digest");
     return parseScene(scene, geometry);
+}
+
+std::string analyze(const Scene& s, std::int64_t bodyRadius, std::int64_t required) {
+    if (bodyRadius < 500 || bodyRadius > 50000 || required < 0 || required > 1000000) bad("body radius or required clearance is out of range");
+    const Topology t = analyzeTopology(s, {bodyRadius, required, 0.25});
+    Json j;
+    j.open('{').key("body_radius").num(bodyRadius).key("required_clearance").num(required).key("components").num(t.components);
+    j.key("rooms").open('[');
+    for (const Room& r : t.rooms) j.open('{').key("id").str(r.id).key("floor").str(s.floors[r.floor].id).key("area_cm2").num(squareCm(r.area)).close('}');
+    j.close(']');
+    const auto widths = [&](const char* key, const std::vector<ClearWidth>& v) {
+        j.key(key).open('[');
+        for (const auto& c : v) width(j, s, c);
+        j.close(']');
+    };
+    widths("doors", t.doors);
+    widths("corridors", t.corridors);
+    widths("egress", t.egress);
+    const auto areas = [&](const char* key, const std::vector<StrandedArea>& v) {
+        j.key(key).open('[');
+        for (const auto& a : v)
+            j.open('{').key("floor").str(s.floors[a.floor].id).key("room").str(a.room).key("area_cm2").num(squareCm(a.area)).key("at").point(a.at).close('}');
+        j.close(']');
+    };
+    areas("stranded", t.stranded);
+    areas("restricted", t.restricted);
+    return j.key("hash").str(t.hash).close('}').take();
+}
+
+std::string encroachmentReport(const Scene& s) {
+    Json j;
+    j.open('[');
+    for (const Encroachment& e : encroachments(s)) j.open('{').key("a").str(e.a).key("b").str(e.b).key("depth").num(e.depth).close('}');
+    return j.close(']').take();
 }
 
 std::string planJson(const importers::Plan& p) {

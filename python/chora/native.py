@@ -24,5 +24,13 @@ def check_scene(b: SceneBundle) -> None:
     call(_engine.check_scene, b.scene_json, b.geometry)
 
 
+def analyze(b: SceneBundle, body_radius: int, required: int) -> dict[str, Any]:
+    return json.loads(call(_engine.analyze, b.scene_json, b.geometry, body_radius, required))
+
+
+def encroachments(b: SceneBundle) -> list[dict[str, Any]]:
+    return json.loads(call(_engine.encroachments, b.scene_json, b.geometry))
+
+
 def room_solids(b: SceneBundle) -> list[dict[str, Any]]:
     return json.loads(call(_engine.room_solids, b.scene_json, b.geometry))

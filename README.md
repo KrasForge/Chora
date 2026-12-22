@@ -36,8 +36,13 @@ same scene digest on every machine.
 
 ## Limits of the model
 
+- **Corners are conservative.** Widths around corners can come out up to 2 % too narrow, never too wide.
+- **Aisles** between furniture are measured as part of the way out of a room. An aisle that is not on
+  any way out must be declared as a corridor to be measured.
+- **One clearance limit** covers corridors, doors and ways out. Doors have no limit of their own.
 - **Projected CRS** coordinates are used as they are, so distances carry the projection's scale error,
   up to about 0.04 % in UTM.
+- **Accessibility** is not modelled: no turning circles, door forces, slopes or thresholds.
 
 ## Determinism
 

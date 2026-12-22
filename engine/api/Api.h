@@ -16,6 +16,9 @@ std::string engineVersion();
 // parseScene plus a check that every mesh has the digest it is filed under.
 Scene loadScene(const std::string& scene, const Geometry& geometry);
 
+std::string analyze(const Scene& scene, std::int64_t bodyRadius, std::int64_t requiredClearance);
+std::string encroachmentReport(const Scene& scene);
+
 std::string planJson(const importers::Plan& plan);
 // Rooms as watertight solids: [{"id","floor","area_cm2","mesh":{"t","v"}}]
 std::string roomSolids(const Scene& scene);

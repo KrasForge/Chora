@@ -38,6 +38,351 @@ void arc(Poly& out, D2 v, double r, D2 n0, D2 n1, int depth) {
     arc(out, v, r, m, n1, depth + 1);
 }
 
+// Demyen's triangle width: the largest disc passing from edge CA to edge CB around vertex C.
+struct Passage {
+    double width;
+    D2 a, b; // the two points it squeezes between
+};
+class WidthFinder {
+public:
+    explicit WidthFinder(const FloorMesh& m) : m_(m) {}
+    Passage around(std::int32_t t, int c) const {
+        const auto& tri = m_.triangles()[t];
+        const P2 C = m_.points()[tri.v[c]], A = m_.points()[tri.v[(c + 1) % 3]], B = m_.points()[tri.v[(c + 2) % 3]];
+        const double da = norm(raw(A) - raw(C)), db = norm(raw(B) - raw(C));
+        Passage best = da <= db ? Passage{da, raw(C), raw(A)} : Passage{db, raw(C), raw(B)};
+        search(raw(C), t, c, best, 0);
+        return best;
+    }
+
+private:
+    void search(D2 C, std::int32_t t, int e, Passage& best, int depth) const {
+        const auto& tri = m_.triangles()[t];
+        const D2 u = raw(m_.points()[tri.v[(e + 1) % 3]]), v = raw(m_.points()[tri.v[(e + 2) % 3]]);
+        // Obtuse at an end: everything past this edge is farther than that end.
+        if (dot(C - u, v - u) <= 0.0 || dot(C - v, u - v) <= 0.0) return;
+        const D2 q = closestOnSegment(u, v, C);
+        const double d = norm(q - C);
+        if (d >= best.width) return;
+        const std::int32_t nb = tri.n[e];
+        if (nb < 0) {
+            best = {d, C, q};
+            return;
+        }
+        if (depth > 64) return;
+        const auto& next = m_.triangles()[nb];
+        int back = 0;
+        while (next.n[back] != t) ++back;
+        const D2 w = raw(m_.points()[next.v[back]]);
+        const double dw = norm(w - C);
+        if (dw < best.width && cross(u - C, w - C) * cross(w - C, v - C) >= 0.0) best = {dw, C, w};
+        search(C, nb, (back + 1) % 3, best, depth + 1);
+        search(C, nb, (back + 2) % 3, best, depth + 1);
+    }
+    const FloorMesh& m_;
+};
+
+std::vector<std::string> causesAt(const FloorBlockers& blockers, D2 a, D2 b) {
+    std::set<std::string> ids;
+    for (D2 p : {a, b})
+        for (const Blocker& s : blockers.solids)
+            if (convexGap(toD2(s.shape), {p}).distance <= 2.0) ids.insert(s.id);
+    return {ids.begin(), ids.end()};
+}
+
+// Widest routes from every triangle edge to the exits, over all floors, on the bare free space.
+class RouteWidths {
+public:
+    explicit RouteWidths(const Scene& s) : scene_(s) {
+        for (std::size_t f = 0; f < s.floors.size(); ++f) {
+            base_.push_back(static_cast<std::int32_t>(total_));
+            meshes_.push_back(FloorMesh::build(s, static_cast<int>(f), 0));
+            total_ += meshes_.back().triangles().size() * 3;
+        }
+        value_.assign(total_, -1.0);
+        pinch_.resize(total_);
+        for (const Stair& st : s.stairs) {
+            if (st.blocked) continue;
+            const std::int32_t ta = meshes_[st.from].locate(raw(st.a)), tb = meshes_[st.to].locate(raw(st.b));
+            if (ta < 0 || tb < 0) continue;
+            links_[{st.from, ta}].push_back({st.to, tb, &st});
+            links_[{st.to, tb}].push_back({st.from, ta, &st});
+        }
+        run();
+    }
+
+    Pinch from(int floor, D2 at) const {
+        const std::int32_t t = meshes_[floor].locate(at);
+        Pinch out;
+        out.width = -1.0;
+        out.floor = floor;
+        out.at = at;
+        if (t < 0) return out;
+        if (goals_.count({floor, t})) {
+            out.width = 1e18;
+            return out;
+        }
+        for (int e = 0; e < 3; ++e) {
+            const std::int32_t id = node(floor, t, e);
+            if (value_[id] > out.width) {
+                out.width = value_[id];
+                fill(out, pinch_[id]);
+            }
+        }
+        const auto it = links_.find({floor, t});
+        if (it != links_.end())
+            for (const Link& l : it->second) {
+                const Hop h = across(l);
+                if (h.width > out.width) {
+                    out.width = h.width;
+                    fill(out, h.at);
+                }
+            }
+        return out;
+    }
+
+private:
+    struct Where {
+        int floor = 0;
+        D2 a{}, b{};
+        const Stair* stair = nullptr;
+    };
+    struct Link {
+        int floor;
+        std::int32_t tri;
+        const Stair* stair;
+    };
+    struct Hop {
+        double width;
+        Where at;
+    };
+
+    std::int32_t node(int f, std::int32_t t, int e) const { return base_[f] + t * 3 + e; }
+
+    void fill(Pinch& out, const Where& w) const {
+        out.floor = w.floor;
+        if (w.stair) {
+            out.at = raw(w.floor == w.stair->from ? w.stair->a : w.stair->b);
+            out.causes = {w.stair->id};
+            return;
+        }
+        out.at = (w.a + w.b) * 0.5;
+        out.causes = causesAt(floorBlockers(scene_, w.floor), w.a, w.b);
+    }
+
+    // Best value on the far side of a stair, limited by its width.
+    Hop across(const Link& l) const {
+        Hop best{-1.0, {}};
+        if (goals_.count({l.floor, l.tri})) best = {1e18, {}};
+        for (int e = 0; e < 3; ++e) {
+            const std::int32_t id = node(l.floor, l.tri, e);
+            if (value_[id] > best.width) best = {value_[id], pinch_[id]};
+        }
+        const auto w = static_cast<double>(l.stair->width);
+        if (best.width > w) best = {w, {l.floor, {}, {}, l.stair}};
+        return best;
+    }
+
+    void run() {
+        using Item = std::pair<double, std::int32_t>;
+        const auto less = [](const Item& a, const Item& b) { return a.first != b.first ? a.first < b.first : a.second > b.second; };
+        std::priority_queue<Item, std::vector<Item>, decltype(less)> pq(less);
+        // Node (t, e): standing in t, about to leave through edge e.
+        const auto relax = [&](int f, std::int32_t t, int e, double w, const Where& at) {
+            if (meshes_[f].triangles()[t].n[e] < 0) return;
+            const std::int32_t id = node(f, t, e);
+            if (w > value_[id]) {
+                value_[id] = w;
+                pinch_[id] = at;
+                pq.push({w, id});
+            }
+        };
+        const auto enter = [&](int f, std::int32_t t, double w, const Where& at) { // whole triangle t has value w
+            const auto& tri = meshes_[f].triangles()[t];
+            for (int e = 0; e < 3; ++e) {
+                const std::int32_t nb = tri.n[e];
+                if (nb < 0) continue;
+                int back = 0;
+                while (meshes_[f].triangles()[nb].n[back] != t) ++back;
+                const D2 a = raw(meshes_[f].points()[tri.v[(e + 1) % 3]]), b = raw(meshes_[f].points()[tri.v[(e + 2) % 3]]);
+                const double len = norm(b - a);
+                relax(f, nb, back, std::min(w, len), len < w ? Where{f, a, b, nullptr} : at);
+            }
+        };
+        for (const Door& d : scene_.doors) {
+            if (!d.isExit || !d.passable()) continue;
+            const int f = scene_.walls[d.wall].floor;
+            const std::int32_t t = meshes_[f].locate(exitGoal(scene_, d));
+            if (t >= 0 && goals_.insert({f, t}).second) enter(f, t, 1e18, {});
+        }
+        std::set<std::pair<int, std::int32_t>> linked;
+        while (!pq.empty()) {
+            const auto [w, id] = pq.top();
+            pq.pop();
+            if (w < value_[id]) continue;
+            int f = 0;
+            while (f + 1 < static_cast<int>(base_.size()) && base_[f + 1] <= id) ++f;
+            const std::int32_t t = (id - base_[f]) / 3;
+            const int e = (id - base_[f]) % 3;
+            const auto& tri = meshes_[f].triangles()[t];
+            const WidthFinder finder(meshes_[f]);
+            for (int k = 1; k < 3; ++k) { // arrive over edge g, turn round the shared vertex, leave through e
+                const int g = (e + k) % 3, c = 3 - e - g;
+                const std::int32_t nb = tri.n[g];
+                if (nb < 0) continue;
+                const Passage p = finder.around(t, c);
+                int back = 0;
+                while (meshes_[f].triangles()[nb].n[back] != t) ++back;
+                relax(f, nb, back, std::min(w, p.width), p.width < w ? Where{f, p.a, p.b, nullptr} : pinch_[id]);
+            }
+            const auto it = links_.find({f, t});
+            if (it != links_.end() && linked.insert({f, t}).second)
+                for (const Link& l : it->second) {
+                    const auto sw = static_cast<double>(l.stair->width);
+                    enter(l.floor, l.tri, std::min(w, sw), sw < w ? Where{l.floor, {}, {}, l.stair} : pinch_[id]);
+                }
+        }
+    }
+
+    const Scene& scene_;
+    std::vector<FloorMesh> meshes_;
+    std::vector<std::int32_t> base_;
+    std::size_t total_ = 0;
+    std::vector<double> value_;
+    std::vector<Where> pinch_;
+    std::map<std::pair<int, std::int32_t>, std::vector<Link>> links_;
+    std::set<std::pair<int, std::int32_t>> goals_;
+};
+
+struct Item {
+    std::vector<D2> shape;
+    std::string id;
+};
+
+// Largest disc that passes between `left` and `right` with `items` in the way: over every chain of
+// things joining the two sides, the biggest gap in the chain; then the tightest chain.
+Pinch chainClearance(const std::vector<D2>& left, const std::vector<D2>& right, const std::vector<Item>& items,
+                     const std::string& self, int floor) {
+    const std::size_t n = items.size() + 2;
+    const auto shape = [&](std::size_t i) -> const std::vector<D2>& { return i == 0 ? left : (i == 1 ? right : items[i - 2].shape); };
+    std::vector<double> best(n, 1e300);
+    std::vector<std::pair<std::size_t, std::size_t>> edge(n);
+    std::vector<Gap> gap(n);
+    std::vector<bool> done(n, false);
+    best[0] = 0.0;
+    while (true) {
+        std::size_t u = n;
+        for (std::size_t i = 0; i < n; ++i)
+            if (!done[i] && best[i] < 1e299 && (u == n || best[i] < best[u])) u = i;
+        if (u == n || u == 1) break;
+        done[u] = true;
+        for (std::size_t v = 0; v < n; ++v) {
+            if (done[v]) continue;
+            const Gap g = convexGap(shape(u), shape(v));
+            const double w = std::max(best[u], g.distance);
+            if (w < best[v]) {
+                best[v] = w;
+                const bool wider = g.distance >= best[u];
+                edge[v] = wider ? std::make_pair(u, v) : edge[u];
+                gap[v] = wider ? g : gap[u];
+            }
+        }
+    }
+    Pinch p;
+    p.width = best[1];
+    p.floor = floor;
+    p.at = (gap[1].a + gap[1].b) * 0.5;
+    std::set<std::string> ids;
+    for (std::size_t i : {edge[1].first, edge[1].second}) ids.insert(i < 2 ? self : items[i - 2].id);
+    p.causes = {ids.begin(), ids.end()};
+    return p;
+}
+
+std::vector<D2> clipHalfPlane(const std::vector<D2>& p, D2 origin, D2 inward) {
+    std::vector<D2> out;
+    for (std::size_t i = 0; i < p.size(); ++i) {
+        const D2 a = p[i], b = p[(i + 1) % p.size()];
+        const double da = dot(a - origin, inward), db = dot(b - origin, inward);
+        if (da >= 0.0) out.push_back(a);
+        if ((da > 0.0 && db < 0.0) || (da < 0.0 && db > 0.0)) out.push_back(a + (b - a) * (da / (da - db)));
+        if (p.size() == 2 && i == 0 && db >= 0.0) {
+            out.push_back(b);
+            break;
+        }
+    }
+    return out;
+}
+
+ClearWidth doorClearance(const Scene& s, const Door& d) {
+    const DoorFrame f = doorFrame(s, d);
+    ClearWidth out;
+    out.id = d.id;
+    if (!d.passable()) {
+        out.pinch.at = f.centre;
+        out.pinch.floor = f.floor;
+        out.pinch.causes = {d.id};
+        return out;
+    }
+    const auto side = [&](double k) {
+        const D2 p = f.centre + f.along * (k * f.halfWidth);
+        return std::vector<D2>{p - f.normal * f.halfThickness, p + f.normal * f.halfThickness};
+    };
+    std::vector<Item> items;
+    const std::vector<D2> gapBox{side(-1)[0], side(1)[0], side(1)[1], side(-1)[1]};
+    for (const Blocker& b : floorBlockers(s, f.floor).solids)
+        if (b.kind == Blocker::Kind::Obstacle && convexGap(toD2(b.shape), gapBox).distance < 2.0 * f.halfWidth)
+            items.push_back({toD2(b.shape), b.id});
+    out.pinch = chainClearance(side(-1), side(1), items, d.id, f.floor);
+    return out;
+}
+
+ClearWidth corridorClearance(const Scene& s, const Corridor& c) {
+    const D2 a = raw(c.a), b = raw(c.b), d = b - a;
+    const D2 u = d * (1.0 / norm(d)), n{-u.y, u.x};
+    const double h = static_cast<double>(c.width) * 0.5;
+    std::vector<Item> items;
+    for (const Blocker& bl : floorBlockers(s, c.floor).solids) {
+        auto p = clipHalfPlane(toD2(bl.shape), a, u);
+        if (!p.empty()) p = clipHalfPlane(p, b, u * -1.0);
+        if (!p.empty()) p = clipHalfPlane(p, a - n * h, n);
+        if (!p.empty()) p = clipHalfPlane(p, a + n * h, n * -1.0);
+        if (!p.empty()) items.push_back({std::move(p), bl.id});
+    }
+    return {c.id, chainClearance({a - n * h, b - n * h}, {a + n * h, b + n * h}, items, c.id, c.floor)};
+}
+
+// Components that reach an exit, over all floors.
+std::vector<std::vector<char>> exitComponents(const Scene& s, const std::vector<FloorMesh>& meshes) {
+    std::vector<std::vector<char>> ok;
+    for (const auto& m : meshes) ok.emplace_back(static_cast<std::size_t>(m.components()), 0);
+    const auto comp = [&](int f, D2 p) {
+        const std::int32_t t = meshes[f].locate(p);
+        return t < 0 ? -1 : meshes[f].triangles()[t].component;
+    };
+    for (const Door& d : s.doors) {
+        if (!d.isExit || !d.passable()) continue;
+        const int f = s.walls[d.wall].floor;
+        if (const int c = comp(f, exitGoal(s, d)); c >= 0) ok[f][c] = 1;
+    }
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (const Stair& st : s.stairs) {
+            if (st.blocked) continue;
+            const int ca = comp(st.from, raw(st.a)), cb = comp(st.to, raw(st.b));
+            if (ca < 0 || cb < 0 || ok[st.from][ca] == ok[st.to][cb]) continue;
+            ok[st.from][ca] = ok[st.to][cb] = 1;
+            changed = true;
+        }
+    }
+    return ok;
+}
+
+std::string roomAt(const std::vector<Room>& rooms, int floor, D2 p) {
+    for (const Room& r : rooms)
+        if (r.floor == floor && r.contains(p)) return r.id;
+    return {};
+}
+
 } // namespace
 
 Poly offsetConvex(const Poly& p, std::int64_t radius) {
@@ -283,6 +628,102 @@ bool isWatertight(const Mesh& m) {
             balance[{std::min(a, b), std::max(a, b)}] += a < b ? 1 : -1;
         }
     return !m.triangles.empty() && std::all_of(balance.begin(), balance.end(), [](const auto& e) { return e.second == 0; });
+}
+
+Pinch widestRoute(const Scene& scene, int floor, D2 from) { return RouteWidths(scene).from(floor, from); }
+
+Topology analyzeTopology(const Scene& s, const TopologyOptions& opt) {
+    Topology out;
+    out.rooms = findRooms(s);
+    for (const Door& d : s.doors) out.doors.push_back(doorClearance(s, d));
+    for (const Corridor& c : s.corridors) out.corridors.push_back(corridorClearance(s, c));
+
+    Sha256 h;
+    const auto build = [&](std::int64_t radius) {
+        std::vector<FloorMesh> meshes;
+        for (std::size_t f = 0; f < s.floors.size(); ++f) {
+            meshes.push_back(FloorMesh::build(s, static_cast<int>(f), radius));
+            meshes.back().hashInto(h);
+        }
+        return meshes;
+    };
+    const auto cutOff = [&](const std::vector<FloorMesh>& meshes, const std::vector<std::vector<char>>& ok) {
+        std::vector<StrandedArea> areas;
+        for (std::size_t f = 0; f < meshes.size(); ++f) {
+            const FloorMesh& m = meshes[f];
+            std::vector<double> area(static_cast<std::size_t>(m.components()), 0.0), big(area);
+            std::vector<D2> at(area.size());
+            for (std::size_t t = 0; t < m.triangles().size(); ++t) {
+                const int c = m.triangles()[t].component;
+                const double a = m.area(static_cast<std::int32_t>(t));
+                area[c] += a;
+                if (a > big[c]) {
+                    big[c] = a;
+                    at[c] = m.centroid(static_cast<std::int32_t>(t));
+                }
+            }
+            for (std::size_t c = 0; c < area.size(); ++c) {
+                if (ok[f][c] || area[c] < opt.minArea) continue;
+                // Open ground around the building is not part of it.
+                if (!insidePolygon(s.floors[f].outline, {roundUnits(at[c].x), roundUnits(at[c].y)})) continue;
+                areas.push_back({static_cast<int>(f), roomAt(out.rooms, static_cast<int>(f), at[c]), area[c], at[c]});
+            }
+        }
+        std::sort(areas.begin(), areas.end(), [](const StrandedArea& a, const StrandedArea& b) {
+            if (a.floor != b.floor) return a.floor < b.floor;
+            return a.at.x != b.at.x ? a.at.x < b.at.x : a.at.y < b.at.y;
+        });
+        return areas;
+    };
+
+    const auto body = build(opt.bodyRadius);
+    const auto bodyOk = exitComponents(s, body);
+    for (const auto& m : body) out.components += m.components();
+    out.stranded = cutOff(body, bodyOk);
+    if (opt.requiredClearance > 2 * opt.bodyRadius) {
+        // A gap of exactly the required width meets the requirement. Eroding by the full half width would
+        // leave a passage of zero area there, so stop 0.1 mm short on each side.
+        const auto wide = build((opt.requiredClearance - 1) / 2);
+        for (StrandedArea& a : cutOff(wide, exitComponents(s, wide))) {
+            const std::int32_t t = body[a.floor].locate(a.at);
+            if (t >= 0 && bodyOk[a.floor][body[a.floor].triangles()[t].component]) out.restricted.push_back(std::move(a));
+        }
+    }
+
+    const RouteWidths routes(s);
+    for (const Room& r : out.rooms) { // measured from the room's roomiest standing spot
+        const FloorMesh& m = body[r.floor];
+        double best = 0.0;
+        D2 at{};
+        for (std::size_t t = 0; t < m.triangles().size(); ++t) {
+            const double a = m.area(static_cast<std::int32_t>(t));
+            const D2 g = m.centroid(static_cast<std::int32_t>(t));
+            if (a > best && r.contains(g)) {
+                best = a;
+                at = g;
+            }
+        }
+        ClearWidth w;
+        w.id = r.id;
+        w.pinch.width = -1.0;
+        w.pinch.floor = r.floor;
+        if (best > 0.0) w.pinch = routes.from(r.floor, at);
+        out.egress.push_back(std::move(w));
+    }
+
+    const auto num = [&](double v) { h.update(std::to_string(roundUnits(v)) + ";"); };
+    for (const auto* set : {&out.doors, &out.corridors, &out.egress})
+        for (const ClearWidth& c : *set) {
+            h.update(c.id + "=");
+            num(std::min(c.pinch.width, 1e15));
+        }
+    for (const auto* set : {&out.stranded, &out.restricted})
+        for (const StrandedArea& a : *set) {
+            num(a.at.x);
+            num(a.at.y);
+        }
+    out.hash = hex(h.finish());
+    return out;
 }
 
 } // namespace chora

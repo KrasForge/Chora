@@ -57,4 +57,39 @@ std::vector<Room> findRooms(const Scene& scene);
 Mesh extrudeRoom(const Scene& scene, const Room& room);
 bool isWatertight(const Mesh& mesh);
 
+struct Pinch {
+    double width = 0;      // grid units
+    D2 at{};               // midpoint, grid units
+    int floor = 0;
+    std::vector<std::string> causes; // ids of the geometry on both sides, sorted
+};
+struct ClearWidth {
+    std::string id;
+    Pinch pinch;
+};
+struct StrandedArea {
+    int floor = 0;
+    std::string room; // "" when it lies in no room
+    double area = 0;  // m2
+    D2 at{};
+};
+struct Topology {
+    std::vector<Room> rooms;
+    std::vector<ClearWidth> doors, corridors;
+    std::vector<ClearWidth> egress;       // per room: widest route to any exit; width < 0 when there is none
+    std::vector<StrandedArea> stranded;   // cannot reach an exit at the body radius
+    std::vector<StrandedArea> restricted; // reachable at the body radius, but not at the required clearance
+    int components = 0;
+    std::string hash;
+};
+struct TopologyOptions {
+    std::int64_t bodyRadius = 2500;       // 0.25 m
+    std::int64_t requiredClearance = 0;   // 0 skips the `restricted` analysis
+    double minArea = 0.25;                // m2; smaller leftovers behind furniture are not reported
+};
+Topology analyzeTopology(const Scene& scene, const TopologyOptions& opt = {});
+
+// Diameter of the largest disc that can travel from `from` to an exit, with where it gets stuck.
+Pinch widestRoute(const Scene& scene, int floor, D2 from);
+
 } // namespace chora
