@@ -76,14 +76,41 @@ must be in the document at that place and must contain the value with its unit.
 Six tools: `import_scene`, `analyze_topology_and_clearance`, `simulate_scenario`, `rewind_and_inspect`,
 `render_snapshot` and `diff_scenarios`. Responses stay below 2 KiB; longer results and pictures go to
 `.praxis/artifacts/` and are named as `artifact://<sha256>.<ext>`. Calls are confined to the workspace
-folder and run in their own process with a time and memory limit. The server has no login. It listens
-on localhost; anywhere else the network has to decide who may reach it.
+folder and run in their own process with a time and memory limit.
+
+The server listens on localhost. With `--tokens` each request needs a token, and beyond localhost the
+server only starts with tokens and mutual TLS (`--tls-cert`, `--tls-key`, `--tls-client-ca`). The token
+file must not be readable by everyone:
+
+```json
+{"<32 characters or more>": {"client_id": "techne", "scopes": ["chora:use"]},
+ "<32 characters or more>": {"client_id": "praxis", "scopes": ["chora:validate"]}}
+```
+
+`--health-port` answers `/healthz` without TLS, for probes that have no certificate.
 
 ### Praxis and Modulo
 
-`chora.integrations.praxis.ChoraReceiptValidator` implements the Praxis validator protocol, version 1.
-It verifies the receipt itself, requires it to be for the scene and scenario in the change, and copies
-rejected runs to `.praxis/quarantine/`. Timeouts and unreachable services never count as a pass.
+With `--trusted <keys file>`, `chora serve` answers Praxis' `RemoteValidator` on `POST /v1/validate`. In
+the host's configuration:
+
+```toml
+[[validators]]
+name = "chora"
+base_url = "https://chora.example:8200"
+path = "/v1/validate"
+token_file = "/run/secrets/chora-token"
+ca_file = "/etc/praxis/ca.pem"
+client_certfile = "/etc/praxis/tls.crt"
+client_keyfile = "/etc/praxis/tls.key"
+timeout_seconds = 180
+```
+
+A contract names it with `validator = "chora"` and the parameters `scene`, `scenario` (files of the
+change) and `run` (the folder made by `chora simulate --out`). The gate verifies the signature and every
+file, runs the checks again, and requires the receipt to be for that scene and scenario. Anything else
+fails. The receipt, report and pictures of a refused run are kept in `.praxis/quarantine/<attempt>/` of
+the server's workspace. Timeouts and crashes give a 503, which Praxis never counts as a pass.
 
 Modulo cannot receive cards from outside yet. `chora review-card` writes the card as a folder instead.
 

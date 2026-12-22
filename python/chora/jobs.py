@@ -39,12 +39,13 @@ def main() -> int:
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     except (ImportError, ValueError, OSError):
         pass  # not available everywhere; the time limit still holds
+    from chora.gate import judge
     from chora.service import OPERATIONS
     from chora.workspace import Workspace
 
     request = json.loads(sys.stdin.buffer.read())
     try:
-        result = OPERATIONS[request["operation"]](Workspace(Path(request["root"])), **request["arguments"])
+        result = (OPERATIONS | {"judge": judge})[request["operation"]](Workspace(Path(request["root"])), **request["arguments"])
         print(dumps({"result": result}))
     except ChoraError as exc:
         print(json.dumps({"error": [exc.code, exc.detail]}))

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "praxis.validation-request",
+  "title": "What Praxis' RemoteValidator sends (version 1), with the parameters of Chora's check",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "process_id", "attempt_id", "snapshot_id", "check", "files"],
+  "properties": {
+    "schema": {"const": "praxis.validation-request"},
+    "schema_version": {"const": 1},
+    "process_id": {"type": "string"},
+    "attempt_id": {"type": "string"},
+    "snapshot_id": {"type": "string"},
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "parameters"],
+      "properties": {
+        "check_id": {"type": "string", "minLength": 1},
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scene", "scenario", "run"],
+          "properties": {
+            "scene": {"type": "string", "minLength": 1},
+            "scenario": {"type": "string", "minLength": 1},
+            "run": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "content_base64"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1, "maxLength": 1024},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "content_base64": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -45,9 +45,15 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("out", type=Path)
     c = sub.add_parser("keygen", help="make a signing key and print its trusted-keys file")
     c.add_argument("path", type=Path)
-    c = sub.add_parser("serve", help="start the MCP server")
-    c.add_argument("--host", default="127.0.0.1")
+    c = sub.add_parser("serve", help="start the MCP server, and the endpoint for Praxis if there are trusted keys")
+    c.add_argument("--host", default="127.0.0.1", help="beyond localhost, --tokens and the --tls options are required")
     c.add_argument("--port", type=int, default=8200)
+    c.add_argument("--health-port", type=int, help="also answer /healthz here, without TLS")
+    c.add_argument("--tokens", type=Path, help="who may call: {token: {client_id, scopes}}")
+    c.add_argument("--tls-cert", type=Path)
+    c.add_argument("--tls-key", type=Path)
+    c.add_argument("--tls-client-ca", type=Path, help="callers must show a certificate of this CA")
+    c.add_argument("--trusted", type=Path, default=os.environ.get("CHORA_TRUSTED_KEYS"), help="keys that POST /v1/validate accepts (default: $CHORA_TRUSTED_KEYS)")
     return p
 
 
@@ -67,9 +73,13 @@ def _run(a: argparse.Namespace) -> int:
         return 0 if receipt["approved"] else REJECTED
     ws = Workspace(a.workspace)
     if a.command == "serve":
-        from chora.mcp.server import serve
+        from chora.mcp.server import Tls, serve
 
-        serve(ws.root, a.host, a.port)
+        files = (a.tls_cert, a.tls_key, a.tls_client_ca)
+        if any(files) and not all(files):
+            raise ChoraError("serve.tls", "--tls-cert, --tls-key and --tls-client-ca go together")
+        tls = Tls(*files) if all(files) else None
+        serve(ws.root, a.host, a.port, tokens=a.tokens, tls=tls, trusted=Path(a.trusted) if a.trusted else None, health_port=a.health_port)
         return 0
     if a.command == "review-card":
         from chora.modulo import write_card

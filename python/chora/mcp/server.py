@@ -1,13 +1,18 @@
-"""MCP server with six tools. Each call runs in its own process, inside one workspace folder."""
+"""MCP server with six tools, and the endpoint for Praxis. Each call runs in its own process, inside one
+workspace folder. Other machines get in only with mutual TLS and a token."""
 
+import asyncio
+import ipaddress
 import os
+import ssl
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import anyio
 from mcp.server import MCPServer
 
-from chora import jobs
+from chora import gate, jobs
 from chora.canonical import dumps
 from chora.errors import ChoraError
 from chora.workspace import LIMIT, Workspace
@@ -26,7 +31,7 @@ def failure(code: str, detail: str) -> str:
     return text if len(text.encode()) < LIMIT else dumps({"ok": False, "approved": False, "error": code[:100], "detail": "the message was too long"})
 
 
-def make_server(root: Path, timeout: float = jobs.TIMEOUT_S) -> MCPServer:
+def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | None = None) -> MCPServer:
     ws = Workspace(root)
     server = MCPServer("chora", instructions=INSTRUCTIONS)
     slots = anyio.CapacityLimiter(max(1, min(4, (os.cpu_count() or 2) // 2)))
@@ -78,8 +83,66 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S) -> MCPServer:
 
         return PlainTextResponse("ok")
 
+    if trusted:
+
+        @server.custom_route("/v1/validate", methods=["POST"])
+        async def validate(request: Any) -> Any:
+            from starlette.responses import JSONResponse
+
+            body = bytearray()
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > gate.LARGEST_REQUEST:
+                    return JSONResponse({"error": "request.too_large"}, 413)
+            try:
+                return JSONResponse(await anyio.to_thread.run_sync(lambda: gate.answer(ws, bytes(body), trusted, timeout), limiter=slots))
+            except ChoraError as exc:
+                # Praxis may ask again after a 503. A request it cannot repair by asking again gets a 422.
+                again = exc.code.startswith(("limit.", "job.", "internal", "key.", "file."))
+                return JSONResponse({"error": exc.code, "detail": exc.detail[:600]}, 503 if again else 422)
+
     return server
 
 
-def serve(root: Path, host: str = HOST, port: int = PORT) -> None:
-    make_server(root).run("streamable-http", host=host, port=port)
+@dataclass(frozen=True)
+class Tls:
+    cert: Path
+    key: Path
+    client_ca: Path
+
+
+def _loopback(host: str) -> bool:
+    try:
+        return host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def serve(root: Path, host: str = HOST, port: int = PORT, *, tokens: Path | None = None, tls: Tls | None = None, trusted: Path | None = None, health_port: int | None = None) -> None:
+    import uvicorn
+    from starlette.applications import Starlette
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+
+    from chora.mcp.access import Guard
+
+    if not _loopback(host) and not (tokens and tls):
+        raise ChoraError("serve.open", "beyond localhost the server needs --tokens and the three --tls options")
+    app: Any = make_server(root, trusted=trusted).streamable_http_app(host=host)
+    if tokens:
+        app = Guard(app, tokens)
+    secure: dict[str, Any] = {}
+    if tls:
+        secure = {"ssl_certfile": tls.cert, "ssl_keyfile": tls.key, "ssl_ca_certs": str(tls.client_ca), "ssl_cert_reqs": ssl.CERT_REQUIRED}
+    servers = [uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning", lifespan="on", **secure))]
+    if health_port:  # a kubelet has no client certificate
+
+        async def health(_: Any) -> Any:
+            return PlainTextResponse("ok")
+
+        servers.append(uvicorn.Server(uvicorn.Config(Starlette(routes=[Route("/healthz", health)]), host=host, port=health_port, log_level="warning")))
+
+    async def both() -> None:
+        await asyncio.gather(*(s.serve() for s in servers))
+
+    asyncio.run(both())
