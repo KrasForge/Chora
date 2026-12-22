@@ -36,3 +36,35 @@ inline std::string box(const std::string& id, long x0, long y0, long x1, long y1
 }
 
 } // namespace scenes
+
+namespace scenes {
+
+// Two storeys, 20 m x 10 m. Upstairs is one hall; the wide primary stair lands next to the main exit,
+// the narrow secondary stair in a side lobby whose door d-lobby is the only way on.
+inline std::string tower(const std::string& mainExit = "open") {
+    const auto shell = [](const std::string& f) {
+        const auto w = [&](const char* n, const char* a, const char* b) {
+            return R"({"id":")" + f + n + R"(","floor":")" + f + R"(","a":)" + a + R"(,"b":)" + b + R"(,"thickness":2000,"height":30000})";
+        };
+        return w("-s", "[0,0]", "[200000,0]") + "," + w("-e", "[200000,0]", "[200000,100000]") + "," +
+               w("-n", "[200000,100000]", "[0,100000]") + "," + w("-w", "[0,100000]", "[0,0]");
+    };
+    const std::string outline = "[[0,0],[200000,0],[200000,100000],[0,100000]]";
+    return R"({"schema":"chora.scene-v1","floors":[{"id":"L0","z":0,"height":30000,"outline":)" + outline +
+           R"(},{"id":"L1","z":35000,"height":30000,"outline":)" + outline + R"(}],"walls":[)" + shell("L0") + "," + shell("L1") +
+           R"(,{"id":"lobby","floor":"L0","a":[150000,0],"b":[150000,100000],"thickness":2000,"height":30000}],
+  "doors":[{"id":"d-main","wall":"L0-w","offset":50000,"width":18000,"height":21000,"state":")" + mainExit + R"(","exit":true},
+           {"id":"d-lobby","wall":"lobby","offset":50000,"width":8000,"height":21000,"state":"open"}],
+  "stairs":[{"id":"st-primary","from_floor":"L1","to_floor":"L0","from":[20000,20000],"to":[40000,20000],"width":24000,"length":70000},
+            {"id":"st-secondary","from_floor":"L1","to_floor":"L0","from":[180000,80000],"to":[180000,60000],"width":12000,"length":70000}]})";
+}
+
+inline std::string crowd(int count, const std::string& perturbations = "", int seed = 42, const std::string& extra = "",
+                         int maxTicks = 12000, bool circulate = false) {
+    return R"({"schema":"chora.scenario-v1","seed":)" + std::to_string(seed) + R"(,"dt_us":50000,"max_ticks":)" + std::to_string(maxTicks) +
+           R"(,"profiles":[{"id":"adult","radius":2300,"speed_mm_s":1300,"stair_speed_mm_s":700,"circulate":)" + (circulate ? "true" : "false") +
+           R"(}],"groups":[{"id":"hall","profile":"adult","floor":"L1","count":)" + std::to_string(count) +
+           R"(,"zone":[[30000,5000],[170000,5000],[170000,95000],[30000,95000]]}],"perturbations":[)" + perturbations + "]" + extra + "}";
+}
+
+} // namespace scenes

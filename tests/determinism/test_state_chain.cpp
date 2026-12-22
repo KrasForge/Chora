@@ -1,8 +1,24 @@
-// World states encode the same way whatever the storage order, and every retained tick comes back bit
-// for bit (CHORA-INV-02).
+// CHORA-INV-02: a 10,000-tick crowd run, rewound and replayed, reproduces every state hash; and the
+// final hash equals a constant, so different compilers and machines are compared with each other.
 #include "Check.h"
-#include "core/sim/Simulation.h"
-#include "ecs_rewind/TickLog.h"
+#include "Scenes.h"
+#include "sim/Evacuation.h"
+
+#include <cstdlib>
+#include <cstring>
+
+// Sanitizers make this some fifty times slower, so there it runs a tenth of the length unless
+// CHORA_FULL_TICKS is set. The full length and the constant are checked by every normal build.
+#if defined(__SANITIZE_ADDRESS__)
+#define CHORA_SANITIZED 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define CHORA_SANITIZED 1
+#endif
+#endif
+#ifndef CHORA_SANITIZED
+#define CHORA_SANITIZED 0
+#endif
 
 using namespace chora;
 using namespace IKore::ecs;
@@ -71,5 +87,34 @@ static void checkLog() {
 int main() {
     checkCodec();
     checkLog();
+
+    const std::uint64_t part = CHORA_SANITIZED && !std::getenv("CHORA_FULL_TICKS") ? 10 : 1, ticks = 10000 / part;
+    const Scene scene = parseScene(scenes::tower());
+    const std::string scenario = scenes::crowd(60, R"({"tick":)" + std::to_string(4000 / part) + R"(,"kind":"block_stair","target":"st-primary"})", 2026, "", 20000, true);
+    EvacuationSim sim(scene, parseScenario(scenario, scene));
+    CHECK(sim.run(ticks) == ticks);
+    const auto forward = sim.chain(0, ticks);
+    CHECK(forward.size() == ticks + 1);
+    const std::string state = sim.stateHash();
+    int moving = 0;
+    for (const auto& a : sim.agents()) moving += a.status == AgentStatus::Walking || a.status == AgentStatus::OnStair;
+    CHECK(moving == 60); // the crowd is still busy at the end, so the hashes mean something
+
+    for (std::uint64_t target : {ticks - 1, 4000 / part + 1, 4000 / part, 4000 / part - 1, 1234 / part, std::uint64_t{0}}) { // both sides of the perturbation
+        CHECK(sim.rewind(target));
+        CHECK(sim.tick() == target && sim.chainHash() == forward[target]);
+        sim.run(ticks - target);
+        CHECK(sim.chain(0, ticks) == forward);
+        CHECK(sim.stateHash() == state);
+    }
+    CHECK(!sim.rewind(ticks + 1));
+    EvacuationSim fresh(scene, parseScenario(scenario, scene), 500); // short history, same states
+    fresh.run(ticks);
+    CHECK(fresh.stateHash() == state);
+    CHECK(!fresh.rewind(100 / part));
+    CHECK(fresh.rewind(ticks - 400));
+
+    std::printf("chain at tick %d: %s\n", static_cast<int>(ticks), forward.back().c_str());
+    if (part == 1) CHECK(forward.back() == "a286eb9bbe19deb0201a634ec39c90deaa955672f3b2d4dd0663a36e295164e1");
     return finish("state chain");
 }

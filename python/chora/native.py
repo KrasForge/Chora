@@ -39,3 +39,7 @@ def sightlines(b: SceneBundle, request: dict[str, Any], threads: int = 4) -> dic
 
 def room_solids(b: SceneBundle) -> list[dict[str, Any]]:
     return json.loads(call(_engine.room_solids, b.scene_json, b.geometry))
+
+
+def session(b: SceneBundle, scenario: dict[str, Any]) -> Any:
+    return call(_engine.Session, b.scene_json, b.geometry, dumps(scenario))

@@ -5,7 +5,6 @@
 #include "sim/Colliders.h"
 #include "sim/Visibility.h"
 
-#include <memory>
 #include <set>
 
 namespace chora::api {
@@ -175,6 +174,63 @@ std::string sightlines(const Scene& s, const std::string& request, int threads) 
         for (std::size_t k = 0; k < rx.size(); ++k)
             if (blocked[i * rx.size() + k]) j.open('[').str(tx[i].id).str(rx[k].id).close(']');
     return j.close(']').key("pairs").num(static_cast<std::int64_t>(blocked.size())).close('}').take();
+}
+
+Session::Session(const std::string& scene, const Geometry& geometry, const std::string& scenario, std::uint64_t history) {
+    Scene s = loadScene(scene, geometry);
+    scenario_ = parseScenario(scenario, s);
+    sim_ = std::make_unique<EvacuationSim>(std::move(s), scenario_, history);
+}
+
+std::string Session::report() const {
+    const EvacuationReport r = sim_->report();
+    Json j;
+    const auto ms = [&](std::int64_t ticks) { return ticks * scenario_.dtMicros / 1000; };
+    const auto time = [&](const char* key, std::int64_t t) {
+        j.key(key);
+        if (t < 0) j.null();
+        else j.num(ms(t));
+    };
+    j.open('{').key("ticks").num(static_cast<std::int64_t>(r.ticks)).key("finished").flag(sim_->finished());
+    j.key("agents").num(r.agents).key("out").num(r.out).key("stranded").num(r.stranded).key("remaining").num(r.remaining);
+    time("t50_ms", r.t50);
+    time("t95_ms", r.t95);
+    time("t99_ms", r.t99);
+    const auto id = [&](const char* key, const std::string& v) {
+        j.key(key);
+        if (v.empty()) j.null();
+        else j.str(v);
+    };
+    id("bottleneck_door", r.bottleneck);
+    id("bottleneck", r.bottleneckPortal);
+    j.key("portals").open('[');
+    for (const PortalReport& p : r.portals)
+        j.open('{').key("id").str(p.id).key("wait_person_ms").num(roundUnits(p.waitSeconds * 1000)).key("peak_queue").num(static_cast<std::int64_t>(p.peakQueue))
+            .key("passed").num(static_cast<std::int64_t>(p.passed)).close('}');
+    j.close(']').key("peak_density").num(r.peakDensity).key("crush_person_ms").num(roundUnits(r.crushPersonSeconds * 1000));
+    j.key("agent_encroachments").num(static_cast<std::int64_t>(r.encroachments));
+    return j.key("state_sha256").str(sim_->stateHash()).key("chain_sha256").str(sim_->chainHash()).close('}').take();
+}
+
+std::string Session::snapshot() const {
+    static const char* names[] = {"walking", "on_stair", "out", "stranded"};
+    Json j;
+    j.open('{').key("tick").num(static_cast<std::int64_t>(sim_->tick())).key("time_ms").num(static_cast<std::int64_t>(sim_->tick()) * scenario_.dtMicros / 1000);
+    j.key("state_sha256").str(sim_->stateHash()).key("agents").open('[');
+    const Scene& s = sim_->scene();
+    for (const AgentState& a : sim_->agents())
+        j.open('{').key("status").str(names[static_cast<int>(a.status)]).key("floor").str(s.floors[a.floor].id).key("at").point(D2{a.x, a.y} * kUnitsPerMetre).close('}');
+    return j.close(']').close('}').take();
+}
+
+std::string Session::heat(int floor) const {
+    if (floor < 0 || floor >= static_cast<int>(sim_->scene().floors.size())) bad("no such floor");
+    const EvacuationSim::Heat h = sim_->heat(floor);
+    Json j;
+    j.open('{').key("origin").point(D2{h.originX, h.originY} * kUnitsPerMetre).key("cell").num(toUnits(EvacuationSim::kHeatCell));
+    j.key("width").num(h.width).key("height").num(h.height).key("person_ms").open('[');
+    for (const std::uint32_t v : h.agentTicks) j.num(static_cast<std::int64_t>(v) * scenario_.dtMicros / 1000);
+    return j.close(']').close('}').take();
 }
 
 std::string planJson(const importers::Plan& p) {

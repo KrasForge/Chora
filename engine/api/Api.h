@@ -1,8 +1,10 @@
 #pragma once
 
 #include "importers/Importers.h"
+#include "sim/Evacuation.h"
 
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -21,6 +23,26 @@ std::string encroachmentReport(const Scene& scene);
 // `request`: {"cell":2500,"target_height":10000,"sensors":[{"id","floor","at":[x,y,z],"yaw_mdeg",
 // "pitch_mdeg","fov_mdeg","vfov_mdeg","range"}],"emitters":[...],"receivers":[{"id","at"}]}
 std::string sightlines(const Scene& scene, const std::string& request, int threads);
+
+class Session {
+public:
+    Session(const std::string& scene, const Geometry& geometry, const std::string& scenario, std::uint64_t history);
+    std::uint64_t run(std::uint64_t steps) { return sim_->run(steps); }
+    bool rewind(std::uint64_t tick) { return sim_->rewind(tick); }
+    bool finished() const { return sim_->finished(); }
+    std::uint64_t tick() const { return sim_->tick(); }
+    std::uint64_t oldestTick() const { return sim_->oldestTick(); }
+    std::string stateHash() const { return sim_->stateHash(); }
+    std::string chainHash() const { return sim_->chainHash(); }
+    std::vector<std::string> chain(std::uint64_t from, std::uint64_t to) const { return sim_->chain(from, to); }
+    std::string report() const;
+    std::string snapshot() const; // where everyone is at this tick
+    std::string heat(int floor) const;
+
+private:
+    Scenario scenario_;
+    std::unique_ptr<EvacuationSim> sim_;
+};
 
 std::string planJson(const importers::Plan& plan);
 // Rooms as watertight solids: [{"id","floor","area_cm2","mesh":{"t","v"}}]

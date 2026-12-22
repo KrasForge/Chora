@@ -50,6 +50,21 @@ NB_MODULE(_engine, m) {
     m.def("sightlines", [](const std::string& s, const api::Geometry& g, const std::string& rq, int threads) { return api::sightlines(api::loadScene(s, g), rq, threads); }, release);
     m.def("room_solids", [](const std::string& s, const api::Geometry& g) { return api::roomSolids(api::loadScene(s, g)); }, release);
 
+    nb::class_<api::Session>(m, "Session")
+        .def(nb::init<const std::string&, const api::Geometry&, const std::string&, std::uint64_t>(), nb::arg("scene"), nb::arg("geometry"),
+             nb::arg("scenario"), nb::arg("history") = std::uint64_t{1} << 20, release)
+        .def("run", &api::Session::run, release)
+        .def("rewind", &api::Session::rewind, release)
+        .def("chain", &api::Session::chain)
+        .def("report", &api::Session::report)
+        .def("snapshot", &api::Session::snapshot)
+        .def("heat", &api::Session::heat)
+        .def_prop_ro("finished", &api::Session::finished)
+        .def_prop_ro("tick", &api::Session::tick)
+        .def_prop_ro("oldest_tick", &api::Session::oldestTick)
+        .def_prop_ro("state_sha256", &api::Session::stateHash)
+        .def_prop_ro("chain_sha256", &api::Session::chainHash);
+
     // Importers. Arrays are read in place, without copying the column buffers.
     m.def("gltf_mesh", [](Bytes1 d, Triple at, double yaw) { return importers::meshJson(importers::placeMesh(importers::readGltf(d.data(), d.shape(0)), vec(at), yaw)); }, release);
     m.def("place_mesh", [](nb::ndarray<const double, nb::shape<-1, 3>, nb::c_contig, nb::device::cpu> v, nb::ndarray<const std::uint32_t, nb::shape<-1, 3>, nb::c_contig, nb::device::cpu> t, Triple at, double yaw) {

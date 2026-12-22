@@ -19,7 +19,8 @@ pip install '.[step]'      # needs a C++17 compiler and Python 3.12 or later; [s
 ## Use
 
 The formats are in [`schemas/`](schemas): the import manifest (metres, written by hand), the scene
-(what it became, integers of 0.1 mm). A working example of a manifest is in [`python/tests/conftest.py`](python/tests/conftest.py).
+(what it became, integers of 0.1 mm), and the scenario. A working example
+of a manifest is in [`python/tests/conftest.py`](python/tests/conftest.py).
 
 ### Import
 
@@ -40,6 +41,8 @@ same scene digest on every machine.
 - **Aisles** between furniture are measured as part of the way out of a room. An aisle that is not on
   any way out must be declared as a corridor to be measured.
 - **One clearance limit** covers corridors, doors and ways out. Doors have no limit of their own.
+- **People** are circles that walk at a constant preferred speed and take the quickest way. There is no
+  smoke, panic, reaction time or assisted evacuation.
 - **Projected CRS** coordinates are used as they are, so distances carry the projection's scale error,
   up to about 0.04 % in UTM.
 - **Accessibility** is not modelled: no turning circles, door forces, slopes or thresholds.
