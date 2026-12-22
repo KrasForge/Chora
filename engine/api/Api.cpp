@@ -233,6 +233,38 @@ std::string Session::heat(int floor) const {
     return j.close(']').close('}').take();
 }
 
+Picture renderScene(const Scene& s, const std::string& request) {
+    const Value rq = parse(request);
+    render::Request r;
+    const std::string view = rq.at("view").asStr();
+    if (view == "plan") r.view = render::Request::View::Plan;
+    else if (view == "isometric") r.view = render::Request::View::Isometric;
+    else if (view == "heatmap") r.view = render::Request::View::Heatmap;
+    else bad("view must be plan, isometric or heatmap");
+    r.floor = s.floorIndex(rq.at("floor").asStr());
+    if (r.floor < 0) bad("unknown floor");
+    r.width = static_cast<int>(number(rq, "width", 64, 2048));
+    r.height = static_cast<int>(number(rq, "height", 160, 2048));
+    r.title = rq.at("title").asStr();
+    for (const Value& c : rq.at("callouts").arr) {
+        if (c.at("at").size() != 2) bad("a callout needs 'at': [x, y]");
+        r.callouts.push_back({{c.at("at")[0].asNum(), c.at("at")[1].asNum()}, c.at("label").asStr(), c.at("failed").boolean});
+    }
+    for (const Value& id : rq.at("failed_rooms").arr) r.failedRooms.push_back(id.asStr());
+    if (rq.has("heat")) {
+        const Value& h = rq.at("heat");
+        r.heat.originX = h.at("origin")[0].asNum() / kUnitsPerMetre;
+        r.heat.originY = h.at("origin")[1].asNum() / kUnitsPerMetre;
+        r.heat.cell = number(h, "cell", 100, 1000000) / kUnitsPerMetre;
+        r.heat.width = static_cast<int>(number(h, "width", 1, 100000));
+        r.heat.height = static_cast<int>(number(h, "height", 1, 100000));
+        r.heat.unit = "person s";
+        for (const Value& v : h.at("person_ms").arr) r.heat.value.push_back(v.asNum() / 1000.0);
+    }
+    const render::Image im = render::rasterize(render::draw(s, findRooms(s), r));
+    return {render::encodePng(im.width, im.height, im.rgb), render::pixelHash(im), im.renderer};
+}
+
 std::string planJson(const importers::Plan& p) {
     Json j;
     j.open('{').key("walls").open('[');

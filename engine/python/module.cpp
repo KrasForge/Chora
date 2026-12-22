@@ -49,6 +49,14 @@ NB_MODULE(_engine, m) {
     m.def("encroachments", [](const std::string& s, const api::Geometry& g) { return api::encroachmentReport(api::loadScene(s, g)); }, release);
     m.def("sightlines", [](const std::string& s, const api::Geometry& g, const std::string& rq, int threads) { return api::sightlines(api::loadScene(s, g), rq, threads); }, release);
     m.def("room_solids", [](const std::string& s, const api::Geometry& g) { return api::roomSolids(api::loadScene(s, g)); }, release);
+    m.def("render", [](const std::string& s, const api::Geometry& g, const std::string& rq) {
+        api::Picture p;
+        {
+            nb::gil_scoped_release free;
+            p = api::renderScene(api::loadScene(s, g), rq);
+        }
+        return nb::make_tuple(nb::bytes(p.png.data(), p.png.size()), p.pixelHash, p.renderer);
+    });
 
     nb::class_<api::Session>(m, "Session")
         .def(nb::init<const std::string&, const api::Geometry&, const std::string&, std::uint64_t>(), nb::arg("scene"), nb::arg("geometry"),

@@ -43,3 +43,8 @@ def room_solids(b: SceneBundle) -> list[dict[str, Any]]:
 
 def session(b: SceneBundle, scenario: dict[str, Any]) -> Any:
     return call(_engine.Session, b.scene_json, b.geometry, dumps(scenario))
+
+
+def render(b: SceneBundle, request: dict[str, Any]) -> tuple[bytes, str, str]:
+    """PNG bytes, pixel hash and the name of the software renderer."""
+    return call(_engine.render, b.scene_json, b.geometry, dumps(request))

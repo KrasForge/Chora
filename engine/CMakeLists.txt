@@ -15,10 +15,13 @@ add_library(chora_engine STATIC
     sim/Colliders.cpp
     sim/Visibility.cpp
     sim/Evacuation.cpp
+    render_egl/Draw.cpp
+    render_egl/EglRenderer.cpp
+    render_egl/Png.cpp
 )
 target_include_directories(chora_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(chora_engine PRIVATE CHORA_VERSION="${PROJECT_VERSION}")
-target_link_libraries(chora_engine PUBLIC chora_charta Threads::Threads)
+target_link_libraries(chora_engine PUBLIC chora_charta Threads::Threads ${CMAKE_DL_LIBS})
 set_target_properties(chora_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(MSVC)
     target_compile_options(chora_engine PRIVATE /W3)
@@ -53,4 +56,6 @@ if(CHORA_BUILD_TESTS)
         set_tests_properties(${_name} PROPERTIES LABELS chora)
         add_dependencies(chora_tests ${_name})
     endforeach()
+    target_compile_definitions(chora_golden_render PRIVATE CHORA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden")
+    set_tests_properties(chora_golden_render PROPERTIES SKIP_RETURN_CODE 77)
 endif()

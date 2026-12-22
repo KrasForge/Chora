@@ -1,0 +1,15 @@
+**
+!CMakeLists.txt
+!LICENSE
+!pyproject.toml
+!README.md
+!deploy
+!engine
+!python
+!schemas
+!third_party
+!tests/golden
+!tests/determinism
+!tests/sabotage
+**/__pycache__
+**/*.so

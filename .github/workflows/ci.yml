@@ -1,6 +1,7 @@
 name: CI
 
 # Compares the engine's hashes across compilers and systems.
+# The container job adds golden pictures and Python, without a network.
 
 on:
   push:
@@ -33,3 +34,23 @@ jobs:
         run: cmake --build build --config Release --target chora_tests --parallel 4
       - name: Test
         run: ctest --test-dir build -C Release -L chora --output-on-failure --parallel 4
+
+  container:
+    name: Tests in the pinned container, offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -f deploy/Dockerfile --target test -t chora-test .
+      - name: C++, golden pictures and Python, without a network or a display
+        run: docker run --name chora-test --network none chora-test
+      - name: Collect pictures that differ
+        if: failure()
+        run: docker cp chora-test:/tmp/build/engine . || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-differences
+          path: engine/*.png
+          if-no-files-found: ignore

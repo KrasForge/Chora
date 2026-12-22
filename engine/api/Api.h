@@ -1,6 +1,7 @@
 #pragma once
 
 #include "importers/Importers.h"
+#include "render_egl/Frame.h"
 #include "sim/Evacuation.h"
 
 #include <map>
@@ -43,6 +44,13 @@ private:
     Scenario scenario_;
     std::unique_ptr<EvacuationSim> sim_;
 };
+
+struct Picture {
+    std::string png, pixelHash, renderer;
+};
+// `request`: {"view":"plan|isometric|heatmap","floor":"L0","width","height","title","callouts":
+// [{"at":[x,y],"label","failed"}],"failed_rooms":[id],"heat":<Session::heat>}
+Picture renderScene(const Scene& scene, const std::string& request);
 
 std::string planJson(const importers::Plan& plan);
 // Rooms as watertight solids: [{"id","floor","area_cm2","mesh":{"t","v"}}]

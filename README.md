@@ -16,6 +16,8 @@ certification of compliance with any building code.**
 pip install '.[step]'      # needs a C++17 compiler and Python 3.12 or later; [step] adds STEP import
 ```
 
+Renders need Linux with Mesa's EGL and llvmpipe. Without them the checks still run, without pictures.
+
 ## Use
 
 The formats are in [`schemas/`](schemas): the import manifest (metres, written by hand), the scene
@@ -50,4 +52,11 @@ same scene digest on every machine.
 ## Determinism
 
 The scene is on an integer grid, the engine uses its own trigonometry and is compiled without floating
-point contraction or fast-math; CMake refuses such flags. Every tick is hashed into a chain.
+point contraction or fast-math; CMake refuses such flags. Every tick is hashed into a chain. Pictures
+come from llvmpipe with fixed vector width, so their pixels do not depend on the machine's GPU.
+
+To accept an intended change of the pictures:
+
+```sh
+CHORA_UPDATE_GOLDEN=1 ctest --test-dir build -R chora_golden_render   # then look at tests/golden
+```
