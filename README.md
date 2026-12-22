@@ -20,9 +20,17 @@ Renders need Linux with Mesa's EGL and llvmpipe. Without them the checks still r
 
 ## Use
 
+```sh
+chora keygen key.pem > trusted.json                       # once; key.pem is not encrypted
+chora verify-receipt run --trusted trusted.json           # offline; --replay also repeats the checks
+```
+
+`verify-receipt` exits with 0 when approved, 3 when checked but not approved, and 1 when
+something was refused, such as a broken file or a wrong signature.
+
 The formats are in [`schemas/`](schemas): the import manifest (metres, written by hand), the scene
-(what it became, integers of 0.1 mm), and the scenario. A working example
-of a manifest is in [`python/tests/conftest.py`](python/tests/conftest.py).
+(what it became, integers of 0.1 mm), the scenario, the receipt and the trusted keys. Working examples
+of a manifest and a scenario are in [`python/tests/conftest.py`](python/tests/conftest.py).
 
 ### Import
 
@@ -36,6 +44,23 @@ of a manifest is in [`python/tests/conftest.py`](python/tests/conftest.py).
 Every file is pinned by SHA-256. A source without a scale, a unit, a CRS or a snapshot is refused, and
 so is one whose coordinates look like degrees where metres are expected. The same manifest gives the
 same scene digest on every machine.
+
+### Checks
+
+| Check | Fails when |
+|---|---|
+| `no_stranded_areas` | a room, an area or a simulated person cannot reach an exit |
+| `min_clearance` | a corridor, door or way out is narrower than the limit |
+| `max_evacuation` | 99 % of people need longer than the limit, or anybody never gets out |
+| `no_encroachment` | solids overlap by more than 1 mm, or people were pushed into them |
+| `min_sightline_coverage` | cameras see less of a floor than the limit (only if asked for) |
+
+A check that cannot run has the status `error`, and a receipt with any `fail` or `error` is not
+approved. The verdict follows from the recorded report alone; `verify-receipt` works it out again, so a
+signature cannot vouch for a verdict that the measurements do not support.
+
+A limit marked `regulatory` must cite its source. Citations cannot be checked yet, so such a limit
+always has the status `error`.
 
 ## Limits of the model
 
@@ -60,3 +85,24 @@ To accept an intended change of the pictures:
 ```sh
 CHORA_UPDATE_GOLDEN=1 ctest --test-dir build -R chora_golden_render   # then look at tests/golden
 ```
+
+## Tests
+
+```sh
+cmake -S . -B build && cmake --build build --target chora_tests -j && ctest --test-dir build -L chora
+docker build -f deploy/Dockerfile --target test -t chora-test . && docker run --rm --network none chora-test
+```
+
+The second line runs everything, with the pinned renderer and the Python tests.
+
+## Fuzzing
+
+```sh
+cmake -S . -B build-fuzz -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCHORA_BUILD_FUZZERS=ON -DCHORA_BUILD_TESTS=OFF
+cmake --build build-fuzz
+mkdir -p corpus && build-fuzz/engine/fuzz_gltf -runs=1000000 corpus engine/fuzz/corpus/gltf
+```
+
+`chora_fuzz_guest <target>` is the same code as a guest for Laplace, which records the crashing
+iteration so that it can be debugged backwards. Outside Laplace, `chora_fuzz_guest <target> <file>`
+replays an input.

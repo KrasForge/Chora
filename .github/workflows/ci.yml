@@ -1,7 +1,8 @@
 name: CI
 
 # Compares the engine's hashes across compilers and systems.
-# The container job adds golden pictures and Python, without a network.
+# The container job adds golden pictures and Python, without a network. Every reader of
+# untrusted files is fuzzed.
 
 on:
   push:
@@ -54,3 +55,32 @@ jobs:
           name: golden-differences
           path: engine/*.png
           if-no-files-found: ignore
+
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ geojson, gltf, scene, sketch, step, svg, wkb ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCHORA_BUILD_TESTS=OFF -DCHORA_BUILD_FUZZERS=ON
+          cmake --build build --target fuzz_${{ matrix.target }} -j"$(nproc)"
+      - name: Run
+        run: |
+          mkdir corpus
+          build/engine/fuzz_${{ matrix.target }} -runs=1000000 -max_total_time=300 -timeout=10 -max_len=20000 \
+            corpus engine/fuzz/corpus/${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: |
+            crash-*
+            timeout-*
+            oom-*

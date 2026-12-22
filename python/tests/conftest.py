@@ -50,3 +50,13 @@ def manifest(folder: Path, cabinet_y: float | None = 6.0, **changes) -> Path:
     path = folder / "manifest.json"
     path.write_text(json.dumps(doc))
     return path
+
+
+def scenario(**changes) -> dict:
+    doc = {
+        "schema": "chora.scenario-v1", "seed": 7, "dt_us": 50000, "max_ticks": 4000, "body_radius": 2500,
+        "profiles": [{"id": "adult", "radius": 2300, "speed_mm_s": 1300, "stair_speed_mm_s": 700}],
+        "groups": [{"id": "staff", "profile": "adult", "floor": "L0", "count": 20, "zone": [[5000, 5000], [115000, 5000], [115000, 18000], [5000, 18000]]}],
+        "assertions": {"min_clearance": {"value": "1.00", "unit": "m", "kind": "project"}, "max_evacuation": {"value": "60", "unit": "s", "kind": "project"}},
+    }  # fmt: skip
+    return doc | changes

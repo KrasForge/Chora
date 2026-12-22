@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Chora/schemas/chora.receipt-v1.json",
+  "title": "Chora receipt",
+  "description": "Signed outcome of one verification. All digests are SHA-256. The signature covers the canonical JSON of everything except the signature itself.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "chora.receipt-v1"
+    },
+    "engine": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "scene_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "scenario_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "sim_seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "simulation": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ticks": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "state_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "chain_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          },
+          "required": [
+            "chain_sha256",
+            "state_sha256",
+            "ticks"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "report_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "predicates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/predicate"
+      },
+      "minItems": 4,
+      "maxItems": 5
+    },
+    "not_configured": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "minItems": 0,
+      "maxItems": 5
+    },
+    "renders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "enum": [
+              "plan",
+              "isometric",
+              "heatmap"
+            ]
+          },
+          "floor": {
+            "$ref": "#/$defs/id"
+          },
+          "png_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "pixel_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "renderer": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "floor",
+          "pixel_sha256",
+          "png_sha256",
+          "renderer",
+          "view"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 50
+    },
+    "approved": {
+      "type": "boolean"
+    },
+    "scope": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "signature": {
+      "type": "object",
+      "properties": {
+        "alg": {
+          "const": "ed25519"
+        },
+        "key_id": {
+          "$ref": "#/$defs/sha256"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      },
+      "required": [
+        "alg",
+        "key_id",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "approved",
+    "engine",
+    "not_configured",
+    "predicates",
+    "renders",
+    "report_sha256",
+    "scenario_sha256",
+    "scene_sha256",
+    "schema",
+    "scope",
+    "sim_seed",
+    "simulation"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._:/@+-]{0,119}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "citation": {
+      "type": "object",
+      "properties": {
+        "bundle_id": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "object_id": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "document_id": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "doc_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "char_start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "char_end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "jurisdiction": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "edition": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "bundle_id",
+        "char_end",
+        "char_start",
+        "doc_sha256",
+        "document_id",
+        "edition",
+        "jurisdiction",
+        "object_id",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "threshold": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}(\\.[0-9]{1,9})?$"
+        },
+        "unit": {
+          "enum": [
+            "m",
+            "cm",
+            "mm",
+            "in",
+            "ft",
+            "s",
+            "min",
+            "ratio",
+            "percent"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "project",
+            "regulatory"
+          ]
+        },
+        "citation": {
+          "$ref": "#/$defs/citation"
+        }
+      },
+      "required": [
+        "kind",
+        "unit",
+        "value"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "regulatory"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "citation"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "citation"
+          ]
+        }
+      },
+      "description": "A limit in its original unit. A regulatory limit must cite the text it comes from."
+    },
+    "predicate": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "enum": [
+            "no_stranded_areas",
+            "min_clearance",
+            "max_evacuation",
+            "no_encroachment",
+            "min_sightline_coverage"
+          ]
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "error"
+          ]
+        },
+        "measured": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "count",
+            "0.1mm",
+            "ms",
+            "ppm"
+          ]
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "threshold": {
+          "$ref": "#/$defs/threshold"
+        }
+      },
+      "required": [
+        "ids",
+        "limit",
+        "measured",
+        "name",
+        "reason",
+        "status",
+        "unit"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

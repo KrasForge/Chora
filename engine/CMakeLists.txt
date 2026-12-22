@@ -1,5 +1,6 @@
 # Optional pieces, off by default because they need more than a C++17 compiler.
 option(CHORA_BUILD_PYTHON "Build the chora._engine Python module (needs nanobind)" OFF)
+option(CHORA_BUILD_FUZZERS "Build the libFuzzer targets (needs Clang)" OFF)
 
 find_package(Threads REQUIRED)
 
@@ -58,4 +59,29 @@ if(CHORA_BUILD_TESTS)
     endforeach()
     target_compile_definitions(chora_golden_render PRIVATE CHORA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden")
     set_tests_properties(chora_golden_render PROPERTIES SKIP_RETURN_CODE 77)
+
+    # Replays the fuzzing corpus; the same program is the guest for fuzzing inside Laplace.
+    add_executable(chora_fuzz_guest fuzz/guest.cpp)
+    target_link_libraries(chora_fuzz_guest PRIVATE chora_engine)
+    add_dependencies(chora_tests chora_fuzz_guest)
+    foreach(_t geojson gltf scene sketch step svg wkb)
+        add_test(NAME chora_corpus_${_t} COMMAND chora_fuzz_guest ${_t} ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus/${_t})
+        set_tests_properties(chora_corpus_${_t} PROPERTIES LABELS chora)
+    endforeach()
+endif()
+
+# Coverage-guided fuzzing of everything that reads untrusted files.
+if(CHORA_BUILD_FUZZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "CHORA_BUILD_FUZZERS needs Clang")
+    endif()
+    set(_fuzz_flags -fsanitize=address,undefined -fno-sanitize-recover=all -g)
+    target_compile_options(chora_engine PRIVATE ${_fuzz_flags} -fsanitize=fuzzer-no-link)
+    foreach(_t geojson gltf scene sketch step svg wkb)
+        add_executable(fuzz_${_t} fuzz/libfuzzer.cpp)
+        target_link_libraries(fuzz_${_t} PRIVATE chora_engine)
+        target_compile_definitions(fuzz_${_t} PRIVATE CHORA_FUZZ_TARGET=${_t})
+        target_compile_options(fuzz_${_t} PRIVATE ${_fuzz_flags} -fsanitize=fuzzer)
+        target_link_options(fuzz_${_t} PRIVATE -fsanitize=address,undefined,fuzzer)
+    endforeach()
 endif()
