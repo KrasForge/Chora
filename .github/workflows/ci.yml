@@ -1,0 +1,35 @@
+name: CI
+
+# Compares the engine's hashes across compilers and systems.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Engine, ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux gcc, os: ubuntu-latest, cxx: g++ }
+          - { name: Linux clang, os: ubuntu-latest, cxx: clang++ }
+          - { name: Windows MSVC, os: windows-2022, cxx: '' }
+          - { name: macOS clang, os: macos-latest, cxx: '' }
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --target chora_tests --parallel 4
+      - name: Test
+        run: ctest --test-dir build -C Release -L chora --output-on-failure --parallel 4
