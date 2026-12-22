@@ -16,16 +16,19 @@ certification of compliance with any building code.**
 pip install '.[step]'      # needs a C++17 compiler and Python 3.12 or later; [step] adds STEP import
 ```
 
-Renders need Linux with Mesa's EGL and llvmpipe. Without them the checks still run, without pictures.
+Renders need Linux with Mesa's EGL and llvmpipe. Without them `--no-render` still gives a verdict.
 
 ## Use
 
 ```sh
 chora keygen key.pem > trusted.json                       # once; key.pem is not encrypted
+chora import-scene hall/manifest.json                     # prints the scene digest
+chora simulate 3f2a91c0 scenario.json --key key.pem --out run
 chora verify-receipt run --trusted trusted.json           # offline; --replay also repeats the checks
+chora serve                                               # MCP on 127.0.0.1:8200/mcp
 ```
 
-`verify-receipt` exits with 0 when approved, 3 when checked but not approved, and 1 when
+`simulate` and `verify-receipt` exit with 0 when approved, 3 when checked but not approved, and 1 when
 something was refused, such as a broken file or a wrong signature.
 
 The formats are in [`schemas/`](schemas): the import manifest (metres, written by hand), the scene
@@ -61,6 +64,14 @@ signature cannot vouch for a verdict that the measurements do not support.
 
 A limit marked `regulatory` must cite its source. Citations cannot be checked yet, so such a limit
 always has the status `error`.
+
+### MCP
+
+Six tools: `import_scene`, `analyze_topology_and_clearance`, `simulate_scenario`, `rewind_and_inspect`,
+`render_snapshot` and `diff_scenarios`. Responses stay below 2 KiB; longer results and pictures go to
+`.praxis/artifacts/` and are named as `artifact://<sha256>.<ext>`. Calls are confined to the workspace
+folder and run in their own process with a time and memory limit. The server has no login. It listens
+on localhost; anywhere else the network has to decide who may reach it.
 
 ## Limits of the model
 

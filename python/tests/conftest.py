@@ -2,6 +2,7 @@ import json
 import struct
 from pathlib import Path
 
+import pytest
 from chora.canonical import sha256
 
 U = 10000
@@ -60,3 +61,10 @@ def scenario(**changes) -> dict:
         "assertions": {"min_clearance": {"value": "1.00", "unit": "m", "kind": "project"}, "max_evacuation": {"value": "60", "unit": "s", "kind": "project"}},
     }  # fmt: skip
     return doc | changes
+
+
+@pytest.fixture
+def workspace(tmp_path):
+    manifest(tmp_path / "in", 3.4)  # the cabinet stands in the aisle and leaves 0.75 m
+    (tmp_path / "scenario.json").write_text(json.dumps(scenario()))
+    return tmp_path

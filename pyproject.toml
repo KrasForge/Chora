@@ -12,6 +12,7 @@ license = { file = "LICENSE" }
 dependencies = [
     "cryptography>=45",
     "jsonschema>=4.23",
+    "mcp>=2.4,<3",
     "numpy>=2",
     "pillow>=11",
     "pyarrow>=18",
