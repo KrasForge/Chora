@@ -394,10 +394,7 @@ private:
                 if (it == index_.end() || m_.quantities[static_cast<std::size_t>(it->second)].stock) refuse(where, "'" + n + "' is not a variable; a stock changes only by transfers", "model.name");
                 const Stock& q = m_.quantities[static_cast<std::size_t>(it->second)];
                 if (q.pool >= 0 && q.pool != p.pool) refuse(where, "'" + n + "' belongs to another pool");
-                p.set.emplace_back(it->second, formula(v, [&] {
-                                       Scope s = scope(where + ".set." + n, p.pool, &p.before, true);
-                                       return s;
-                                   }(), q.unit));
+                p.set.emplace_back(it->second, formula(v, scope(where + ".set." + n, p.pool, &p.before, true), q.unit));
             }
             if (p.transfers.empty() && p.set.empty()) refuse(where, "does nothing");
             m_.policies.push_back(std::move(p));

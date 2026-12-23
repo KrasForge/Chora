@@ -465,8 +465,8 @@ Program compile(const std::string& text, const Scope& scope) {
 }
 
 double evaluate(const Program& program, const Context& c, std::uint32_t entity) {
-    double stack[kStack];
-    double* top = stack - 1; // points at the last value
+    double stack[kStack + 1];
+    double* top = stack; // points at the last value; the first cell stays unused
     for (const Instruction& x : program.code) {
         switch (x.op) {
         case Op::Const: *++top = x.value; break;
