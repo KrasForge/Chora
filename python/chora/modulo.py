@@ -1,5 +1,5 @@
-"""Review cards for Modulo. Modulo has no way yet to accept a card from outside, so a card is written
-to a folder: ``card.json`` (chora.review-card-v1), ``card.md`` and the four renders."""
+"""Review cards for Modulo. Chora has no way out to the network, so a card is written to a folder:
+``card.json`` (chora.review-card-v1), ``card.md`` and the renders. A script of Modulo sends it."""
 
 from pathlib import Path
 from typing import Any

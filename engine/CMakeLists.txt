@@ -38,7 +38,7 @@ if(CHORA_BUILD_PYTHON)
     nanobind_add_module(_engine NB_STATIC python/module.cpp)
     target_link_libraries(_engine PRIVATE chora_engine)
     install(TARGETS _engine LIBRARY DESTINATION chora COMPONENT python)
-    install(DIRECTORY ${PROJECT_SOURCE_DIR}/schemas/ DESTINATION chora/schemas COMPONENT python FILES_MATCHING PATTERN "chora.*.json")
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/schemas/ DESTINATION chora/schemas COMPONENT python FILES_MATCHING PATTERN "*.json")
 endif()
 
 if(CHORA_BUILD_TESTS)

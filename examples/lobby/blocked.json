@@ -1,0 +1,92 @@
+{
+  "schema": "chora.import-v1",
+  "frame": {
+    "crs": "ENU"
+  },
+  "floors": [
+    {
+      "id": "L0",
+      "z": 0,
+      "height": 3,
+      "plan": {
+        "path": "plan.svg",
+        "sha256": "93da2ab76e78b8d793d72d5820ce062a20e8bd33f2f2e9a1321525ac3ebd610f",
+        "kind": "svg",
+        "at": [
+          0,
+          8
+        ],
+        "anchor": {
+          "from": [
+            0,
+            0
+          ],
+          "to": [
+            200,
+            0
+          ],
+          "metres": 10
+        }
+      }
+    }
+  ],
+  "corridors": [
+    {
+      "id": "aisle",
+      "floor": "L0",
+      "a": [
+        2.5,
+        4
+      ],
+      "b": [
+        9.5,
+        4
+      ],
+      "width": 1.2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "rack-south",
+      "floor": "L0",
+      "box": [
+        2.5,
+        2.0,
+        9.5,
+        3.4
+      ],
+      "z": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "rack-north",
+      "floor": "L0",
+      "box": [
+        2.5,
+        4.6,
+        9.5,
+        5.6
+      ],
+      "z": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "crate",
+      "floor": "L0",
+      "box": [
+        10.6,
+        3.5,
+        11.7,
+        4.6
+      ],
+      "z": [
+        0,
+        1.5
+      ]
+    }
+  ]
+}

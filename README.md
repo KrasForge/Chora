@@ -112,7 +112,28 @@ file, runs the checks again, and requires the receipt to be for that scene and s
 fails. The receipt, report and pictures of a refused run are kept in `.praxis/quarantine/<attempt>/` of
 the server's workspace. Timeouts and crashes give a 503, which Praxis never counts as a pass.
 
-Modulo cannot receive cards from outside yet. `chora review-card` writes the card as a folder instead.
+`chora review-card <baseline run> <proposal run> <folder>` writes a card that compares two runs. Modulo's
+`tools/modulo_mcp/send_layout_review.py <folder> --title <title>` puts it into the approvals inbox, where a
+person accepts or rejects it.
+
+### Cited limits
+
+Noesis exports passages of official rules with their documents:
+
+```sh
+python -m src.evidence_bundle.spatial_civic evidence --as-of 2026-12-21      # in Noesis
+chora simulate <scene> <scenario> --evidence evidence --key key.pem
+```
+
+`chora.evidence.threshold_from(bundle, object_id, value, unit)` makes the limit for the scenario.
+
+### Running the server
+
+`deploy/compose.yml` runs it on one machine. Its network is internal and no port is published, so
+the server reaches nothing, and only that machine reaches the server; use an SSH tunnel from elsewhere.
+The cluster's manifests are in [Oikos](https://github.com/KrasForge/Oikos), under `apps/chora`. A merge to
+`main` publishes the signed image `ghcr.io/krasforge/chora`. `deploy/smoke.sh <image>` tests an image
+with the layout in `examples/lobby`.
 
 ## Limits of the model
 

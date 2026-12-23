@@ -2,12 +2,11 @@ name: CI
 
 # Compares the engine's hashes across compilers and systems.
 # The container job adds golden pictures and Python, without a network. Every reader of
-# untrusted files is fuzzed. Tags publish the signed image.
+# untrusted files is fuzzed. A merge to main publishes the signed image.
 
 on:
   push:
     branches: [ main ]
-    tags: [ 'chora-v*' ]
   pull_request:
 
 permissions:
@@ -86,44 +85,17 @@ jobs:
             timeout-*
             oom-*
 
-  publish:
-    name: Publish the signed image
-    if: startsWith(github.ref, 'refs/tags/chora-v')
+  # On main, Oikos' workflow also pushes, signs and describes the image (SBOM). Its cluster admits only
+  # images that were published that way.
+  image:
+    name: Image
     needs: [ engine, container, fuzz ]
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
       id-token: write # keyless signing
-    env:
-      IMAGE: ghcr.io/krasforge/chora
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        id: push
-        with:
-          context: .
-          file: deploy/Dockerfile
-          push: true
-          provenance: mode=max
-          tags: ${{ env.IMAGE }}:${{ github.ref_name }}
-      - uses: sigstore/cosign-installer@v3
-      - uses: anchore/sbom-action@v0
-        with:
-          image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
-          format: spdx-json
-          output-file: sbom.spdx.json
-      - name: Sign the image and attach the SBOM
-        env:
-          REF: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
-        run: |
-          cosign sign --yes "$REF"
-          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$REF"
-          echo "$REF" >> "$GITHUB_STEP_SUMMARY"
+    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
+    with:
+      image: chora
+      file: deploy/Dockerfile
+      test: deploy/smoke.sh "$IMAGE"
