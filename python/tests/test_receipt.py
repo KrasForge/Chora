@@ -4,12 +4,12 @@ import subprocess
 import sys
 
 import pytest
-from chora import native
+from chora import native, verify
 from chora.canonical import dumps, loads, sha256
 from chora.errors import ChoraError
 from chora.evidence import _IDENTITY, EvidenceStore, _tag, threshold_from
 from chora.ingest.build import build
-from chora.modulo import write_card
+from chora.modulo import _show, card, markdown, write_card
 from chora.receipt import load_key, load_trusted, new_key, run_checks, sign, verify_run
 from chora.units import length, mentions, milliseconds, ppm
 from conftest import manifest, scenario
@@ -261,6 +261,30 @@ def test_broken_citations_fail(tmp_path):
     del good["citation"]
     s["assertions"]["min_clearance"] = good
     assert code_of(run_checks, build_hall(), s, render=False) == "schema.invalid"
+
+
+def test_review_card_carries_cited_limits(tmp_path):
+    s = scenario()
+    s["assertions"]["min_clearance"] = threshold_from(evidence(tmp_path / "ev"), "ev-1", "1.00", "m")
+    store = EvidenceStore(tmp_path / "ev")
+    c = card(*(run_checks(hall, s, evidence=store, render=False) for hall in (build_hall(3.4), build_hall())))
+    (cited,) = c["citations"]
+    assert cited["check"] == "min_clearance" and TEXT[cited["char_start"] : cited["char_end"]] == cited["quote"] == QUOTE
+    shown = markdown(c)
+    assert "| min_clearance | 1.00 m | 0.75 m (fail) | 1.20 m (pass) |" in shown
+    assert f"- **min_clearance**, 1.00 m: “{QUOTE}”" in shown and sha256(TEXT) in shown
+
+
+def test_card_values_are_not_rounded():
+    shown = [_show(*v) for v in ((9150, "0.1mm"), (9146, "0.1mm"), (10000, "0.1mm"), (13050, "ms"), (995000, "ppm"), (100, "count"), (0, "0.1mm"), (None, "ms"))]
+    assert shown == ["0.915 m", "0.9146 m", "1.00 m", "13.05 s", "99.5 %", "100", "0.00 m", "none"]
+
+
+def test_picture_labels_never_make_a_failure_look_like_a_pass():
+    door = {"floor": "L0", "at": [0, 0], "width": 9149}
+    report = {"topology": {"ok": {"corridors": [], "doors": [door], "egress": [], "stranded": []}}}
+    marks, _ = verify._callouts(report, [{"name": "min_clearance", "limit": 9150}], "L0")
+    assert [m["label"] for m in marks] == ["0.91 m < 0.915 m"]
 
 
 def test_review_card(tmp_path, render):
