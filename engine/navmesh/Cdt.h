@@ -15,6 +15,7 @@ struct Segment {
 
 // Splits segments until they only meet at endpoints. New points are rounded to the grid, which can
 // bend a segment by one unit (0.1 mm); the pass repeats until nothing crosses.
+// Throws limit.crossings when they meet more than 100,000 times.
 std::vector<Segment> arrange(std::vector<Segment> segments);
 
 // Constrained Delaunay triangulation of a rectangle holding all points. Exact predicates and a fixed

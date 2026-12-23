@@ -75,6 +75,20 @@ int main() {
     CHECK(rejection([&] { readSvgPlan(R"x(<g transform="scale(2)"/>)x", anchor, {}); }) == "plan.unsupported");
     CHECK(rejection([&] { readSvgPlan("", anchor, {}); }) == "plan.empty");
 
+    // Fuzzing found that a small drawing of long crossing lines kept the reader busy for minutes.
+    std::string tangle = "<polyline points=\"";
+    std::uint32_t r = 1;
+    for (int i = 0; i < 10000; ++i) {
+        for (const char* end : {",", " "}) tangle += std::to_string((r = r * 1664525u + 1013904223u) >> 20) + end;
+    }
+    CHECK(rejection([&] { readSvgPlan(tangle + "\"/>", anchor, {}); }) == "limit.crossings");
+    std::string rooms; // 70 x 70 rooms, which meet at their corners, are fine
+    for (int i = 0; i <= 70; ++i) {
+        const std::string at = std::to_string(i * 80);
+        rooms += "<line x1=\"0\" x2=\"5600\" y1=\"" + at + "\" y2=\"" + at + "\"/><line y1=\"0\" y2=\"5600\" x1=\"" + at + "\" x2=\"" + at + "\"/>";
+    }
+    CHECK(readSvgPlan(rooms, anchor, {}).walls.size() == 142);
+
     // Sketch: 400 x 300 px, 5 px strokes, a dividing wall with a gap and an opening to the outside.
     const int w = 400, h = 300;
     std::vector<std::uint8_t> px(static_cast<std::size_t>(w * h), 245);
