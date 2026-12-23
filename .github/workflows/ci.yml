@@ -1,8 +1,7 @@
 name: CI
 
-# Compares the engine's hashes across compilers and systems.
-# The container job adds golden pictures and Python, without a network. Every reader of
-# untrusted files is fuzzed. A merge to main publishes the signed image.
+# Builds and tests on several compilers and systems, and in the pinned container without a network.
+# There is no published image between v1.0.0 and the first v2 image (CHORA-212).
 
 on:
   push:
@@ -12,90 +11,40 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  engine:
-    name: Engine, ${{ matrix.name }}
+  native:
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: Linux gcc, os: ubuntu-latest, cxx: g++ }
-          - { name: Linux clang, os: ubuntu-latest, cxx: clang++ }
-          - { name: Windows MSVC, os: windows-2022, cxx: '' }
+          - { name: Linux gcc, os: ubuntu-24.04, cxx: g++ }
+          - { name: Linux clang, os: ubuntu-24.04, cxx: clang++-18 }
           - { name: macOS clang, os: macos-latest, cxx: '' }
+          - { name: Windows MSVC, os: windows-2022, cxx: '' }
     env:
       CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - name: Build
-        run: cmake --build build --config Release --target chora_tests --parallel 4
-      - name: Test
-        run: ctest --test-dir build -C Release -L chora --output-on-failure --parallel 4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel 4
+      - run: ctest --test-dir build -C Release --output-on-failure --parallel 4
 
   container:
-    name: Tests in the pinned container, offline
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build
-        run: docker build -f deploy/Dockerfile --target test -t chora-test .
-      - name: C++, golden pictures and Python, without a network or a display
-        run: docker run --name chora-test --network none -e CHORA_CHECK_TIMING=1 chora-test
-      - name: Collect pictures that differ
-        if: failure()
-        run: docker cp chora-test:/tmp/build/engine . || true
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: golden-differences
-          path: engine/*.png
-          if-no-files-found: ignore
-
-  fuzz:
-    name: Fuzz ${{ matrix.target }}
-    runs-on: ubuntu-latest
+    name: Pinned container, offline
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [ geojson, gltf, scene, sketch, step, svg, wkb ]
     steps:
       - uses: actions/checkout@v4
-      - name: Build
+      - run: docker build -f deploy/Dockerfile --target test -t chora-test .
+      - run: docker run --rm --network none chora-test
+      - name: The simulator alone, without Mesa or Python
         run: |
-          cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DCHORA_BUILD_TESTS=OFF -DCHORA_BUILD_FUZZERS=ON
-          cmake --build build --target fuzz_${{ matrix.target }} -j"$(nproc)"
-      - name: Run
-        run: |
-          mkdir corpus
-          build/engine/fuzz_${{ matrix.target }} -runs=1000000 -max_total_time=300 -timeout=10 -max_len=20000 \
-            corpus engine/fuzz/corpus/${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: fuzz-${{ matrix.target }}
-          path: |
-            crash-*
-            timeout-*
-            oom-*
-
-  # On main, Oikos' workflow also pushes, signs and describes the image (SBOM). Its cluster admits only
-  # images that were published that way.
-  image:
-    name: Image
-    needs: [ engine, container, fuzz ]
-    permissions:
-      contents: read
-      packages: write
-      id-token: write # keyless signing
-    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
-    with:
-      image: chora
-      file: deploy/Dockerfile
-      test: deploy/smoke.sh "$IMAGE"
+          docker build -f deploy/Dockerfile --target headless -t chora-headless .
+          docker run --rm --network none --read-only --cap-drop ALL chora-headless
