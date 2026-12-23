@@ -63,6 +63,8 @@ class Workspace:
             raise ChoraError("workspace.id", f"a {kind} is named by at least 8 hex digits of its SHA-256")
         folder = self.path(f".chora/{kind}s")
         found = sorted(p.name for p in folder.glob(f"{ident}*")) if folder.is_dir() else []
+        if not found and kind == "run" and any(self.path(".chora/scenes").glob(f"{ident}*")):
+            raise ChoraError("workspace.id", "this is a scene; give the run that simulate_scenario returned for it")
         if len(found) != 1:
             raise ChoraError("workspace.id", f"{'no' if not found else 'more than one'} {kind} matches {ident}")
         return folder / found[0]

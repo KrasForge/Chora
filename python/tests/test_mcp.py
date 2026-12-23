@@ -154,6 +154,8 @@ def test_a_move_is_checked_in_the_same_call(server, workspace):
         assert solved["scene"] == same["scene"]
         again = await call("simulate_scenario", scene=solved["scene"], scenario="scenario.json")
         assert again["run"] == solved["run"]
+        mixed = await call("diff_scenarios", baseline=first["run"], proposal=solved["scene"])
+        assert mixed["error"] == "workspace.id" and "this is a scene" in mixed["detail"]
         bad = await call("simulate_scenario", scene=scene, scenario="scenario.json", edits=[])
         assert bad["error"] == "request.invalid"
 
