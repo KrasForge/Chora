@@ -90,44 +90,47 @@ void Bvh::build(std::int32_t node, std::int32_t first, std::int32_t count) {
 }
 
 template <typename Visit>
-void Bvh::traverse(const V3& o, const V3& d, double tMin, double& tMax, Visit&& visit) const {
-    if (tris_.empty()) return;
+bool Bvh::traverse(std::int32_t root, const V3& o, const V3& d, double tMin, double& tMax, Visit&& visit) const {
+    if (tris_.empty()) return false;
     const V3 inv{1.0 / d[0], 1.0 / d[1], 1.0 / d[2]};
-    std::int32_t stack[64];
-    int top = 0;
-    stack[top++] = 0;
-    while (top > 0) {
-        const Node& n = nodes_[stack[--top]];
+    const bool flat = d[0] == 0.0 || d[1] == 0.0 || d[2] == 0.0;
+    const bool back[3] = {d[0] < 0.0, d[1] < 0.0, d[2] < 0.0};
+    const auto meets = [&](const Node& n) {
         double t0 = tMin, t1 = tMax;
-        bool miss = false;
-        for (int k = 0; k < 3 && !miss; ++k) {
-            if (d[k] == 0.0) {
-                miss = o[k] < static_cast<double>(n.lo[k]) || o[k] > static_cast<double>(n.hi[k]);
+        for (int k = 0; k < 3; ++k) {
+            const double lo = static_cast<double>(n.lo[k]), hi = static_cast<double>(n.hi[k]);
+            if (flat && d[k] == 0.0) {
+                if (o[k] < lo || o[k] > hi) return false;
                 continue;
             }
-            double a = (static_cast<double>(n.lo[k]) - o[k]) * inv[k], b = (static_cast<double>(n.hi[k]) - o[k]) * inv[k];
-            if (a > b) std::swap(a, b);
-            t0 = std::max(t0, a);
-            t1 = std::min(t1, b);
-            miss = t0 > t1 + 1e-12 * std::fabs(t1);
+            t0 = std::max(t0, ((back[k] ? hi : lo) - o[k]) * inv[k]);
+            t1 = std::min(t1, ((back[k] ? lo : hi) - o[k]) * inv[k]);
         }
-        if (miss) continue;
+        return !(t0 > t1 + 1e-12 * std::fabs(t1));
+    };
+    std::int32_t stack[64];
+    int top = 0;
+    if (meets(nodes_[root])) stack[top++] = root;
+    while (top > 0) {
+        const std::int32_t at = stack[--top];
+        const Node& n = nodes_[at];
         if (n.count > 0) {
             for (std::int32_t i = n.first; i < n.first + n.count; ++i) {
                 double t;
-                if (intersect(tris_[i], o, d, t) && t > tMin && t < std::numeric_limits<double>::infinity() && visit(i, t)) return;
+                if (intersect(tris_[i], o, d, t) && t > tMin && t < std::numeric_limits<double>::infinity() && visit(i, t, at)) return true;
             }
         } else {
-            stack[top++] = n.first + 1;
-            stack[top++] = n.first;
+            if (meets(nodes_[n.first + 1])) stack[top++] = n.first + 1;
+            if (meets(nodes_[n.first])) stack[top++] = n.first;
         }
     }
+    return false;
 }
 
 RayHit Bvh::nearest(const V3& o, const V3& d, double tMin, double tMax) const {
     RayHit best{tMax, -1};
     double limit = tMax;
-    traverse(o, d, tMin, limit, [&](std::int32_t i, double t) {
+    traverse(0, o, d, tMin, limit, [&](std::int32_t i, double t, std::int32_t) {
         const std::int32_t original = order_[i];
         if (t < best.t || (t == best.t && best.triangle >= 0 && original < best.triangle)) {
             best = {t, original};
@@ -139,10 +142,19 @@ RayHit Bvh::nearest(const V3& o, const V3& d, double tMin, double tMax) const {
 }
 
 bool Bvh::occluded(const V3& from, const V3& to) const {
-    bool hit = false;
+    std::int32_t leaf = -1;
+    return occluded(from, to, leaf);
+}
+
+bool Bvh::occluded(const V3& from, const V3& to, std::int32_t& lastLeaf) const {
+    const V3 d = sub(to, from);
     double limit = 1.0 - 1e-9;
-    traverse(from, sub(to, from), 1e-9, limit, [&](std::int32_t, double t) { return hit = t < 1.0 - 1e-9; });
-    return hit;
+    const auto blocks = [&](std::int32_t, double t, std::int32_t leaf) {
+        if (t >= 1.0 - 1e-9) return false;
+        lastLeaf = leaf;
+        return true;
+    };
+    return (lastLeaf >= 0 && traverse(lastLeaf, from, d, 1e-9, limit, blocks)) || traverse(0, from, d, 1e-9, limit, blocks);
 }
 
 } // namespace chora

@@ -54,19 +54,21 @@ VisibilityGrid visibility(const Scene& scene, const Bvh& bvh, int floor, const s
     }
 
     const auto rowJob = [&](int y) {
+        std::vector<std::int32_t> leaf(prepared.size(), -1);
         for (int x = 0; x < g.width; ++x) {
             const double cx = g.originX + (x + 0.5) * opt.cell, cy = g.originY + (y + 0.5) * opt.cell;
             const D2 units{cx * kUnitsPerMetre, cy * kUnitsPerMetre};
             if (!insidePolygon(f.outline, {roundUnits(units.x), roundUnits(units.y)}) || mesh.locate(units) < 0) continue;
             int count = 0;
-            for (const Prepared& s : prepared) {
+            for (std::size_t k = 0; k < prepared.size(); ++k) {
+                const Prepared& s = prepared[k];
                 const double dx = cx - s.pos[0], dy = cy - s.pos[1], dz = z - s.pos[2];
                 const double flat2 = dx * dx + dy * dy;
                 if (flat2 + dz * dz > s.range2) continue;
                 const double flat = std::sqrt(flat2);
                 if (!s.allRound && dx * s.cosYaw + dy * s.sinYaw < s.halfFovCos * flat) continue;
                 if (dz < s.minZ * flat || dz > s.maxZ * flat) continue;
-                if (!bvh.occluded(s.pos, {cx, cy, z})) ++count;
+                if (!bvh.occluded(s.pos, {cx, cy, z}, leaf[k])) ++count;
             }
             g.state[static_cast<std::size_t>(y) * static_cast<std::size_t>(g.width) + static_cast<std::size_t>(x)] =
                 static_cast<std::uint8_t>(std::min(count, 254));

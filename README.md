@@ -166,7 +166,9 @@ cmake -S . -B build && cmake --build build --target chora_tests -j && ctest --te
 docker build -f deploy/Dockerfile --target test -t chora-test . && docker run --rm --network none chora-test
 ```
 
-The second line runs everything, with the pinned renderer and the Python tests.
+The second line runs everything, with the pinned renderer and the Python tests. `ctest -L headless` runs only
+the golden pictures. `CHORA_CHECK_TIMING=1` also enforces the time limit of the sightline check: 200 ms for
+50,000 triangles.
 
 ## Fuzzing
 
