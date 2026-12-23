@@ -49,6 +49,8 @@ A run stops with a status and a reason instead of numbers that nobody should tru
 | `NUMERICAL_INSTABILITY` | `CONSERVATION_RESIDUAL_EXCEEDED`, `STEP_TOO_LARGE`, `NOT_FINITE` |
 | `MODEL_ERROR` | `OVERDRAFT`, `NEGATIVE_TRANSFER`: a policy asks for more than a stock holds, or for less than nothing |
 
+`sin` and `cos` take angles up to 1,000,000 radians. Beyond that they give no number, and the run stops as `NOT_FINITE`.
+
 `model.validate` warns before a run when a step is too large for the fastest mode, and when a stock is in no
 ledger. The integrators are `rk4`, `symplectic_euler` and `dopri5`, all with a fixed step. Arrivals of
 `hawkes` shocks use an intensity that is constant within a tick, so choose a tick short against its decay.
@@ -103,12 +105,27 @@ files, so untrusted ones belong in a child process.
 `schemas/chora.viewport-v1.json` describes the buffer that a canvas draws from.
 
 ```sh
-python benchmarks/load_graph.py   # 1M edges from Parquet to CSR
+chora layout-graph edges.parquet --out graph.viewport                      # for the canvas
+chora layout-graph edges.parquet --filter "time >= 100 and weight > 2" --dimensions 3 --out nodes.arrow
+python benchmarks/load_graph.py     # 1M edges from Parquet to CSR
+python benchmarks/layout_graph.py   # layout of 100,000 nodes and 400,000 edges
 ```
+
+`layout-graph` places the nodes with a force layout (Barnes-Hut, coarse to fine). The positions have the same bits
+on every platform and for any number of threads. It stops when nodes move less than 0.02 edge lengths on average;
+when the iterations run out first, it says `"converged": false` and ends with status 1. A filter is a condition on the
+numeric columns. It is parsed into a fixed set of operations and never run as code.
+
+From Python, `chora._engine.Graph` also has components, cut nodes and edges, minimum cuts, PageRank, betweenness,
+clusters, and flows, defaults and infections along the edges. `EditedGraph` adds and removes edges.
 
 | 1M edges, 100,000 nodes, cached file | Hardware | Limit |
 |---|---|---|
 | 76 to 103 ms (median of 9 runs) | Xeon W-1370, pyarrow with 16 threads, CSR with 1 | 150 ms |
+
+| Layout of 100,000 nodes, 400,000 edges (synthetic, from a seed) | Hardware | Limit |
+|---|---|---|
+| 0.71 to 0.90 s (medians of 3), 122 MB for the whole process | Xeon W-1370, 3 threads, no GPU | 1.8 s, 350 MB |
 
 MIT licence. Two headers come from the game engine [Charta](https://github.com/KrasForge/Charta), see
 `third_party/charta`.

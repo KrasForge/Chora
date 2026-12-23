@@ -55,17 +55,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [ viewport, arrow, model ]
+        target: [ viewport, arrow, model, filter ]
+        runs: [ 1000000 ]
+        include:
+          - { target: graph, runs: 100000 } # each input runs a layout and every measure
     env:
       CXX: clang++-18
       CC: clang-18
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCHORA_BUILD_FUZZERS=ON -DCHORA_BUILD_GL=OFF && cmake --build build --target fuzz_${{ matrix.target }} --parallel 4
-      - name: 1M inputs under the address and undefined-behaviour sanitizers
+      - name: ${{ matrix.runs }} inputs under the address and undefined-behaviour sanitizers
         run: |
           mkdir corpus && CHORA_FUZZ_SEEDS=corpus build/tests/fuzz_${{ matrix.target }}
-          build/tests/fuzz_${{ matrix.target }} -runs=1000000 -max_len=4096 corpus
+          build/tests/fuzz_${{ matrix.target }} -runs=${{ matrix.runs }} -max_len=4096 corpus
 
   container:
     name: Pinned container, offline

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chora/core/parallel.h"
 #include "chora/dynamics/session.h"
 
 #include <atomic>
@@ -51,8 +52,5 @@ struct Finding {
     std::uint64_t firstNeeded = 0, lastNeeded = 0, minimalTick = 0;
 };
 Finding explain(const std::shared_ptr<const Model>& model, const Options& options, std::uint64_t window);
-
-// Runs f(0) to f(count - 1) on so many threads. The first exception is thrown again here.
-void parallel(std::size_t count, int threads, const std::function<void(std::size_t index)>& f);
 
 } // namespace chora::dynamics

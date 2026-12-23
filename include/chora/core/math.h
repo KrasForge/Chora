@@ -42,8 +42,14 @@ inline double kCos(double x) {
                                          z * (2.08757232129817482790e-09 + z * -1.13596475577881948265e-11)))));
     return 1.0 - (0.5 * z - z * r);
 }
-// Cody-Waite reduction; accurate for the |x| < 1e5 range used here.
+// Cody-Waite reduction, exact in its first step for |x| < 1.6e6. Larger angles would lose their accuracy, and
+// from 2^63 on the quadrant would differ between processors, so sin and cos answer NaN beyond kMaxAngle.
+inline constexpr double kMaxAngle = 1e6;
 inline int reduce(double x, double& r) {
+    if (!(x >= -kMaxAngle && x <= kMaxAngle)) {
+        r = std::numeric_limits<double>::quiet_NaN();
+        return 0;
+    }
     const double n = std::floor(x * (2.0 / kPi) + 0.5);
     r = (x - n * 1.57079632673412561417e+00) - n * 6.07710050650619224932e-11;
     return static_cast<int>(static_cast<std::int64_t>(n) & 3);

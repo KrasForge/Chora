@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from chora.canonical import sha256
 from chora.errors import ChoraError
 
 
@@ -72,6 +73,44 @@ def _workers(a: argparse.Namespace) -> int:
     return 0 if verdict["accepted"] else 1
 
 
+def _layout(a: argparse.Namespace) -> int:
+    import time
+
+    import numpy as np
+    import pyarrow as pa
+
+    from chora import _engine, table
+    from chora.errors import engine_errors
+    from chora.sweep import threads
+
+    if a.out and a.dimensions == 3 and a.out.suffix != ".arrow":
+        raise ChoraError("viewport.dimensions", "a canvas file is flat; give --out a name that ends in .arrow for three dimensions")
+    begin = time.perf_counter()
+    with engine_errors():
+        edges = table.read(a.edges)  # a filter may name any column
+        graph = _engine.Graph(edges, source=a.source, target=a.target, weight=a.weight or "")
+        if a.filter:
+            graph = graph.filtered(edges, a.filter)
+        start = time.perf_counter()
+        laid = graph.layout(dimensions=a.dimensions, iterations=a.iterations, seed=a.seed, threads=a.threads or threads())
+        seconds = time.perf_counter() - start
+        cluster, clusters, modularity = graph.communities()
+        rank = graph.pagerank() if a.out else None
+        if a.out and a.out.suffix == ".arrow":
+            axes = {axis: laid["position"][:, i] for i, axis in enumerate("xyz"[: a.dimensions])}
+            table.write(a.out, pa.table({"id": graph.node_ids(), **axes, "cluster": cluster, "pagerank": rank}))
+        elif a.out:
+            size = np.sqrt(rank * graph.node_count).astype("f4")  # 1 for an average node
+            sections = [("node.position", laid["position"]), ("node.size", size), ("node.cluster", cluster), ("edge.nodes", graph.pairs())]
+            a.out.write_bytes(_engine.write_viewport("graph", 0, "", sections))
+    _show({
+        "nodes": graph.node_count, "edges": graph.edge_count, "converged": laid["converged"], "iterations": laid["iterations"], "movement": laid["movement"],
+        "clusters": clusters, "modularity": round(modularity, 4), "components": len(np.unique(graph.components())),
+        "position_sha256": sha256(laid["position"].tobytes()), "layout_s": round(seconds, 3), "total_s": round(time.perf_counter() - begin, 3),
+    })  # fmt: skip
+    return 0 if laid["converged"] else 1
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="chora", description="Simulates dynamical systems so that every result can be repeated bit for bit.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -98,6 +137,19 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("keygen", help="make a signing key and print the entry for the trusted keys")
     c.add_argument("path", type=Path)
     c.set_defaults(run_command=_keygen)
+
+    c = sub.add_parser("layout-graph", help="place the nodes of a graph; the same input always gives the same bits")
+    c.add_argument("edges", type=Path, help="Parquet or Arrow file with one row for each edge")
+    c.add_argument("--source", default="source")
+    c.add_argument("--target", default="target")
+    c.add_argument("--weight", help="column with the strength of each edge")
+    c.add_argument("--filter", help='condition on the columns, such as "time >= 100 and weight > 2"')
+    c.add_argument("--dimensions", type=int, choices=(2, 3), default=2)
+    c.add_argument("--iterations", type=int, default=1000)
+    c.add_argument("--seed", type=int, default=0)
+    c.add_argument("--threads", type=int)
+    c.add_argument("--out", type=Path, help="file for the canvas (chora.viewport-v1), or a table of the nodes if the name ends in .arrow")
+    c.set_defaults(run_command=_layout)
 
     c = sub.add_parser("hunt-econ", help="look for bad debt in a lending market, and reproduce it with Foundry")
     c.add_argument("market", type=Path, help="chora.market-v1")

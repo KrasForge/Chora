@@ -1,37 +1,8 @@
 #include "chora/dynamics/sweep.h"
 
 #include <algorithm>
-#include <exception>
-#include <mutex>
-#include <thread>
 
 namespace chora::dynamics {
-
-void parallel(std::size_t count, int threads, const std::function<void(std::size_t)>& f) {
-    if (threads <= 1 || count <= 1) {
-        for (std::size_t i = 0; i < count; ++i) f(i);
-        return;
-    }
-    std::atomic<std::size_t> next{0};
-    std::exception_ptr failed;
-    std::mutex mutex;
-    const auto work = [&] {
-        for (std::size_t i; (i = next.fetch_add(1)) < count;) {
-            try {
-                f(i);
-            } catch (...) {
-                const std::lock_guard<std::mutex> lock(mutex);
-                if (!failed) failed = std::current_exception();
-                next = count;
-            }
-        }
-    };
-    std::vector<std::thread> pool;
-    for (int t = 1; t < threads && static_cast<std::size_t>(t) < count; ++t) pool.emplace_back(work);
-    work();
-    for (std::thread& t : pool) t.join();
-    if (failed) std::rethrow_exception(failed);
-}
 
 std::uint64_t gridCells(const SweepSpec& spec) {
     std::uint64_t n = 1;
