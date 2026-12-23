@@ -9,4 +9,5 @@ chora import-scene examples/lobby/blocked.json
 chora simulate <scene> examples/lobby/scenario.json --key key.pem
 ```
 
-`expected.sha256` has the digests of the six pictures. `deploy/smoke.sh IMAGE` compares them.
+`expected.sha256` has the digests of the six pictures, `expected-simulation.json` the last state hash and the
+hash chain of both simulations. `deploy/smoke.sh IMAGE` compares them.
