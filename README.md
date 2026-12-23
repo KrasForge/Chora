@@ -74,7 +74,8 @@ must be in the document at that place and must contain the value with its unit.
 ### MCP
 
 Six tools: `import_scene`, `analyze_topology_and_clearance`, `simulate_scenario`, `rewind_and_inspect`,
-`render_snapshot` and `diff_scenarios`. Responses stay below 2 KiB; longer results and pictures go to
+`render_snapshot` and `diff_scenarios`. `simulate_scenario` takes `edits` too: it moves the obstacles and
+checks the result in one step, and always starts from the scene it is given. Responses stay below 2 KiB; longer results and pictures go to
 `.praxis/artifacts/` and are named as `artifact://<sha256>.<ext>`. Calls are confined to the workspace
 folder and run in their own process with a time and memory limit.
 

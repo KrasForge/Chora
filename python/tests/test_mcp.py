@@ -66,9 +66,9 @@ def test_agent_moves_the_cabinet_until_it_passes(server, workspace):
                 break
             failed = next(c for c in verdict["checks"] if c["status"] == "fail")
             assert failed["name"] in ("min_clearance", "no_encroachment") and "cabinet" in failed["ids"]
-            assert "import_scene" in verdict["next"]
+            assert "simulate_scenario" in verdict["next"]
             answer = await call("import_scene", base=scene, edits=[{"op": "move", "id": "cabinet", "by": [0, 1.3]}])
-            assert "simulate_scenario" in answer["next"]
+            assert ("cannot pass" if "overlaps" in answer else "simulate_scenario") in answer["next"]
             scene = answer["scene"]
             assert scene not in seen
             seen.add(scene)
@@ -96,6 +96,9 @@ def test_errors_are_short_and_never_approve(server, workspace):
         bad = [
             ("import_scene", {"manifest": "../outside.json"}, "workspace.outside"),
             ("import_scene", {"manifest": "link.json"}, "workspace.outside"),
+            ("import_scene", {"manifest": "layout in/manifest.json"}, "file.missing"),
+            ("simulate_scenario", {"scene": scene, "scenario": "in/scenario.json"}, "file.missing"),
+            ("simulate_scenario", {"scene": scene, "scenario": {"file": "scenario.json"}}, "schema.invalid"),
             ("import_scene", {}, "request.invalid"),
             ("import_scene", {"base": scene, "edits": [{"op": "move", "id": "cabinet", "by": [long, 0]}]}, "request.invalid"),
             ("analyze_topology_and_clearance", {"scene": long}, "workspace.id"),
@@ -114,6 +117,58 @@ def test_errors_are_short_and_never_approve(server, workspace):
             assert code is None or answer["error"] == code, (tool, answer)
 
     in_session(server, script)
+
+
+def test_a_move_into_something_is_reported_at_once(workspace):
+    from chora.service import import_scene
+    from chora.workspace import Workspace
+
+    def move(*by):
+        return json.loads(import_scene(Workspace(workspace), base=first["scene"], edits=[{"op": "move", "id": "cabinet", "by": list(by)}]))
+
+    first = json.loads(import_scene(Workspace(workspace), manifest="in/manifest.json"))
+    (floor,) = first["floors"]
+    assert floor["id"] == "L0" and all(floor["min"][i] < floor["max"][i] for i in (0, 1)) and "overlaps" not in first
+    outside = move(100, 0)
+    assert [o["b"] for o in outside["overlaps"]] == ["outline:L0"] and "cannot pass" in outside["next"]
+    assert [{o["a"], o["b"]} for o in move(0, 1.3)["overlaps"]] == [{"cabinet", "rack-north"}]
+    clean = move(0, 2.6)
+    assert "overlaps" not in clean and "simulate_scenario" in clean["next"]
+
+
+def test_a_move_is_checked_in_the_same_call(server, workspace):
+    async def script(session, call):
+        scene = (await call("import_scene", manifest="in/manifest.json"))["scene"]
+        first = await call("simulate_scenario", scene=scene, scenario="scenario.json")
+        (narrow,) = (c for c in first["checks"] if c["name"] == "min_clearance")
+        assert narrow["missing_m"] == "0.2500" and "scene" not in first
+
+        async def move(y):
+            return await call("simulate_scenario", scene=scene, scenario="scenario.json", edits=[{"op": "move", "id": "cabinet", "by": [0, y]}])
+
+        far, solved = await move(100), await move(2.6)
+        assert not far["approved"] and far["parent"] == scene and "do not add up" in far["next"]
+        assert solved["approved"] and "next" not in solved
+        assert solved["moved"] == [{"id": "cabinet", "min": [60000, 60000], "max": [66000, 64500]}]
+        same = await call("import_scene", base=scene, edits=[{"op": "move", "id": "cabinet", "by": [0, 2.6]}])
+        assert solved["scene"] == same["scene"]
+        again = await call("simulate_scenario", scene=solved["scene"], scenario="scenario.json")
+        assert again["run"] == solved["run"]
+        mixed = await call("diff_scenarios", baseline=first["run"], proposal=solved["scene"])
+        assert mixed["error"] == "workspace.id" and "this is a scene" in mixed["detail"]
+        bad = await call("simulate_scenario", scene=scene, scenario="scenario.json", edits=[])
+        assert bad["error"] == "request.invalid"
+
+    in_session(server, script)
+
+
+def test_a_wrong_path_names_the_right_one(workspace):
+    from chora.workspace import Workspace
+
+    for wrong, hint in (("layout in/manifest.json", "; there is 'in/manifest.json'"), ("in/scenario.json", "; there is 'scenario.json'"), ("in", ""), ("x.json", "")):
+        with pytest.raises(ChoraError) as caught:
+            Workspace(workspace).file(wrong)
+        assert caught.value.detail == f"no file '{wrong}' in the workspace{hint}"
 
 
 def test_time_limit(workspace):
