@@ -13,7 +13,7 @@ from chora.bundle import SceneBundle
 from chora.canonical import digest, sha256
 from chora.errors import ChoraError
 from chora.evidence import EvidenceStore
-from chora.units import length, milliseconds, ppm
+from chora.units import length, metres, milliseconds, ppm
 
 SCOPE = (
     "Reports simulation checks of the stated scene against the stated limits. "
@@ -175,7 +175,7 @@ def _callouts(report: dict[str, Any], predicates: list[dict[str, Any]], floor: s
         if w["floor"] != floor or w["width"] is None or w["width"] >= limit or tuple(w["at"]) in seen:
             continue
         seen.add(tuple(w["at"]))
-        marks.append({"at": w["at"], "label": f"{w['width'] / 10000:.2f} m < {limit / 10000:.2f} m", "failed": True})
+        marks.append({"at": w["at"], "label": f"{metres(w['width'] // 100 * 100)} < {metres(limit)}", "failed": True})
     for a in topology["stranded"]:
         if a["floor"] == floor:
             marks.append({"at": a["at"], "label": "NO WAY OUT", "failed": True})

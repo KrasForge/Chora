@@ -1,6 +1,7 @@
 """Review cards for Modulo. Chora has no way out to the network, so a card is written to a folder:
 ``card.json`` (chora.review-card-v1), ``card.md`` and the renders. A script of Modulo sends it."""
 
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -8,15 +9,18 @@ from chora.canonical import digest, dumps
 from chora.errors import ChoraError
 from chora.receipt import Run
 from chora.service import compare
+from chora.units import metres
 
-_UNITS = {"0.1mm": (10000, "m", 2), "ms": (1000, "s", 1), "ppm": (10000, "%", 1), "count": (1, "", 0)}
+_UNITS = {"ms": (1000, "s"), "ppm": (10000, "%"), "count": (1, "")}
 
 
 def _show(value: int | None, unit: str) -> str:
     if value is None:
         return "none"
-    scale, name, places = _UNITS[unit]
-    return f"{value / scale:.{places}f} {name}".strip()
+    if unit == "0.1mm":
+        return metres(value)
+    scale, name = _UNITS[unit]
+    return f"{Decimal(value) / scale:f} {name}".strip()
 
 
 def card(baseline: Run, proposal: Run) -> dict[str, Any]:

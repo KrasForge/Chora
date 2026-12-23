@@ -40,6 +40,12 @@ def length(value: str, unit: str) -> int:
     return _up(_si(value, unit, _LENGTH, "length") * GRID)
 
 
+def metres(grid: int) -> str:
+    """Exact, with at least two decimals: a rounded limit would differ from the one that is cited."""
+    whole, part = divmod(grid, GRID)
+    return f"{whole}.{f'{part:04d}'.rstrip('0').ljust(2, '0')} m"
+
+
 def milliseconds(value: str, unit: str) -> int:
     f = _si(value, unit, _TIME, "time") * 1000
     return f.numerator // f.denominator
