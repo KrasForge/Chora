@@ -63,6 +63,8 @@ public:
     double value(const std::string& name, std::uint32_t entity = 0);
     // Distance to the limit; negative when broken.
     double margin(std::size_t invariant);
+    // The smallest margin of each invariant so far.
+    const std::vector<double>& worstMargins() const { return worst_; }
     // Change per time unit that the flows and rates cause now, by quantity.
     double rate(const std::string& name, std::uint32_t entity = 0);
 
@@ -92,7 +94,7 @@ private:
     std::uint64_t tick_ = 0;
     double time_ = 0.0;
     Outcome outcome_;
-    std::vector<double> aux_, amounts_;
+    std::vector<double> aux_, amounts_, worst_;
     Cells k_[7], stage_;
     double stepError_ = 0.0;
 };

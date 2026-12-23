@@ -1,0 +1,9 @@
+{
+  "schema": "chora.sweep-v2",
+  "description": "10,000 runs of the lending cascade: does unsecured debt stay below the limit?",
+  "seeds": {
+    "first": 0,
+    "count": 10000
+  },
+  "window": 60
+}

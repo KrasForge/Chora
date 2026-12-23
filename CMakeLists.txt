@@ -43,6 +43,7 @@ set(CHORA_CORE_SOURCES
     src/dynamics/expr.cpp
     src/dynamics/model.cpp
     src/dynamics/simulator.cpp
+    src/dynamics/sweep.cpp
     src/graph/csr.cpp
     src/io/arrow.cpp
     src/io/viewport.cpp

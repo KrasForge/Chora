@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 namespace chora::dynamics {
 namespace {
@@ -30,7 +31,7 @@ const char* name(Status status) {
 }
 
 Simulator::Simulator(std::shared_ptr<const Model> model, const Options& options)
-    : model_(std::move(model)), seed_(options.seed), clamps_(options.clamps), state_(model_->layout.size()), aux_(model_->auxiliary) {
+    : model_(std::move(model)), seed_(options.seed), clamps_(options.clamps), state_(model_->layout.size()), aux_(model_->auxiliary), worst_(model_->invariants.size(), std::numeric_limits<double>::infinity()) {
     const Model& m = *model_;
     for (const Parameter& p : m.parameters) base_.push_back(p.value);
     for (const auto& [n, v] : options.parameters) {
@@ -364,18 +365,22 @@ bool Simulator::check() {
         compute(m.computes, state_.data());
         compute(m.afterwards, state_.data());
         const Context c = context(state_.data());
-        for (const Invariant& v : m.invariants) {
+        bool holds = true;
+        for (std::size_t i = 0; i < m.invariants.size(); ++i) {
+            const Invariant& v = m.invariants[i];
             if (tick_ < v.from) continue;
             const double value = evaluate(v.value, c, 0), limit = evaluate(v.limit, c, 0);
             if (value != value || limit != limit) {
                 fail(Status::NumericalInstability, "NOT_FINITE", v.name, value, limit);
                 return false;
             }
-            if (v.atLeast ? value < limit : value > limit) {
+            worst_[i] = std::min(worst_[i], v.atLeast ? value - limit : limit - value);
+            if (holds && (v.atLeast ? value < limit : value > limit)) { // the first in the model's order is named
                 fail(Status::Breach, "INVARIANT", v.name, value, limit);
-                return false;
+                holds = false;
             }
         }
+        return holds;
     }
     return true;
 }
