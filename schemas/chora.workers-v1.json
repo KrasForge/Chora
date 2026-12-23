@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.workers-v1.json",
+  "title": "Worker pool for a Chora sweep",
+  "description": "Settings of a queue with workers, such as Praxis' or Metron's. Every field is required. Times are seconds, memory is MB.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "workers",
+    "memory_limit_mb",
+    "base_memory_mb",
+    "task",
+    "spill",
+    "arrivals",
+    "retries",
+    "restart_seconds",
+    "horizon_seconds",
+    "limits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.workers-v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "memory_limit_mb": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "base_memory_mb": {
+      "type": "number",
+      "minimum": 0
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_mb",
+        "memory_spread",
+        "seconds",
+        "failure_share",
+        "subtask_share",
+        "lock_share"
+      ],
+      "properties": {
+        "memory_mb": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "memory_spread": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "relative, between moments"
+        },
+        "seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "failure_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "subtask_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "tasks that wait, on their own slot, for another task of the same pool"
+        },
+        "lock_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "part of a task that only one worker can do at a time"
+        }
+      }
+    },
+    "spill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "starts_at",
+        "slowdown"
+      ],
+      "properties": {
+        "starts_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "part of the memory limit"
+        },
+        "slowdown": {
+          "type": "number",
+          "minimum": 0,
+          "description": "extra time at the limit, as a multiple"
+        }
+      }
+    },
+    "arrivals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "for_each_second",
+        "burst_tasks",
+        "burst_at_second"
+      ],
+      "properties": {
+        "for_each_second": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burst_tasks": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burst_at_second": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "retries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "most",
+        "base_delay_seconds",
+        "longest_delay_seconds"
+      ],
+      "properties": {
+        "most": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "base_delay_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "longest_delay_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "restart_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "horizon_seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 100000
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "oom_kills",
+        "retry_share",
+        "stall_seconds"
+      ],
+      "properties": {
+        "oom_kills": {
+          "type": "number",
+          "minimum": 0,
+          "description": "kills within ten minutes that are still tolerated"
+        },
+        "retry_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "largest part of all starts that may be retries"
+        },
+        "stall_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

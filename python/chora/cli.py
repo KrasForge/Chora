@@ -50,6 +50,28 @@ def _keygen(a: argparse.Namespace) -> int:
     return 0
 
 
+def _hunt(a: argparse.Namespace) -> int:
+    from chora.bridges.audit_econ import hunt
+    from chora.files import read_document
+    from chora.keys import load_key
+
+    finding = hunt(read_document(a.market), a.out, a.project, load_key(a.key) if a.key else None, a.runs)
+    _show(finding)
+    return 0 if finding["status"] == "none" else 1
+
+
+def _workers(a: argparse.Namespace) -> int:
+    from chora.bridges.praxis_queue import predict
+    from chora.files import read_document
+    from chora.keys import load_key
+
+    verdict, run = predict(read_document(a.workers), load_key(a.key) if a.key else None, a.runs)
+    if a.out:
+        run.save(a.out)
+    _show(verdict)
+    return 0 if verdict["accepted"] else 1
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="chora", description="Simulates dynamical systems so that every result can be repeated bit for bit.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -76,6 +98,21 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("keygen", help="make a signing key and print the entry for the trusted keys")
     c.add_argument("path", type=Path)
     c.set_defaults(run_command=_keygen)
+
+    c = sub.add_parser("hunt-econ", help="look for bad debt in a lending market, and reproduce it with Foundry")
+    c.add_argument("market", type=Path, help="chora.market-v1")
+    c.add_argument("--out", type=Path, required=True)
+    c.add_argument("--project", type=Path, help="Foundry project; the generated test is written to its folder test/ and run")
+    c.add_argument("--runs", type=int, default=4000)
+    c.add_argument("--key", type=Path)
+    c.set_defaults(run_command=_hunt)
+
+    c = sub.add_parser("check-workers", help="predict OOM cascades, retry storms and deadlocks of a worker pool")
+    c.add_argument("workers", type=Path, help="chora.workers-v1")
+    c.add_argument("--out", type=Path, help="folder for the run")
+    c.add_argument("--runs", type=int, default=500)
+    c.add_argument("--key", type=Path)
+    c.set_defaults(run_command=_workers)
     return p
 
 

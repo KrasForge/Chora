@@ -1,0 +1,9 @@
+[profile.default]
+src = "src"
+test = "test"
+libs = []
+solc = "0.8.28"
+
+[fuzz]
+runs = 5000
+seed = "0x1"

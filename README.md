@@ -75,6 +75,24 @@ describes the world.
 |---|---|---|
 | 1.74 s (median of 3) | Xeon W-1370, 3 threads | 5 s |
 
+## Bridges
+
+```sh
+chora hunt-econ examples/markets/lagging_vault.json --out run --project path/to/foundry/project
+chora check-workers examples/workers/retry_storm.json
+```
+
+`hunt-econ` looks for bad debt that builds up over many blocks: a late oracle, an auction that starts too high,
+liquidators who wait until it pays. It refuses a market with missing values and names them. After a breach it
+writes the failing run as a Foundry test. The test
+also checks, block by block, that no liquidator could have bought earlier at a profit. Only when it passes on
+the contracts is the result `reproduced`; otherwise it is a `model_result`, which is no finding. The pool that liquidators sell into
+is a constant-product pool that arbitrage keeps at the market price.
+
+`check-workers` simulates a pool of workers slot by slot and names the first failure, `OOM_CASCADE`,
+`RETRY_STORM` or `DEADLOCK`, with the settings that prevent it. The task sizes, times and arrival rates in
+`examples/workers` are assumptions, not measurements. Replace them with your own.
+
 ## Tables, graphs and buffers
 
 `chora.table.read` opens Parquet and Arrow files and checks them. From there on the engine works in

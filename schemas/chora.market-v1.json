@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.market-v1.json",
+  "title": "Lending market for a Chora sweep",
+  "description": "What audit-core reads from a protocol: a pool to sell into, an oracle, a liquidation rule and a Dutch auction. Every field is required, so that nothing is filled in silently. Prices are quote per base; times are blocks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "start_price",
+    "price",
+    "amm",
+    "lending",
+    "oracle",
+    "auction",
+    "liquidator",
+    "tolerated_bad_debt",
+    "horizon_blocks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.market-v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "start_price": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "volatility",
+        "drift",
+        "jump_rate",
+        "jump_size"
+      ],
+      "properties": {
+        "volatility": {
+          "type": "number",
+          "minimum": 0,
+          "description": "standard deviation of the relative move, for the square root of a block"
+        },
+        "drift": {
+          "type": "number",
+          "description": "relative move for each block"
+        },
+        "jump_rate": {
+          "type": "number",
+          "minimum": 0,
+          "description": "sudden falls for each block"
+        },
+        "jump_size": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "how much of the price one takes away"
+        }
+      }
+    },
+    "amm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_reserve",
+        "fee"
+      ],
+      "properties": {
+        "base_reserve": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fee": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "description": "The pool that liquidators sell into. Arbitrage keeps it at the market price."
+    },
+    "lending": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "liquidation_threshold",
+        "positions"
+      ],
+      "properties": {
+        "liquidation_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "positions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "collateral",
+              "debt"
+            ],
+            "properties": {
+              "collateral": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "debt": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "oracle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heartbeat_blocks",
+        "deviation"
+      ],
+      "properties": {
+        "heartbeat_blocks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "deviation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "auction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_multiplier",
+        "end_multiplier",
+        "duration_blocks"
+      ],
+      "properties": {
+        "start_multiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "first price, as a multiple of the oracle's price"
+        },
+        "end_multiplier": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duration_blocks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      }
+    },
+    "liquidator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gas_cost",
+        "slippage"
+      ],
+      "properties": {
+        "gas_cost": {
+          "type": "number",
+          "minimum": 0,
+          "description": "in quote, for one purchase"
+        },
+        "slippage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "margin that a liquidator demands"
+        }
+      }
+    },
+    "tolerated_bad_debt": {
+      "type": "number",
+      "minimum": 0
+    },
+    "horizon_blocks": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 100000
+    },
+    "poc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "setup",
+        "calls",
+        "bad_debt",
+        "auction_price"
+      ],
+      "properties": {
+        "imports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "state": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "description": "declarations in the test contract"
+        },
+        "setup": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "calls": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set_price",
+            "update_oracle",
+            "start_auction",
+            "take"
+          ],
+          "properties": {
+            "set_price": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "update_oracle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "start_auction": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "take": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "description": "Solidity statements. {price} is the market price with 18 decimals, {position} the number of the position."
+        },
+        "bad_debt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "expression for the bad debt with 18 decimals"
+        },
+        "fork": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rpc_env",
+            "block"
+          ],
+          "properties": {
+            "rpc_env": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            },
+            "block": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "description": "pinned block; the address of the node comes from the environment variable"
+        },
+        "auction_price": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "expression for the auction's present price of {position}, quote for one base with 18 decimals"
+        }
+      }
+    }
+  }
+}

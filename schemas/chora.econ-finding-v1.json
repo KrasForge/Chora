@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.econ-finding-v1.json",
+  "title": "Result of an economic sweep",
+  "description": "reproduced: a sweep found bad debt and a Foundry test shows it on the contracts. model_result: only the model shows it, which is no finding. none: the sweep passed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "market_sha256",
+    "model_sha256",
+    "receipt_sha256",
+    "why",
+    "test"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.econ-finding-v1"
+    },
+    "status": {
+      "enum": [
+        "reproduced",
+        "model_result",
+        "none"
+      ]
+    },
+    "market_sha256": {
+      "type": "string"
+    },
+    "model_sha256": {
+      "type": "string"
+    },
+    "receipt_sha256": {
+      "type": "string"
+    },
+    "why": {
+      "type": "string"
+    },
+    "test": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "path of the Foundry test"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "block": {
+      "type": "integer",
+      "description": "blocks from the start until the bad debt"
+    },
+    "bad_debt": {
+      "type": "number"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema": "chora.market-v1",
+  "name": "Vault with a lagging oracle",
+  "start_price": 2000,
+  "price": {
+    "volatility": 0.012,
+    "drift": -0.001,
+    "jump_rate": 0,
+    "jump_size": 0
+  },
+  "amm": {
+    "base_reserve": 5000,
+    "fee": 0.003
+  },
+  "lending": {
+    "liquidation_threshold": 0.8,
+    "positions": [
+      {
+        "collateral": 10,
+        "debt": 15000
+      }
+    ]
+  },
+  "oracle": {
+    "heartbeat_blocks": 50,
+    "deviation": 0.1
+  },
+  "auction": {
+    "start_multiplier": 1.2,
+    "end_multiplier": 0,
+    "duration_blocks": 60
+  },
+  "liquidator": {
+    "gas_cost": 20,
+    "slippage": 0.01
+  },
+  "tolerated_bad_debt": 1,
+  "horizon_blocks": 400,
+  "poc": {
+    "imports": [
+      "import {Feed, LaggingVault} from \"../src/Vault.sol\";"
+    ],
+    "state": [
+      "Feed feed;",
+      "LaggingVault vault;"
+    ],
+    "setup": [
+      "feed = new Feed(2000e18);",
+      "vault = new LaggingVault(feed);",
+      "vault.open(10e18, 15000e18);"
+    ],
+    "calls": {
+      "set_price": "feed.set({price});",
+      "update_oracle": "vault.poke();",
+      "start_auction": "vault.start({position});",
+      "take": "vault.take({position});"
+    },
+    "bad_debt": "vault.badDebt()",
+    "auction_price": "vault.auctionPrice({position})"
+  }
+}
