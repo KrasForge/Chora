@@ -1,11 +1,19 @@
 #pragma once
 
-// Trigonometry from + - * / only, so results do not depend on the C library. IEEE-754 requires those
-// operations and sqrt to be correctly rounded; libm functions such as sin and atan2 are not.
-// Coefficients are the fdlibm kernels (Sun Microsystems, freely redistributable).
-
+// Elementary functions from + - * / sqrt and floor only, so results do not depend on the C library.
+// IEEE-754 requires those operations to be correctly rounded; libm's exp, log or sin are not.
+// Coefficients are from fdlibm (Sun Microsystems, freely redistributable) and Cephes (tanh).
+//
+//   function   range used              largest error found by tests/unit/test_math.cpp, in units in the last place
+//   exp        all, 0 below -745       2
+//   log        x > 0                   2
+//   sin, cos   |x| < 1e5               2 (absolute error below 1e-15 near zeros)
+//   tanh       all                     4
+//   pow        x > 0                   at most 2 + 2 |y log x|, because exp magnifies the rounding of y log x; whole y up to 64 by multiplication
 #include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <limits>
 
 #if defined(__FAST_MATH__) || defined(_M_FP_FAST)
 #error "Chora must not be built with fast-math: it breaks CHORA-INV-01"
@@ -98,6 +106,90 @@ inline double atan2(double y, double x) {
     if (x > 0.0) return atan(y / x);
     if (x < 0.0) return y >= 0.0 ? atan(y / x) + kPi : atan(y / x) - kPi;
     return y > 0.0 ? kPi / 2 : (y < 0.0 ? -kPi / 2 : 0.0);
+}
+
+namespace detail {
+inline double scale(double x, int k) { // x * 2^k for a normal x near 1
+    if (k > 1023) return x * 8.98846567431157953865e+307 * (k > 1024 ? std::numeric_limits<double>::infinity() : 2.0);
+    if (k < -1021) {
+        const std::uint64_t tiny = static_cast<std::uint64_t>(k + 1000 + 1023) << 52;
+        double f;
+        std::memcpy(&f, &tiny, 8);
+        return x * f * 9.33263618503218878990e-302; // 2^-1000
+    }
+    const std::uint64_t bits = static_cast<std::uint64_t>(k + 1023) << 52;
+    double f;
+    std::memcpy(&f, &bits, 8);
+    return x * f;
+}
+} // namespace detail
+
+inline double exp(double x) {
+    if (!(x == x)) return x;
+    if (x > 709.782712893383973096) return std::numeric_limits<double>::infinity();
+    if (x < -745.13321910194110842) return 0.0;
+    const double n = std::floor(x * 1.44269504088896338700e+00 + 0.5);
+    const double hi = x - n * 6.93147180369123816490e-01, lo = n * 1.90821492927058770002e-10;
+    const double r = hi - lo, t = r * r;
+    const double c = r - t * (1.66666666666666019037e-01 +
+                              t * (-2.77777777770155933842e-03 +
+                                   t * (6.61375632143793436117e-05 +
+                                        t * (-1.65339022054652515390e-06 + t * 4.13813679705723846039e-08))));
+    return detail::scale(1.0 - ((lo - (r * c) / (2.0 - c)) - hi), static_cast<int>(n));
+}
+
+inline double log(double x) {
+    if (!(x == x) || x < 0.0) return std::numeric_limits<double>::quiet_NaN();
+    if (x == 0.0) return -std::numeric_limits<double>::infinity();
+    if (x > std::numeric_limits<double>::max()) return x;
+    int k = 0;
+    if (x < 2.2250738585072014e-308) {
+        x *= 18014398509481984.0; // 2^54
+        k = -54;
+    }
+    std::uint64_t bits;
+    std::memcpy(&bits, &x, 8);
+    k += static_cast<int>(bits >> 52) - 1023;
+    bits = (bits & 0xfffffffffffffull) | 0x3ff0000000000000ull;
+    std::memcpy(&x, &bits, 8);
+    if (x > 1.41421356237309514547) {
+        x *= 0.5;
+        ++k;
+    }
+    const double f = x - 1.0, s = f / (2.0 + f), z = s * s, dk = k;
+    const double r = z * (6.666666666666735130e-01 +
+                          z * (3.999999999940941908e-01 +
+                               z * (2.857142874366239149e-01 +
+                                    z * (2.222219843214978396e-01 +
+                                         z * (1.818357216161805012e-01 +
+                                              z * (1.531383769920937332e-01 + z * 1.479819860511658591e-01))))));
+    const double half = 0.5 * f * f;
+    return dk * 6.93147180369123816490e-01 - ((half - (s * (half + r) + dk * 1.90821492927058770002e-10)) - f);
+}
+
+inline double tanh(double x) {
+    const double a = x < 0.0 ? -x : x;
+    if (a < 0.625) {
+        const double z = x * x;
+        const double p = (-9.64399179425052238628e-1 * z - 9.92877231001918586564e1) * z - 1.61468768441708447952e3;
+        const double q = ((z + 1.12811678491632931402e2) * z + 2.23548839060100448583e3) * z + 4.84406305325125486048e3;
+        return x + x * z * (p / q);
+    }
+    if (a > 22.0) return x < 0.0 ? -1.0 : 1.0;
+    const double r = 1.0 - 2.0 / (exp(2.0 * a) + 1.0);
+    return x < 0.0 ? -r : r;
+}
+
+inline double pow(double x, double y) {
+    if (y == std::floor(y) && y >= -64.0 && y <= 64.0) {
+        int n = static_cast<int>(y < 0.0 ? -y : y);
+        double out = 1.0;
+        for (double b = x; n; n >>= 1, b *= b)
+            if (n & 1) out *= b;
+        return y < 0.0 ? 1.0 / out : out;
+    }
+    if (x == 0.0) return y > 0.0 ? 0.0 : std::numeric_limits<double>::infinity();
+    return exp(y * log(x)); // NaN for negative x
 }
 
 } // namespace chora::math
