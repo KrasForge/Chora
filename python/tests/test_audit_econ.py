@@ -54,7 +54,19 @@ def test_what_the_contracts_do_not_show_is_no_finding(project, tmp_path):
 
 
 def test_without_a_project_it_stays_a_model_result(tmp_path):
-    assert audit_econ.hunt(BROKEN, tmp_path / "out")["status"] == "model_result"
+    finding = audit_econ.hunt(BROKEN, tmp_path / "out")
+    assert finding["status"] == "model_result" and "function test_badDebtBuildsUp" in Path(finding["test"]).read_text()
+
+
+@foundry
+def test_a_project_cannot_run_commands(project, tmp_path):
+    (project / "foundry.toml").write_text((project / "foundry.toml").read_text().replace("[fuzz]", "ffi = true\n\n[fuzz]", 1))
+    test = project / "test/Ffi.t.sol"
+    test.write_text(
+        'pragma solidity 0.8.28; interface Vm { function ffi(string[] calldata) external returns (bytes memory); }'
+        'contract T { function test_ffi() public { string[] memory c = new string[](2); c[0] = "touch"; c[1] = "ran"; Vm(address(uint160(uint256(keccak256("hevm cheat code"))))).ffi(c); } }'
+    )
+    assert audit_econ.reproduce(project, test)[0] is False and not (project / "ran").exists()
 
 
 def test_missing_values_are_named_and_not_filled_in():

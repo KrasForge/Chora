@@ -229,6 +229,14 @@ def reproduce(project: Path, test: Path, timeout: float = 300, rpc_env: str | No
     if not forge:
         raise ChoraError("econ.foundry", "Foundry is not installed")
     kept = {k: v for k, v in os.environ.items() if k in {"PATH", "HOME", "TMPDIR", "FOUNDRY_OFFLINE", rpc_env}}
+    # A project may turn FFI on for itself, and its tests would then run commands on this machine.
+    try:
+        config = json.loads(subprocess.run([forge, "config", "--root", str(project), "--json"], capture_output=True, text=True, timeout=60, check=False, env=kept).stdout)
+        safe = config["ffi"] is False
+    except (ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        safe = False
+    if not safe:
+        return False, "the project turns FFI on, or its foundry.toml cannot be read, so its code was not run"
     try:
         done = subprocess.run([forge, "test", "--root", str(project), "--match-path", str(test.relative_to(project)), "--json"], capture_output=True, text=True, timeout=timeout, check=False, env=kept)
     except subprocess.TimeoutExpired:
@@ -244,7 +252,8 @@ def reproduce(project: Path, test: Path, timeout: float = 300, rpc_env: str | No
 
 
 def hunt(market: dict[str, Any], out: Path, project: Path | None = None, key: Ed25519PrivateKey | None = None, runs: int = RUNS) -> dict[str, Any]:
-    """Sweeps the market and, after a breach, tries to reproduce it. Writes ``run/`` and ``finding.json``."""
+    """Sweeps the market and, after a breach, tries to reproduce it. Writes ``run/`` and ``finding.json``.
+    Without a project the test is only written to ``out``, for a caller that runs it confined."""
     model = to_model(market)
     models.compile_model(model)
     spec = {"schema": "chora.sweep-v2", "seeds": {"first": 0, "count": runs}, "window": max(WINDOW, 4 * market["oracle"]["heartbeat_blocks"] + 2 * market["auction"]["duration_blocks"])}
@@ -255,7 +264,11 @@ def hunt(market: dict[str, Any], out: Path, project: Path | None = None, key: Ed
         if run.receipt["invalid"]:
             raise ChoraError("econ.invalid", f"the model's numbers cannot be trusted: {found['reason']}")
         finding |= {"status": "model_result", "seed": found["seed"], "block": found["tick"], "bad_debt": found["measured"], "why": "no Foundry project was given, so nothing was reproduced"}
-        if market.get("poc") and project is not None:
+        if market.get("poc") and project is None:
+            test = out / f"Chora_{digest(run.receipt)[:12]}.t.sol"
+            test.write_text(to_test(market, run), encoding="utf-8")
+            finding["test"] = str(test)
+        elif market.get("poc") and project is not None:
             test = project.resolve() / "test" / f"Chora_{digest(run.receipt)[:12]}.t.sol"
             test.parent.mkdir(parents=True, exist_ok=True)
             test.write_text(to_test(market, run), encoding="utf-8")
