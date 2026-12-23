@@ -22,9 +22,14 @@ void normalize(std::vector<Segment>& s) {
     s.erase(std::unique(s.begin(), s.end(), [](const Segment& x, const Segment& y) { return x.a == y.a && x.b == y.b; }), s.end());
 }
 
+// Time and memory grow with the crossings, not the lines: 3,000 random lines cross two million times. Walls
+// meet a few others each, so a building stays far below this.
+constexpr std::size_t kMaxCuts = 100000;
+
 } // namespace
 
 std::vector<Segment> arrange(std::vector<Segment> segs) {
+    std::size_t total = 0;
     for (int round = 0; round < 64; ++round) {
         normalize(segs); // sorted by a.x, which is each segment's left end
         std::vector<std::vector<P2>> cuts(segs.size());
@@ -40,6 +45,7 @@ std::vector<Segment> arrange(std::vector<Segment> segs) {
                     if (p != e.a && p != e.b && onSegment(e.a, e.b, p)) {
                         cuts[k].push_back(p);
                         changed = true;
+                        ++total;
                     }
                 };
                 touch(i, t.a);
@@ -51,7 +57,9 @@ std::vector<Segment> arrange(std::vector<Segment> segs) {
                     if (p != s.a && p != s.b) cuts[i].push_back(p);
                     if (p != t.a && p != t.b) cuts[j].push_back(p);
                     changed = true;
+                    ++total;
                 }
+                if (total > kMaxCuts) throw Error("limit.crossings", "lines cross each other too often");
             }
         }
         if (!changed) return segs;

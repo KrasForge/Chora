@@ -58,7 +58,7 @@ if(CHORA_BUILD_TESTS)
         add_dependencies(chora_tests ${_name})
     endforeach()
     target_compile_definitions(chora_golden_render PRIVATE CHORA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden")
-    set_tests_properties(chora_golden_render PROPERTIES SKIP_RETURN_CODE 77)
+    set_tests_properties(chora_golden_render PROPERTIES SKIP_RETURN_CODE 77 LABELS "chora;headless")
 
     # Replays the fuzzing corpus; the same program is the guest for fuzzing inside Laplace.
     add_executable(chora_fuzz_guest fuzz/guest.cpp)
