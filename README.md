@@ -168,7 +168,9 @@ docker build -f deploy/Dockerfile --target test -t chora-test . && docker run --
 
 The second line runs everything, with the pinned renderer and the Python tests. `ctest -L headless` runs only
 the golden pictures. `CHORA_CHECK_TIMING=1` also enforces the time limit of the sightline check: 200 ms for
-50,000 triangles.
+50,000 triangles over 40 m x 40 m, with four sensors and a grid of 0.25 m, including the time to build
+the search tree. Measured on 2026-12-23 on a shared virtual server with 8 x86-64 cores: 166 to 202 ms with
+one thread, 72 to 84 ms with four.
 
 ## Fuzzing
 
