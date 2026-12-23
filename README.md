@@ -27,5 +27,22 @@ build/chora-cli selftest
 | `chora-cli` | the simulator as a program |
 | `chora_gl` | pictures through surfaceless EGL and Mesa's llvmpipe |
 
+## Tables, graphs and buffers
+
+`chora.table.read` opens Parquet and Arrow files and checks them. From there on the engine works in
+pyarrow's buffers through the Arrow C Data Interface, and pyarrow, DuckDB and NumPy read the engine's
+results in place. `chora_core` itself never sees a file. pyarrow has ended the process on some damaged Parquet
+files, so untrusted ones belong in a child process.
+
+`schemas/chora.viewport-v1.json` describes the buffer that a canvas draws from.
+
+```sh
+python benchmarks/load_graph.py   # 1M edges from Parquet to CSR
+```
+
+| 1M edges, 100,000 nodes, cached file | Hardware | Limit |
+|---|---|---|
+| 76 to 103 ms (median of 9 runs) | Xeon W-1370, pyarrow with 16 threads, CSR with 1 | 150 ms |
+
 MIT licence. Two headers come from the game engine [Charta](https://github.com/KrasForge/Charta), see
 `third_party/charta`.
