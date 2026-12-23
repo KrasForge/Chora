@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.16)
-project(Chora VERSION 0.1.0 LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.25)
+project(Chora VERSION 2.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,29 +8,52 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# Bit-identical results need every multiply and add rounded on its own (CHORA-INV-02).
+# Bit-identical results need every multiply and add rounded on its own (CHORA-INV-01).
 foreach(_flags "${CMAKE_CXX_FLAGS}" "${CMAKE_CXX_FLAGS_RELEASE}" "${CMAKE_CXX_FLAGS_DEBUG}"
         "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}" "${CMAKE_CXX_FLAGS_MINSIZEREL}")
-    if(_flags MATCHES "(-ffast-math|-Ofast|-funsafe-math-optimizations|-ffp-contract=(fast|on)|[/-]fp:fast)")
+    if(_flags MATCHES "(-ffast-math|-Ofast|-funsafe-math-optimizations|-fassociative-math|-ffp-contract=(fast|on)|[/-]fp:fast)")
         message(FATAL_ERROR "Chora must not be built with fast-math or FP contraction: ${CMAKE_MATCH_1}")
     endif()
 endforeach()
 
-# Headers from the game engine Charta, see third_party/charta/README.md. They compute too, so the flags
-# go to everything that includes them.
-add_library(chora_charta INTERFACE)
-target_include_directories(chora_charta SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/charta)
+option(CHORA_BUILD_TESTS "Build the tests" ON)
+option(CHORA_BUILD_GL "Build the EGL renderer" ON)
+
+add_library(chora_flags INTERFACE)
+target_include_directories(chora_flags INTERFACE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(chora_flags SYSTEM INTERFACE ${CMAKE_SOURCE_DIR}/third_party/charta)
 if(MSVC)
-    target_compile_options(chora_charta INTERFACE /utf-8 /fp:precise)
+    target_compile_options(chora_flags INTERFACE /utf-8 /fp:precise /W3)
+    target_compile_definitions(chora_flags INTERFACE NOMINMAX)
 else()
-    target_compile_options(chora_charta INTERFACE -ffp-contract=off -fno-fast-math)
-endif()
-if(WIN32)
-    target_compile_definitions(chora_charta INTERFACE _USE_MATH_DEFINES NOMINMAX)
+    target_compile_options(chora_flags INTERFACE -ffp-contract=off -fno-fast-math -fno-associative-math -Wall -Wextra)
 endif()
 
-option(CHORA_BUILD_TESTS "Build the engine's tests" ON)
+# The simulator. It links no windowing or GPU library (CHORA-INV-02), which a test checks.
+find_package(Threads REQUIRED)
+set(CHORA_CORE_SOURCES
+    src/core/version.cpp
+)
+add_library(chora_core_objects OBJECT ${CHORA_CORE_SOURCES})
+target_link_libraries(chora_core_objects PUBLIC chora_flags Threads::Threads)
+target_compile_definitions(chora_core_objects PRIVATE CHORA_VERSION="${PROJECT_VERSION}")
+set_target_properties(chora_core_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(chora_core_static STATIC $<TARGET_OBJECTS:chora_core_objects>)
+target_link_libraries(chora_core_static PUBLIC chora_flags Threads::Threads)
+if(NOT WIN32 AND NOT EMSCRIPTEN)
+    add_library(chora_core SHARED $<TARGET_OBJECTS:chora_core_objects>)
+    target_link_libraries(chora_core PUBLIC chora_flags Threads::Threads)
+endif()
+add_executable(chora-cli src/cli/main.cpp)
+target_link_libraries(chora-cli PRIVATE chora_core_static)
+
+if(CHORA_BUILD_GL AND NOT EMSCRIPTEN)
+    add_library(chora_gl STATIC src/render_gl/egl.cpp src/render_gl/png.cpp)
+    target_link_libraries(chora_gl PUBLIC chora_core_static ${CMAKE_DL_LIBS})
+    set_target_properties(chora_gl PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
 if(CHORA_BUILD_TESTS)
     enable_testing()
+    add_subdirectory(tests)
 endif()
-add_subdirectory(engine)

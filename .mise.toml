@@ -1,0 +1,6 @@
+# The versions that CI uses. Clang 18 and Emscripten come from the containers named in .github/workflows/ci.yml.
+[tools]
+cmake = "3.31"
+ninja = "1.12"
+python = "3.13"
+uv = "latest"
