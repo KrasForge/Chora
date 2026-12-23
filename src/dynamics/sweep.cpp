@@ -8,6 +8,9 @@
 namespace chora::dynamics {
 
 void parallel(std::size_t count, int threads, const std::function<void(std::size_t)>& f) {
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+    threads = 1; // this build cannot start threads; the results are the same
+#endif
     if (threads <= 1 || count <= 1) {
         for (std::size_t i = 0; i < count; ++i) f(i);
         return;
