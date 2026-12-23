@@ -82,19 +82,38 @@ int main() {
     const auto big = field(50000, 40.0, 77);
     std::vector<Sensor> sensors;
     for (int i = 0; i < 4; ++i) sensors.push_back({"s" + std::to_string(i), 0, {10.0 + 20.0 * (i & 1), 10.0 + 20.0 * (i >> 1), 2.5}, 90.0 * i, -10, 360, 120, 30});
-    double best = 1e9;
     std::string hash;
-    for (int i = 0; i < 3; ++i) {
-        const auto t0 = std::chrono::steady_clock::now();
-        const Bvh b(big);
-        const VisibilityGrid g = visibility(hall, b, 0, sensors, {0.25, 1.0, 1});
-        best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
-        CHECK(hash.empty() || hash == gridHash(g));
-        hash = gridHash(g);
-        CHECK(g.walkable == 160 * 160);
+    const auto measure = [&](int threads) {
+        double best = 1e9;
+        for (int i = 0; i < 3; ++i) {
+            const auto t0 = std::chrono::steady_clock::now();
+            const Bvh b(big);
+            const VisibilityGrid g = visibility(hall, b, 0, sensors, {0.25, 1.0, threads});
+            best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+            CHECK(hash.empty() || hash == gridHash(g));
+            hash = gridHash(g);
+            CHECK(g.walkable == 160 * 160);
+        }
+        return best;
+    };
+    const double single = measure(1), four = measure(4); // the checks use four, see native.py
+    std::printf("50k triangles, 25600 cells, 4 sensors, BVH build included: %.1f ms, with 4 threads %.1f ms\n", single, four);
+
+    // Trying the last blocking leaf first never changes an answer.
+    const Bvh fieldBvh(big);
+    std::int32_t leaf = -1;
+    int blockedRays = 0;
+    for (int i = 0; i < 20000; ++i) {
+        const double part = (i % 1000 + 1) / 1000.0; // short rays are mostly free, long ones blocked
+        const V3 from{10.0, 10.0, 2.5};
+        const V3 to{from[0] + part * (0.0015 * i - 10.0), from[1] + part * (28.0 - 0.0018 * i), from[2] - part * 0.1 * (i % 23)};
+        const bool full = fieldBvh.occluded(from, to);
+        CHECK(fieldBvh.occluded(from, to, leaf) == full);
+        blockedRays += full;
     }
-    std::printf("50k triangles, 25600 cells, 4 sensors, 1 thread, BVH build included: %.1f ms\n", best);
+    std::printf("%d of 20000 rays blocked\n", blockedRays);
+    CHECK(blockedRays > 1000 && blockedRays < 19000);
     // Timing is only meaningful in an optimised build without sanitizers on a known machine.
-    if (std::getenv("CHORA_CHECK_TIMING")) CHECK(best < 200.0);
+    if (std::getenv("CHORA_CHECK_TIMING")) CHECK(four < 200.0);
     return finish("visibility");
 }

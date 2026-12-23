@@ -45,7 +45,7 @@ jobs:
       - name: Build
         run: docker build -f deploy/Dockerfile --target test -t chora-test .
       - name: C++, golden pictures and Python, without a network or a display
-        run: docker run --name chora-test --network none chora-test
+        run: docker run --name chora-test --network none -e CHORA_CHECK_TIMING=1 chora-test
       - name: Collect pictures that differ
         if: failure()
         run: docker cp chora-test:/tmp/build/engine . || true
