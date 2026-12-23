@@ -1,0 +1,622 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.model-v2.json",
+  "title": "Chora model",
+  "description": "A dynamical system: stocks that only flows and transfers change, variables, shocks, policies of agents, ledgers and invariants. One tick draws the shocks, runs the policies in order, integrates the rates over dt, and checks numbers, ledgers and invariants. The engine also checks names, units and cycles.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "dt",
+    "ticks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.model-v2"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "time_unit": {
+      "$ref": "#/$defs/name",
+      "description": "unit of dt; s when missing"
+    },
+    "units": {
+      "type": "array",
+      "maxItems": 7,
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "description": "the other base units, for example usd and eth"
+    },
+    "dt": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "length of a tick in the time unit"
+    },
+    "ticks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000000
+    },
+    "integrator": {
+      "enum": [
+        "rk4",
+        "symplectic_euler",
+        "dopri5"
+      ],
+      "description": "all with a fixed step; rk4 when missing"
+    },
+    "substeps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "error_tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "description": "dopri5 only: the run stops when the estimated relative error of a step is larger"
+    },
+    "pools": {
+      "type": "object",
+      "description": "Groups of like entities. A stock, variable, shock or formula of a pool has one value for each; i is the entity's number from 0.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Constants that a sweep may vary.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "$ref": "#/$defs/unit"
+          },
+          "safe": {
+            "type": "number",
+            "description": "what a counterfactual sets the parameter to"
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "stocks": {
+      "type": "object",
+      "description": "Quantities that are conserved. Only flows and transfers change them.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initial"
+        ],
+        "properties": {
+          "pool": {
+            "$ref": "#/$defs/name"
+          },
+          "unit": {
+            "$ref": "#/$defs/unit"
+          },
+          "initial": {
+            "$ref": "#/$defs/quantity"
+          },
+          "debt": {
+            "type": "boolean",
+            "description": "may go below zero by a transfer"
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "variables": {
+      "type": "object",
+      "description": "Quantities that follow a rate or are set by policies.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initial"
+        ],
+        "properties": {
+          "pool": {
+            "$ref": "#/$defs/name"
+          },
+          "unit": {
+            "$ref": "#/$defs/unit"
+          },
+          "initial": {
+            "$ref": "#/$defs/quantity"
+          },
+          "rate": {
+            "$ref": "#/$defs/quantity"
+          },
+          "momentum": {
+            "type": "boolean",
+            "description": "Symplectic Euler moves it first"
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "shocks": {
+      "type": "object",
+      "description": "Seeded noise, drawn once a tick. The value of poisson and hawkes is what arrives within the tick. Their fields use parameters only.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "initial",
+              "volatility"
+            ],
+            "properties": {
+              "kind": {
+                "const": "gbm"
+              },
+              "pool": {
+                "$ref": "#/$defs/name"
+              },
+              "unit": {
+                "$ref": "#/$defs/unit"
+              },
+              "initial": {
+                "$ref": "#/$defs/quantity"
+              },
+              "drift": {
+                "$ref": "#/$defs/quantity"
+              },
+              "volatility": {
+                "$ref": "#/$defs/quantity"
+              },
+              "description": {
+                "$ref": "#/$defs/description"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "mean",
+              "reversion",
+              "volatility"
+            ],
+            "properties": {
+              "kind": {
+                "const": "ornstein_uhlenbeck"
+              },
+              "pool": {
+                "$ref": "#/$defs/name"
+              },
+              "unit": {
+                "$ref": "#/$defs/unit"
+              },
+              "mean": {
+                "$ref": "#/$defs/quantity"
+              },
+              "reversion": {
+                "$ref": "#/$defs/quantity"
+              },
+              "volatility": {
+                "$ref": "#/$defs/quantity"
+              },
+              "description": {
+                "$ref": "#/$defs/description"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "rate",
+              "size"
+            ],
+            "properties": {
+              "kind": {
+                "const": "poisson"
+              },
+              "pool": {
+                "$ref": "#/$defs/name"
+              },
+              "unit": {
+                "$ref": "#/$defs/unit"
+              },
+              "rate": {
+                "$ref": "#/$defs/quantity"
+              },
+              "size": {
+                "$ref": "#/$defs/quantity"
+              },
+              "spread": {
+                "$ref": "#/$defs/quantity"
+              },
+              "description": {
+                "$ref": "#/$defs/description"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "rate",
+              "excitation",
+              "decay",
+              "size"
+            ],
+            "properties": {
+              "kind": {
+                "const": "hawkes"
+              },
+              "pool": {
+                "$ref": "#/$defs/name"
+              },
+              "unit": {
+                "$ref": "#/$defs/unit"
+              },
+              "rate": {
+                "$ref": "#/$defs/quantity"
+              },
+              "excitation": {
+                "$ref": "#/$defs/quantity"
+              },
+              "decay": {
+                "$ref": "#/$defs/quantity"
+              },
+              "size": {
+                "$ref": "#/$defs/quantity"
+              },
+              "spread": {
+                "$ref": "#/$defs/quantity"
+              },
+              "description": {
+                "$ref": "#/$defs/description"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "at",
+              "size"
+            ],
+            "properties": {
+              "kind": {
+                "const": "impulse"
+              },
+              "pool": {
+                "$ref": "#/$defs/name"
+              },
+              "unit": {
+                "$ref": "#/$defs/unit"
+              },
+              "at": {
+                "$ref": "#/$defs/quantity"
+              },
+              "length": {
+                "$ref": "#/$defs/quantity"
+              },
+              "size": {
+                "$ref": "#/$defs/quantity"
+              },
+              "rest": {
+                "$ref": "#/$defs/quantity"
+              },
+              "description": {
+                "$ref": "#/$defs/description"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "formulas": {
+      "type": "object",
+      "description": "Named formulas. They may use one another.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "is"
+        ],
+        "properties": {
+          "pool": {
+            "$ref": "#/$defs/name"
+          },
+          "unit": {
+            "$ref": "#/$defs/unit"
+          },
+          "is": {
+            "$ref": "#/$defs/quantity"
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "object",
+      "description": "Amount per time unit from one stock to another. With a yield the target gets only that share, and a ledger reports the rest as a leak.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "rate"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "a stock, or \"outside\""
+          },
+          "to": {
+            "type": "string",
+            "description": "a stock, or \"outside\""
+          },
+          "rate": {
+            "$ref": "#/$defs/quantity"
+          },
+          "yield": {
+            "$ref": "#/$defs/quantity"
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "policies": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "pool": {
+            "$ref": "#/$defs/name"
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "when": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "transfers": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "to",
+                "amount"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "description": "a stock, or \"outside\""
+                },
+                "to": {
+                  "type": "string",
+                  "description": "a stock, or \"outside\""
+                },
+                "amount": {
+                  "$ref": "#/$defs/quantity"
+                },
+                "yield": {
+                  "$ref": "#/$defs/quantity"
+                },
+                "description": {
+                  "$ref": "#/$defs/description"
+                }
+              }
+            }
+          },
+          "set": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/name"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/quantity"
+            }
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      },
+      "description": "What agents do, in this order. For a pool, each entity acts in turn. Its amounts are fixed before the first transfer. Asking for more than a stock holds stops the run."
+    },
+    "ledgers": {
+      "type": "object",
+      "description": "Stocks of one unit whose sum must equal what came in less what went out.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stocks"
+        ],
+        "properties": {
+          "stocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 1e-15,
+            "maximum": 1,
+            "description": "relative; 1e-9 when missing"
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "min": {
+            "$ref": "#/$defs/quantity"
+          },
+          "max": {
+            "$ref": "#/$defs/quantity"
+          },
+          "unit": {
+            "$ref": "#/$defs/unit"
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "description": {
+            "$ref": "#/$defs/description"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "min"
+            ]
+          },
+          {
+            "required": [
+              "max"
+            ]
+          }
+        ]
+      },
+      "description": "What must hold at every tick, as a value with a limit."
+    },
+    "description": {
+      "$ref": "#/$defs/description"
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "unit": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "a product of base units such as usd/eth, 1/s or s^-0.5; empty for none"
+    },
+    "quantity": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "maxLength": 4096,
+      "description": "A number in the unit that is expected here, or a formula. Formulas know + - * / ^, comparisons, and, or, not, numbers with a unit such as 5[usd], time, tick, dt, i, pi, sum() mean() least() most() over a pool, count(pool), and abs floor sqrt exp log sin cos tanh logit min max clamp if amm_out health dutch_price backoff uniform normal. uniform() and normal() are for policies and starting values."
+    }
+  }
+}

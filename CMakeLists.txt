@@ -40,6 +40,9 @@ endif()
 find_package(Threads REQUIRED)
 set(CHORA_CORE_SOURCES
     src/core/version.cpp
+    src/dynamics/expr.cpp
+    src/dynamics/model.cpp
+    src/dynamics/simulator.cpp
     src/graph/csr.cpp
     src/io/arrow.cpp
     src/io/viewport.cpp
@@ -69,7 +72,7 @@ if(CHORA_BUILD_PYTHON)
     execute_process(COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
         OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE nanobind_ROOT COMMAND_ERROR_IS_FATAL ANY)
     find_package(nanobind CONFIG REQUIRED)
-    nanobind_add_module(_engine NB_STATIC src/python/module.cpp src/python/tables.cpp)
+    nanobind_add_module(_engine NB_STATIC src/python/module.cpp src/python/tables.cpp src/python/dynamics.cpp)
     target_link_libraries(_engine PRIVATE chora_gl)
     install(TARGETS _engine LIBRARY DESTINATION chora COMPONENT python)
     install(DIRECTORY schemas/ DESTINATION chora/schemas COMPONENT python FILES_MATCHING PATTERN "*.json")

@@ -1,0 +1,67 @@
+{
+  "schema": "chora.model-v2",
+  "name": "Coupled tanks",
+  "description": "Water runs from one tank to the next. The smallest model with a ledger.",
+  "units": [
+    "m3"
+  ],
+  "dt": 1,
+  "ticks": 600,
+  "parameters": {
+    "inflow": {
+      "value": 0.02,
+      "unit": "m3/s",
+      "safe": 0.01
+    }
+  },
+  "stocks": {
+    "upper": {
+      "unit": "m3",
+      "initial": 2
+    },
+    "lower": {
+      "unit": "m3",
+      "initial": 0
+    }
+  },
+  "shocks": {
+    "rain": {
+      "kind": "poisson",
+      "unit": "m3/s",
+      "rate": "0.01[1/s]",
+      "size": 0.3
+    }
+  },
+  "flows": {
+    "supply": {
+      "from": "outside",
+      "to": "upper",
+      "rate": "inflow + rain"
+    },
+    "between": {
+      "from": "upper",
+      "to": "lower",
+      "rate": "0.02[1/s]*upper"
+    },
+    "drain": {
+      "from": "lower",
+      "to": "outside",
+      "rate": "0.01[1/s]*lower"
+    }
+  },
+  "ledgers": {
+    "water": {
+      "stocks": [
+        "upper",
+        "lower"
+      ]
+    }
+  },
+  "invariants": [
+    {
+      "name": "lower tank holds",
+      "value": "lower",
+      "max": 6
+    }
+  ]
+}

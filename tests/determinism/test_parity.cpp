@@ -3,6 +3,7 @@
 
 #include "chora/core/rewind.h"
 #include "chora/core/rng.h"
+#include "chora/dynamics/session.h"
 #include "check.h"
 
 #include <fstream>
@@ -41,6 +42,29 @@ struct System { // Lorenz-96 with a pendulum on each site, noise and saturation
         }
     }
 };
+
+// A model from examples/models, run to its end, rewound and run again.
+std::string modelDigest(const std::string& path, std::uint64_t seed) {
+    std::ifstream file(path);
+    std::stringstream json;
+    json << file.rdbuf();
+    const auto model = dynamics::parseModel(json.str());
+    dynamics::Options o;
+    o.seed = seed;
+    dynamics::Session s(model, o);
+    std::uint64_t chain = 0;
+    for (std::uint64_t t = 1; !s.simulator().finished(); ++t) {
+        s.forward(t);
+        const std::uint64_t h = stateXxh64(s.simulator().state(), t);
+        chain = xxh64(&h, 8, chain);
+    }
+    const Digest end = stateSha256(s.simulator().state());
+    const std::uint64_t last = s.simulator().tick();
+    s.rewind(last / 2);
+    s.forward(last);
+    CHECK(stateSha256(s.simulator().state()) == end);
+    return std::string(dynamics::name(s.simulator().outcome().status)) + " " + std::to_string(last) + " " + hex64(chain);
+}
 
 } // namespace
 
@@ -89,6 +113,10 @@ int main(int argc, char** argv) {
     CHECK(shortLog.oldest() == 1500 && stateXxh64(shortLog.at(1600), 1600) == seen[1600]);
     CHECK(rejection([&] { shortLog.at(100); }) == "rewind.out_of_range");
     CHECK(rejection([&] { shortLog.push(5000, s); }) == "rewind.gap");
+
+    if (argc > 2)
+        for (const char* name : {"coupled_tanks", "lending_cascade"})
+            for (std::uint64_t seed : {1, 2, 3}) out << name << " " << seed << " " << modelDigest(std::string(argv[2]) + "/" + name + ".json", seed) << "\n";
 
     std::printf("%s", out.str().c_str());
     if (argc > 1) {

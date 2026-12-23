@@ -1,3 +1,7 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+
 class ChoraError(ValueError):
     """A refused input or a check that could not run. ``code`` is stable, ``detail`` is for people."""
 
@@ -5,3 +9,14 @@ class ChoraError(ValueError):
         super().__init__(f"{code}: {detail}")
         self.code = code
         self.detail = detail
+
+
+@contextmanager
+def engine_errors() -> Iterator[None]:
+    """Turns a refusal of the engine into a ``ChoraError`` with the same code."""
+    from chora import _engine
+
+    try:
+        yield
+    except _engine.EngineError as exc:
+        raise ChoraError(*exc.args) from None

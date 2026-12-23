@@ -1,0 +1,228 @@
+{
+  "schema": "chora.model-v2",
+  "name": "AMM and lending cascade",
+  "description": "Borrowers post ETH and owe USD. The oracle follows the pool's price late. When it falls, liquidators sell collateral into the pool, which pushes the price down further. Bad debt is what a position owes beyond its collateral.",
+  "time_unit": "block",
+  "units": [
+    "usd",
+    "eth"
+  ],
+  "dt": 1,
+  "ticks": 200,
+  "pools": {
+    "borrower": {
+      "count": 16
+    }
+  },
+  "parameters": {
+    "threshold": {
+      "value": 0.8
+    },
+    "bonus": {
+      "value": 0.05
+    },
+    "fee": {
+      "value": 0.003
+    },
+    "deviation": {
+      "value": 0.02
+    },
+    "heartbeat": {
+      "value": 40,
+      "safe": 1,
+      "description": "blocks until the oracle updates in any case"
+    },
+    "leverage": {
+      "value": 0.72,
+      "description": "mean loan to value at the start"
+    },
+    "gas_limit": {
+      "value": 80,
+      "description": "liquidators stay away above this gas price"
+    }
+  },
+  "stocks": {
+    "pool_eth": {
+      "unit": "eth",
+      "initial": 6000
+    },
+    "pool_usd": {
+      "unit": "usd",
+      "initial": 12000000
+    },
+    "collateral": {
+      "pool": "borrower",
+      "unit": "eth",
+      "initial": "40[eth]*(0.5+uniform())"
+    },
+    "liquidator_usd": {
+      "unit": "usd",
+      "initial": 20000000
+    },
+    "market_eth": {
+      "unit": "eth",
+      "initial": 100000
+    },
+    "market_usd": {
+      "unit": "usd",
+      "initial": 200000000
+    },
+    "repaid": {
+      "unit": "usd",
+      "initial": 0
+    }
+  },
+  "variables": {
+    "debt": {
+      "pool": "borrower",
+      "unit": "usd",
+      "initial": 0
+    },
+    "oracle": {
+      "unit": "usd/eth",
+      "initial": 2000
+    },
+    "updated": {
+      "initial": 0
+    }
+  },
+  "shocks": {
+    "news": {
+      "kind": "poisson",
+      "unit": "eth",
+      "rate": "0.002[1/block]",
+      "size": 500,
+      "spread": 100,
+      "description": "ETH that somebody sells into the pool"
+    },
+    "volatility": {
+      "kind": "ornstein_uhlenbeck",
+      "unit": "eth",
+      "mean": 0,
+      "reversion": "0.3[1/block]",
+      "volatility": "2[eth/block^0.5]"
+    },
+    "gas": {
+      "kind": "hawkes",
+      "rate": "0.05[1/block]",
+      "excitation": "0.25[1/block]",
+      "decay": "0.5[1/block]",
+      "size": 60
+    }
+  },
+  "formulas": {
+    "price": {
+      "unit": "usd/eth",
+      "is": "pool_usd/pool_eth"
+    },
+    "bad_debt": {
+      "unit": "usd",
+      "is": "sum(max(0, debt - collateral*pool_usd/pool_eth))"
+    },
+    "loans": {
+      "unit": "usd",
+      "is": "sum(debt)"
+    }
+  },
+  "policies": [
+    {
+      "name": "open loans",
+      "every": 10000000,
+      "offset": 1,
+      "pool": "borrower",
+      "set": {
+        "debt": "collateral*2000[usd/eth]*clamp(leverage + 0.03*normal(), 0.3, 0.79)"
+      }
+    },
+    {
+      "name": "panic selling",
+      "when": "news + max(0, volatility) > 0",
+      "transfers": [
+        {
+          "from": "market_eth",
+          "to": "pool_eth",
+          "amount": "max(0, news + max(0, volatility))"
+        },
+        {
+          "from": "pool_usd",
+          "to": "market_usd",
+          "amount": "amm_out(max(0, news + max(0, volatility)), pool_eth, pool_usd, fee)"
+        }
+      ]
+    },
+    {
+      "name": "buyers return",
+      "when": "volatility < 0",
+      "transfers": [
+        {
+          "from": "market_usd",
+          "to": "pool_usd",
+          "amount": "-volatility*pool_usd/pool_eth"
+        },
+        {
+          "from": "pool_eth",
+          "to": "market_eth",
+          "amount": "amm_out(-volatility*pool_usd/pool_eth, pool_usd, pool_eth, fee)"
+        }
+      ]
+    },
+    {
+      "name": "oracle",
+      "when": "abs(pool_usd/pool_eth - oracle) > deviation*oracle and tick - updated >= heartbeat/4 or tick - updated >= heartbeat",
+      "set": {
+        "oracle": "pool_usd/pool_eth",
+        "updated": "tick"
+      }
+    },
+    {
+      "name": "liquidate",
+      "pool": "borrower",
+      "when": "debt > 1[usd] and collateral > 0 and health(collateral, oracle, threshold, debt) < 1 and gas < gas_limit",
+      "transfers": [
+        {
+          "from": "collateral",
+          "to": "pool_eth",
+          "amount": "collateral*min(1, 0.5*debt*(1 + bonus)/(collateral*oracle))"
+        },
+        {
+          "from": "pool_usd",
+          "to": "liquidator_usd",
+          "amount": "amm_out(collateral*min(1, 0.5*debt*(1 + bonus)/(collateral*oracle)), pool_eth, pool_usd, fee)"
+        },
+        {
+          "from": "liquidator_usd",
+          "to": "repaid",
+          "amount": "collateral*min(1, 0.5*debt*(1 + bonus)/(collateral*oracle))*oracle/(1 + bonus)"
+        }
+      ],
+      "set": {
+        "debt": "max(0, debt - collateral*min(1, 0.5*debt*(1 + bonus)/(collateral*oracle))*oracle/(1 + bonus))"
+      }
+    }
+  ],
+  "ledgers": {
+    "ether": {
+      "stocks": [
+        "pool_eth",
+        "collateral",
+        "market_eth"
+      ]
+    },
+    "dollars": {
+      "stocks": [
+        "pool_usd",
+        "liquidator_usd",
+        "market_usd",
+        "repaid"
+      ]
+    }
+  },
+  "invariants": [
+    {
+      "name": "solvent",
+      "value": "bad_debt",
+      "max": 1000,
+      "description": "unsecured debt in USD"
+    }
+  ]
+}
