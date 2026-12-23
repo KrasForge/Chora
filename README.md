@@ -183,3 +183,15 @@ mkdir -p corpus && build-fuzz/engine/fuzz_gltf -runs=1000000 corpus engine/fuzz/
 `chora_fuzz_guest <target>` is the same code as a guest for Laplace, which records the crashing
 iteration so that it can be debugged backwards. Outside Laplace, `chora_fuzz_guest <target> <file>`
 replays an input.
+
+What has been run so far, without a crash, an ASan or UBSan report, or a hang on the current SVG reader:
+
+| Run | Inputs | Finds |
+|---|---|---|
+| libFuzzer with ASan and UBSan, all seven readers, in CI on every change | 1,000,000 per reader; `sketch` stops after five minutes, at about 300,000 | memory errors, undefined behaviour, hangs |
+| the same for `sketch`, by hand | 1,000,000 | the same |
+| Laplace, every input from a fresh snapshot of the machine | 1,050,034: 150,000 per reader, 150,034 for `svg` | crashes, undefined behaviour (traps), wrong use of the C++ library |
+| the 6,224 inputs that Laplace kept, replayed with ASan and UBSan | 6,224 | memory errors that did not crash inside Laplace |
+
+The guest inside Laplace is built without ASan. Laplace was a development version, not a release.
+Its runs for the six readers other than `svg` are from before the limit on crossing lines was added.
