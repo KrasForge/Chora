@@ -89,5 +89,5 @@ class Workspace:
             text = dumps(short | {"full": full})
             if len(text.encode()) < LIMIT:
                 return text
-        keep = {k: answer[k] for k in ("ok", "approved") if k in answer}
+        keep = {k: answer[k] for k in ("ok", "approved", "next") if k in answer}
         return dumps(keep | {"full": full, "note": "the result was too long; read the file"})

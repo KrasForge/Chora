@@ -13,6 +13,10 @@ from chora.ingest.build import build, edit
 from chora.receipt import Run, load_key, run_checks
 from chora.workspace import Workspace
 
+# Agents have stopped after moving an obstacle, without checking the new scene. So the answers say what is missing.
+UNCHECKED = "Nothing is checked yet. Call simulate_scenario with this scene."
+NOT_APPROVED = "Not solved. Call import_scene with base=<this scene> and edits, then simulate_scenario with the new scene."
+
 MAX_TICKS = 100_000
 MAX_AGENTS = 5_000
 MAX_SOLIDS = 20_000
@@ -42,7 +46,7 @@ def import_scene(ws: Workspace, manifest: str | None = None, base: str | None = 
         bundle = edit(ws.scene(base or ""), _edits(edits))
     _limits(bundle)
     scene = bundle.scene
-    answer: dict[str, Any] = {"ok": True, "scene": ws.save_scene(bundle)}
+    answer: dict[str, Any] = {"ok": True, "scene": ws.save_scene(bundle), "next": UNCHECKED}
     if base:
         answer["parent"] = base
     counts = ("floors", "walls", "doors", "stairs", "obstacles", "corridors", "buildings")
@@ -91,6 +95,8 @@ def _verdict(ws: Workspace, run: Run, ident: str) -> dict[str, Any]:
     keep = ("name", "status", "measured", "limit", "unit")
     checks = [{k: p[k] for k in keep} | ({"ids": p["ids"][:4], "reason": p["reason"][:120]} if p["status"] != "pass" else {}) for p in run.receipt["predicates"]]
     out = {"ok": True, "approved": run.receipt["approved"], "run": ident, "checks": checks, "signed": "signature" in run.receipt}
+    if not run.receipt["approved"]:
+        out["next"] = NOT_APPROVED
     out["report"] = ws.artifact(dumps(run.report).encode(), "json")
     out["renders"] = {r["view"]: ws.artifact(run.images[r["png_sha256"]], "png") for r in run.receipt["renders"]}
     return out

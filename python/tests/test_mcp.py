@@ -66,11 +66,13 @@ def test_agent_moves_the_cabinet_until_it_passes(server, workspace):
                 break
             failed = next(c for c in verdict["checks"] if c["status"] == "fail")
             assert failed["name"] in ("min_clearance", "no_encroachment") and "cabinet" in failed["ids"]
+            assert "import_scene" in verdict["next"]
             answer = await call("import_scene", base=scene, edits=[{"op": "move", "id": "cabinet", "by": [0, 1.3]}])
+            assert "simulate_scenario" in answer["next"]
             scene = answer["scene"]
             assert scene not in seen
             seen.add(scene)
-        assert verdict["approved"] and len(runs) > 1
+        assert verdict["approved"] and "next" not in verdict and len(runs) > 1
         diff = await call("diff_scenarios", baseline=runs[0], proposal=runs[-1])
         assert diff["approved"] == [False, True] and diff["changed_obstacles"] == ["cabinet"]
         look = await call("analyze_topology_and_clearance", scene=scene)
@@ -125,6 +127,8 @@ def test_long_answers_spill(tmp_path):
 
     ws = Workspace(tmp_path)
     short = json.loads(ws.fit({"ok": True, "approved": False, "rows": ["ü" * 100] * 50}, ("rows",)))
+    stuck = json.loads(ws.fit({"ok": True, "approved": False, "next": "go on", "rows": ["ü" * 100] * 50}))
+    assert stuck["next"] == "go on" and stuck["approved"] is False
     assert short["approved"] is False and "rows" not in short
     kept = json.loads((tmp_path / ".praxis/artifacts" / short["full"].removeprefix("artifact://")).read_text())
     assert len(kept["rows"]) == 50

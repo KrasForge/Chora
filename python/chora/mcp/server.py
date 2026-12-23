@@ -22,6 +22,7 @@ HOST, PORT = "127.0.0.1", 8200
 INSTRUCTIONS = """Checks building layouts: clear widths, areas without an exit, evacuation time.
 Work in a loop: import_scene, simulate_scenario, read the failed checks, then import_scene again with
 base=<scene> and edits to move an obstacle. Every edit gives a new scene; none is changed in place.
+The work is done only when simulate_scenario says approved=true for the last scene.
 Lengths in results are in 0.1 mm, edits in metres. artifact://NAME is the file .praxis/artifacts/NAME."""
 
 
