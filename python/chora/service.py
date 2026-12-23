@@ -15,7 +15,9 @@ from chora.workspace import Workspace
 
 # Agents have stopped after moving an obstacle, without checking the new scene. So the answers say what is missing.
 UNCHECKED = "Nothing is checked yet. Call simulate_scenario with this scene."
-NOT_APPROVED = "Not solved. Call import_scene with base=<this scene> and edits, then simulate_scenario with the new scene."
+OVERLAPS = "This scene cannot pass: see overlaps; outline:<floor> means outside the floor. Call import_scene again with another move that keeps the obstacle between min and max of its floor and out of everything else."
+NOT_APPROVED = "Not solved. Call simulate_scenario with this scene and edits: it moves the obstacles and checks the result."
+NOT_APPROVED_EDITS = "Not solved. Call simulate_scenario again with the same scene as before (parent) and other edits. They replace these edits, they do not add up."
 
 MAX_TICKS = 100_000
 MAX_AGENTS = 5_000
@@ -41,7 +43,7 @@ def import_scene(ws: Workspace, manifest: str | None = None, base: str | None = 
     if (manifest is None) == (base is None):
         raise ChoraError("request.invalid", "give either a manifest, or a base scene with edits")
     if manifest is not None:
-        bundle = build(ws.path(manifest))
+        bundle = build(ws.file(manifest))
     else:
         bundle = edit(ws.scene(base or ""), _edits(edits))
     _limits(bundle)
@@ -51,10 +53,20 @@ def import_scene(ws: Workspace, manifest: str | None = None, base: str | None = 
         answer["parent"] = base
     counts = ("floors", "walls", "doors", "stairs", "obstacles", "corridors", "buildings")
     answer["counts"] = {k: len(scene.get(k, [])) for k in counts}
-    answer["obstacles"] = [{"id": o["id"], "floor": o["floor"], "min": [min(p[i] for p in o["footprint"]) for i in (0, 1)], "max": [max(p[i] for p in o["footprint"]) for i in (0, 1)]} for o in scene["obstacles"]]
+    answer["floors"] = [{"id": f["id"]} | _extent(f["outline"]) for f in scene["floors"]]
+    answer["obstacles"] = [{"id": o["id"], "floor": o["floor"]} | _extent(o["footprint"]) for o in scene["obstacles"]]
     answer["doors"] = [{"id": d["id"], "state": d["state"], "exit": d["exit"]} for d in scene["doors"]]
     answer["unit"] = "0.1mm"
-    return ws.fit(answer, ("doors", "obstacles"))
+    if base:
+        moved = {e["id"] for e in edits or []}
+        overlaps = [o for o in native.encroachments(bundle) if moved & {o["a"], o["b"]}]
+        if overlaps:
+            answer |= {"overlaps": overlaps[:3], "next": OVERLAPS}
+    return ws.fit(answer, ("doors", "obstacles", "floors"))
+
+
+def _extent(points: list[list[int]]) -> dict[str, list[int]]:
+    return {"min": [min(p[i] for p in points) for i in (0, 1)], "max": [max(p[i] for p in points) for i in (0, 1)]}
 
 
 def _edits(edits: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
@@ -94,6 +106,9 @@ def analyze(ws: Workspace, scene: str, min_clearance_m: float = 1.0, body_radius
 def _verdict(ws: Workspace, run: Run, ident: str) -> dict[str, Any]:
     keep = ("name", "status", "measured", "limit", "unit")
     checks = [{k: p[k] for k in keep} | ({"ids": p["ids"][:4], "reason": p["reason"][:120]} if p["status"] != "pass" else {}) for p in run.receipt["predicates"]]
+    for c in checks:
+        if c["name"] == "min_clearance" and c["status"] == "fail" and c["measured"] is not None:
+            c["missing_m"] = f"{(c['limit'] - max(c['measured'], 0)) / 10000:.4f}"
     out = {"ok": True, "approved": run.receipt["approved"], "run": ident, "checks": checks, "signed": "signature" in run.receipt}
     if not run.receipt["approved"]:
         out["next"] = NOT_APPROVED
@@ -102,13 +117,21 @@ def _verdict(ws: Workspace, run: Run, ident: str) -> dict[str, Any]:
     return out
 
 
-def simulate(ws: Workspace, scene: str, scenario: str | dict[str, Any], evidence: str | None = None, key: str | None = None, render: bool = True) -> str:
+def simulate(ws: Workspace, scene: str, scenario: str | dict[str, Any], evidence: str | None = None, key: str | None = None, render: bool = True, edits: list[dict[str, Any]] | None = None) -> str:
     bundle, doc = ws.scene(scene), ws.scenario(scenario)
+    if edits is not None:
+        bundle = edit(bundle, _edits(edits))
     _limits(bundle, doc)
     store = _evidence(ws, evidence)
     run = run_checks(bundle, doc, evidence=store, key=load_key(Path(key)) if key else None, render=render)
     ident = ws.save_run(run, store)
-    return ws.fit(_verdict(ws, run, ident), ("renders", "checks"))
+    answer = _verdict(ws, run, ident)
+    if edits is not None:
+        moved = {e["id"] for e in edits}
+        answer |= {"scene": ws.save_scene(bundle), "parent": scene, "moved": [{"id": o["id"]} | _extent(o["footprint"]) for o in bundle.scene["obstacles"] if o["id"] in moved][:4]}
+        if not answer["approved"]:
+            answer["next"] = NOT_APPROVED_EDITS
+    return ws.fit(answer, ("renders", "moved", "checks"))
 
 
 def rewind(ws: Workspace, scene: str, scenario: str | dict[str, Any], tick: int) -> str:

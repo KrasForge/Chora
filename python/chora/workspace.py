@@ -16,6 +16,7 @@ from chora.receipt import Run, load_run
 
 LIMIT = 2048  # bytes; a response stays strictly below it
 ARTIFACTS = ".praxis/artifacts"
+MAX_FOLDERS = 1000  # that a search for a misnamed file looks into
 
 
 class Workspace:
@@ -31,6 +32,21 @@ class Workspace:
         if not path.is_relative_to(self.root):
             raise ChoraError("workspace.outside", "the path leaves the workspace")
         return path
+
+    def file(self, relative: str) -> Path:
+        """An existing file. For a wrong path, the error names files of the same name."""
+        path = self.path(relative)
+        if path.is_file():
+            return path
+        found = []
+        for n, (folder, folders, names) in enumerate(os.walk(self.root)):
+            folders[:] = sorted(f for f in folders if not f.startswith("."))
+            if path.name in names:
+                found.append((Path(folder) / path.name).relative_to(self.root).as_posix())
+            if n >= MAX_FOLDERS or len(found) == 3:
+                break
+        hint = "; there is " + " and ".join(f"'{f}'" for f in found) if found else ""
+        raise ChoraError("file.missing", f"no file '{relative}' in the workspace{hint}")
 
     def artifact(self, data: bytes, ext: str) -> str:
         name = f"{sha256(data)}.{ext}"
@@ -63,7 +79,11 @@ class Workspace:
         return bundle
 
     def scenario(self, source: str | dict[str, Any]) -> dict[str, Any]:
-        return loads(read_file(self.path(source))) if isinstance(source, str) else source
+        if isinstance(source, str):
+            return loads(read_file(self.file(source)))
+        if "schema" not in source:
+            raise ChoraError("schema.invalid", 'scenario is the path of a file as plain text, such as "folder/scenario.json", or a complete chora.scenario-v1 object')
+        return source
 
     def save_run(self, run: Run, evidence: Any = None) -> str:
         ident = digest(run.receipt)
