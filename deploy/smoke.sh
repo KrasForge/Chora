@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # smoke.sh IMAGE: without a network, the image imports the lobby, refuses the blocked exit, approves the
-# moved crate, draws the same pictures as on every other machine, and verifies its receipts by replay.
+# moved crate, gets the same state hashes and pictures as on every other machine, and verifies its receipts by replay.
 set -euo pipefail
 image=$1
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,6 +19,7 @@ def chora(*args, code=0):
 shutil.copytree("/example", "lobby")
 Path("trusted.json").write_text(chora("keygen", "key.pem"))
 expected = dict(reversed(line.split()) for line in Path("lobby/expected.sha256").read_text().splitlines())
+simulations = json.loads(Path("lobby/expected-simulation.json").read_text())
 for name, approved in (("blocked", False), ("moved", True)):
     code = 0 if approved else 3
     scene = json.loads(chora("import-scene", f"lobby/{name}.json"))["scene"]
@@ -26,6 +27,8 @@ for name, approved in (("blocked", False), ("moved", True)):
     assert answer["ok"] and answer["approved"] is approved, answer
     drawn = {f"{name}-{view}.png": link.removeprefix("artifact://").removesuffix(".png") for view, link in answer["renders"].items()}
     assert drawn == {key: value for key, value in expected.items() if key.startswith(name + "-")}, drawn
+    simulation = json.loads(Path(f".chora/runs/{answer['run']}/receipt.json").read_text())["simulation"]
+    assert simulation == simulations[name], simulation
     chora("verify-receipt", f".chora/runs/{answer['run']}", "--trusted", "trusted.json", "--replay", code=code)
-    print(name, "approved" if approved else "refused", "as expected, with the expected pictures")
+    print(name, "approved" if approved else "refused", "as expected, with the expected state hashes and pictures")
 PY
