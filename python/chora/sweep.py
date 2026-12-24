@@ -104,8 +104,16 @@ def _finite(value: float) -> float | None:
     return value if math.isfinite(value) else None
 
 
+def _columns(raw: bytes, name: str) -> bytes:
+    """The table in a file, written again by this pyarrow, so that two versions of it can be compared."""
+    try:
+        return arrow_bytes(pa.ipc.open_file(raw).read_all().combine_chunks())
+    except (pa.ArrowException, OSError, ValueError):
+        raise ChoraError("receipt.artifact", f"{name} is not an Arrow file") from None
+
+
 def _measure(model: dict[str, Any], spec: dict[str, Any], workers: int) -> tuple[dict[str, Any], _engine.Model, _engine.Columns]:
-    """Everything in a receipt but the trace and the signature."""
+    """Everything in a receipt but the files and the signature."""
     schema.check("chora.sweep-v2", spec)
     compiled = compile_model(effective(model, spec))
     if not compiled.invariants():
@@ -171,15 +179,20 @@ def _trace(compiled: _engine.Model, finding: dict[str, Any]) -> bytes:
         return arrow_bytes(run.trace(watch, first=finding["window_start"]))
 
 
+def _artifact(data: bytes) -> dict[str, str]:
+    name = sha256(data)
+    return {"uri": f"artifact://{name}.arrow", "sha256": name}
+
+
 def run_sweep(model: dict[str, Any], spec: dict[str, Any], key: Ed25519PrivateKey | None = None, workers: int | None = None) -> Run:
     body, compiled, results = _measure(model, spec, workers or threads())
     trace = _trace(compiled, body["finding"]) if body["finding"] else None
-    name = sha256(trace) if trace else ""
-    receipt = body | {"trace": {"uri": f"artifact://{name}.arrow", "sha256": name} if trace else None}
+    table = pa.table(results)
+    receipt = body | {"results": _artifact(arrow_bytes(table)), "trace": _artifact(trace) if trace else None}
     if key:
         receipt = sign(receipt, key)
     schema.check("chora.sim-receipt-v1", receipt)
-    return Run(receipt, model, spec, pa.table(results), trace)
+    return Run(receipt, model, spec, table, trace)
 
 
 def verify_run(folder: Path, trusted: Trusted, *, replay: bool = True, workers: int | None = None) -> dict[str, Any]:
@@ -192,16 +205,24 @@ def verify_run(folder: Path, trusted: Trusted, *, replay: bool = True, workers: 
     if digest(model) != receipt["model_sha256"] or digest(spec) != receipt["sweep_sha256"]:
         raise ChoraError("receipt.artifact", "the model or the sweep is not the one in the receipt")
     schema.check("chora.sweep-v2", spec)
-    if receipt["trace"] and sha256(read_bytes(folder / "trace.arrow", 1 << 30)) != receipt["trace"]["sha256"]:
-        raise ChoraError("receipt.artifact", "the trace is not the one in the receipt")
+    files = {name: read_bytes(folder / f"{name}.arrow", 1 << 30) for name in ("results", "trace") if receipt[name]}
+    for name, raw in files.items():
+        if sha256(raw) != receipt[name]["sha256"]:
+            raise ChoraError("receipt.artifact", f"{name}.arrow is not the one in the receipt")
     allowed = spec.get("allowed_breach_share", 0)
     if receipt["allowed_breach_share"] != allowed or receipt["approved"] != (not receipt["invalid"] and receipt["breaches"] <= allowed * receipt["runs"]):
         raise ChoraError("receipt.verdict", "'approved' does not follow from the counts")
     if replay:
         if receipt["engine"] != _engine.version():
             raise ChoraError("replay.engine", f"the receipt was made by {receipt['engine']}, this is {_engine.version()}")
-        body, _, _ = _measure(model, spec, workers or threads())
+        body, compiled, results = _measure(model, spec, workers or threads())
         for name, value in body.items():
             if dumps(receipt[name]) != dumps(value):
                 raise ChoraError("replay.differs", f"running the sweep again gives another '{name}'")
+        if bool(receipt["trace"]) != bool(body["finding"]):
+            raise ChoraError("replay.differs", "a trace belongs to a finding, and only to one")
+        again = {"results": arrow_bytes(pa.table(results))} | ({"trace": _trace(compiled, body["finding"])} if body["finding"] else {})
+        for name, raw in again.items():
+            if _columns(files[name], name) != _columns(raw, name):
+                raise ChoraError("replay.differs", f"running the sweep again gives another {name}.arrow")
     return receipt
