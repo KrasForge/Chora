@@ -1,0 +1,116 @@
+#include "targets.h"
+
+#include "chora/graph/csr.h"
+#include "chora/io/viewport.h"
+
+#include <cstring>
+#include <memory>
+#include <stdexcept>
+
+using namespace chora;
+
+namespace {
+
+// The input ends where the allocation ends, so that a read past it hits the sanitizer's red zone.
+struct Exact {
+    std::unique_ptr<std::uint8_t[]> room;
+    explicit Exact(const std::uint8_t* from, std::size_t n) : room(new std::uint8_t[n ? n : 1]) {
+        if (n) std::memcpy(room.get(), from, n);
+    }
+};
+
+void viewportTarget(const std::uint8_t* data, std::size_t size) {
+    const Exact in(data, size);
+    const viewport::Frame f = viewport::read(in.room.get(), size);
+    double sum = 0;
+    for (const auto& s : f.sections) // touches every byte it promises
+        for (std::uint64_t i = 0; i < s.bytes(); ++i) sum += static_cast<const std::uint8_t*>(s.data)[i];
+    const std::string again = viewport::write(f);
+    if (viewport::read(again.data(), again.size()).sections.size() != f.sections.size() || sum < 0) throw std::logic_error("the round trip lost a section");
+}
+
+// The input chooses the structure that a hostile producer could hand over. Lengths that the interface cannot
+// express (the size of a buffer) are kept true, because no receiver could check them.
+void arrowTarget(const std::uint8_t* data, std::size_t size) {
+    std::size_t at = 0;
+    const auto byte = [&]() -> int { return at < size ? data[at++] : 0; };
+    constexpr std::int64_t kRoom = 64;
+    struct State {
+        std::vector<std::int64_t> values[3];
+        std::vector<char> text;
+        std::uint8_t valid[16]{};
+        const void* buffers[3][3]{};
+        ArrowArray child[3]{};
+        ArrowArray* children[3]{};
+        ArrowSchema field[3]{};
+        ArrowSchema* fields[3]{};
+        ArrowSchema schema{};
+        ArrowArray batch{};
+        int left = 1;
+    } st;
+    static const char* const formats[] = {"l", "l", "u", "U", "g", "i", "I", "C", "L", "z", "+s", ""};
+    static const char* const names[] = {"source", "target", "weight", "source"};
+    st.text.assign(256, 'a');
+    for (int i = 0; i < 16; ++i) st.valid[i] = static_cast<std::uint8_t>(byte());
+    const int shape = byte();
+    for (int c = 0; c < 3; ++c) {
+        st.values[c].assign(static_cast<std::size_t>(2 * kRoom + 2), 0);
+        const int format = byte() % 12;
+        for (std::int64_t& v : st.values[c]) v = format == 3 ? byte() % 128 : byte() - (byte() & 8);
+        if (format == 2) {
+            auto* o = reinterpret_cast<std::int32_t*>(st.values[c].data());
+            for (std::int64_t i = 0; i < 4 * kRoom + 4; ++i) o[i] = byte() - (byte() > 250);
+        }
+        st.buffers[c][0] = byte() & 1 ? st.valid : nullptr;
+        st.buffers[c][1] = byte() == 7 ? nullptr : st.values[c].data();
+        st.buffers[c][2] = byte() == 7 ? nullptr : st.text.data();
+        const auto small = [&] { const int v = byte(); return static_cast<std::int64_t>(v > 250 ? v - 256 : v % (kRoom / 2)); };
+        const int count = byte();
+        st.child[c] = {small(), byte() % 3 - 1, small(), count > 240 ? count - 245 : (format == 2 || format == 3 ? 3 : 2), 0, st.buffers[c], nullptr, nullptr, nullptr, nullptr};
+        st.children[c] = byte() == 7 ? nullptr : &st.child[c];
+        st.field[c] = {formats[format], names[c + (byte() == 7 ? 1 : 0)], nullptr, 0, 0, nullptr, nullptr, nullptr, nullptr};
+        st.fields[c] = &st.field[c];
+    }
+    const auto noSchema = [](ArrowSchema* s) { s->release = nullptr; };
+    const auto noArray = [](ArrowArray* a) { a->release = nullptr; };
+    st.schema = {"+s", "", nullptr, 0, 3, st.fields, nullptr, noSchema, nullptr};
+    st.batch = {shape > 250 ? shape - 256 : shape % kRoom, 0, byte() % 32, 1, shape == 9 ? 2 : 3, nullptr, st.children, nullptr, noArray, nullptr};
+    ArrowArrayStream stream{[](ArrowArrayStream* s, ArrowSchema* out) { *out = static_cast<State*>(s->private_data)->schema; return 0; },
+                            [](ArrowArrayStream* s, ArrowArray* out) {
+                                auto* state = static_cast<State*>(s->private_data);
+                                *out = state->left-- > 0 ? state->batch : ArrowArray{};
+                                return 0;
+                            },
+                            nullptr, [](ArrowArrayStream* s) { s->release = nullptr; }, &st};
+    const arrow::Table t = arrow::importStream(&stream);
+    const graph::Csr g = graph::buildCsr(t, "source", "target", t.find("weight") ? "weight" : "");
+    if (graph::transpose(graph::transpose(g)).targets != g.targets) throw std::logic_error("transposing twice changes the graph");
+}
+
+} // namespace
+
+void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t size) {
+    try {
+        if (target == "viewport") viewportTarget(data, size);
+        else if (target == "arrow") arrowTarget(data, size);
+        else throw std::logic_error("no such target");
+    } catch (const Error&) {
+    }
+}
+
+std::vector<std::string> fuzzTargets() { return {"viewport", "arrow"}; }
+
+std::vector<std::string> fuzzSeeds(const std::string& target) {
+    if (target == "viewport") {
+        const std::vector<float> xy{0, 0, 1, 1, 2, 0}, cells{1, 2, 3, 4, 5, 6};
+        const std::vector<std::uint32_t> edges{0, 1, 1, 2}, starts{0, 3}, size{3, 2};
+        const std::vector<std::uint8_t> color(12, 200);
+        using viewport::Type;
+        return {viewport::write({"graph", 7, "0123456789abcdef", {{"node.position", Type::F32, 2, 3, xy.data()}, {"node.color", Type::U8, 4, 3, color.data()}, {"edge.nodes", Type::U32, 2, 2, edges.data()}}}),
+                viewport::write({"timeline", 0, "", {{"line.start", Type::U32, 1, 2, starts.data()}, {"line.value", Type::F32, 1, 6, cells.data()}}}),
+                viewport::write({"field", 0, "", {{"field.size", Type::U32, 1, 2, size.data()}, {"field.value", Type::F32, 1, 6, cells.data()}}})};
+    }
+    std::string plain(2000, '\0');
+    for (std::size_t i = 0; i < plain.size(); ++i) plain[i] = static_cast<char>(i * 7 % 40);
+    return {std::string(600, '\0'), plain};
+}

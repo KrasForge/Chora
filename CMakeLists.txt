@@ -17,6 +17,8 @@ foreach(_flags "${CMAKE_CXX_FLAGS}" "${CMAKE_CXX_FLAGS_RELEASE}" "${CMAKE_CXX_FL
 endforeach()
 
 option(CHORA_BUILD_TESTS "Build the tests" ON)
+option(CHORA_BUILD_PYTHON "Build the Python module chora._engine (needs nanobind)" OFF)
+option(CHORA_BUILD_FUZZERS "Build the libFuzzer targets (needs Clang)" OFF)
 option(CHORA_BUILD_GL "Build the EGL renderer" ON)
 
 add_library(chora_flags INTERFACE)
@@ -38,7 +40,11 @@ endif()
 find_package(Threads REQUIRED)
 set(CHORA_CORE_SOURCES
     src/core/version.cpp
+    src/graph/csr.cpp
+    src/io/arrow.cpp
+    src/io/viewport.cpp
 )
+list(TRANSFORM CHORA_CORE_SOURCES PREPEND "${CMAKE_SOURCE_DIR}/" OUTPUT_VARIABLE CHORA_CORE_SOURCES_ABS)
 add_library(chora_core_objects OBJECT ${CHORA_CORE_SOURCES})
 target_link_libraries(chora_core_objects PUBLIC chora_flags Threads::Threads)
 target_compile_definitions(chora_core_objects PRIVATE CHORA_VERSION="${PROJECT_VERSION}")
@@ -56,6 +62,17 @@ if(CHORA_BUILD_GL AND NOT EMSCRIPTEN)
     add_library(chora_gl STATIC src/render_gl/egl.cpp src/render_gl/png.cpp)
     target_link_libraries(chora_gl PUBLIC chora_core_static ${CMAKE_DL_LIBS})
     set_target_properties(chora_gl PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
+if(CHORA_BUILD_PYTHON)
+    find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development.Module)
+    execute_process(COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
+        OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE nanobind_ROOT COMMAND_ERROR_IS_FATAL ANY)
+    find_package(nanobind CONFIG REQUIRED)
+    nanobind_add_module(_engine NB_STATIC src/python/module.cpp src/python/tables.cpp)
+    target_link_libraries(_engine PRIVATE chora_gl)
+    install(TARGETS _engine LIBRARY DESTINATION chora COMPONENT python)
+    install(DIRECTORY schemas/ DESTINATION chora/schemas COMPONENT python FILES_MATCHING PATTERN "*.json")
 endif()
 
 if(CHORA_BUILD_TESTS)

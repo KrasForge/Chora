@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.viewport-v1.json",
+  "title": "Header of a chora.viewport-v1 buffer",
+  "description": "What a canvas draws. The buffer is: 8 bytes 'CHORAVP1'; the header's length as a little-endian 32-bit integer; 4 zero bytes; this header; zero bytes up to a multiple of 64; then the sections in the listed order, each padded with zero bytes to a multiple of 64. An offset counts from the first section. Values are little-endian, and no f32 value is NaN or infinite. node.position is x and y; edge.nodes is source and target as node numbers; line.start is the first point of each line in line.value; field.size is width and height, and field.value is row by row.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "kind", "tick", "digest", "sections"],
+  "properties": {
+    "schema": { "const": "chora.viewport-v1" },
+    "kind": { "enum": ["graph", "timeline", "field"] },
+    "tick": { "type": "integer", "minimum": 0, "maximum": 9007199254740992 },
+    "digest": { "type": "string", "pattern": "^([0-9a-f]{16})?$", "description": "state_xxh64 at the tick, or empty" },
+    "sections": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type", "components", "count", "offset"],
+        "properties": {
+          "name": { "enum": ["node.position", "node.size", "node.color", "node.cluster", "edge.nodes", "edge.color", "line.value", "line.start", "field.value", "field.size"] },
+          "type": { "enum": ["f32", "u32", "u8"] },
+          "components": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "count": { "type": "integer", "minimum": 0, "maximum": 2147483648 },
+          "offset": { "type": "integer", "minimum": 0, "multipleOf": 64 }
+        }
+      }
+    }
+  }
+}
