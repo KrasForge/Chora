@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.22)
 project(Chora VERSION 2.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -27,6 +27,11 @@ if(MSVC)
     target_compile_definitions(chora_flags INTERFACE NOMINMAX)
 else()
     target_compile_options(chora_flags INTERFACE -ffp-contract=off -fno-fast-math -fno-associative-math -Wall -Wextra)
+endif()
+
+if(EMSCRIPTEN)
+    target_compile_options(chora_flags INTERFACE -fwasm-exceptions)
+    target_link_options(chora_flags INTERFACE -fwasm-exceptions)
 endif()
 
 # The simulator. It links no windowing or GPU library (CHORA-INV-02), which a test checks.

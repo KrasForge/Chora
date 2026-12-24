@@ -36,6 +36,18 @@ jobs:
       - run: cmake --build build --config Release --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure --parallel 4
 
+  wasm:
+    name: WASM32, same digests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # The tests compare with tests/determinism/expected.txt, as the native jobs do.
+      - run: >
+          docker run --rm --network none -u "$(id -u):$(id -g)" -e EM_CACHE=/tmp/emcache -v "$PWD:/src:ro"
+          emscripten/emsdk:4.0.21@sha256:631841e7ee7a808bc2735a4f26aff3c1354119764df8459c38abfe2d0923dffb
+          sh -c 'cp -r /emsdk/upstream/emscripten/cache /tmp/emcache; sh /src/tests/wasm.sh /tmp/wasm'
+
   container:
     name: Pinned container, offline
     runs-on: ubuntu-24.04

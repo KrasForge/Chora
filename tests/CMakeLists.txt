@@ -1,18 +1,24 @@
 add_custom_target(chora_tests)
 
+if(EMSCRIPTEN) # the tests read their expected digests from the real file system
+    add_link_options(-sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=1)
+endif()
+
 function(chora_test name)
-    cmake_parse_arguments(T "" "" "LIBS;SOURCES" ${ARGN})
+    cmake_parse_arguments(T "" "" "LIBS;SOURCES;ARGS" ${ARGN})
     if(NOT T_SOURCES)
         set(T_SOURCES unit/test_${name}.cpp)
     endif()
     add_executable(test_${name} ${T_SOURCES})
     target_include_directories(test_${name} PRIVATE unit)
     target_link_libraries(test_${name} PRIVATE chora_core_static ${T_LIBS})
-    add_test(NAME ${name} COMMAND test_${name})
+    add_test(NAME ${name} COMMAND test_${name} ${T_ARGS})
     add_dependencies(chora_tests test_${name})
 endfunction()
 
 chora_test(state)
+chora_test(math)
+chora_test(parity SOURCES determinism/test_parity.cpp ARGS ${CMAKE_CURRENT_SOURCE_DIR}/determinism/expected.txt)
 if(TARGET chora_gl)
     chora_test(render LIBS chora_gl)
 endif()

@@ -1,0 +1,101 @@
+// A coupled nonlinear system with noise over 10,000 ticks. Every compiler and WASM32 must print the digests
+// in expected.txt, also after 50 jumps back in time.
+
+#include "chora/core/rewind.h"
+#include "chora/core/rng.h"
+#include "check.h"
+
+#include <fstream>
+#include <sstream>
+
+using namespace chora;
+
+namespace {
+
+constexpr std::size_t kCount = 64;
+constexpr std::uint64_t kTicks = 10000;
+
+struct System { // Lorenz-96 with a pendulum on each site, noise and saturation
+    Layout layout;
+    int x = layout.add("x", kCount), angle = layout.add("angle", kCount), speed = layout.add("speed", kCount);
+
+    Cells start() const {
+        Cells s(layout.size());
+        for (std::size_t i = 0; i < kCount; ++i) s[layout[x].offset + i] = 8.0 + 0.01 * static_cast<double>(i % 7);
+        return s;
+    }
+    void step(Cells& s, std::uint64_t tick, double drive) const {
+        const Cells was = s;
+        const double *px = &was[layout[x].offset], *pa = &was[layout[angle].offset], *ps = &was[layout[speed].offset];
+        const double dt = 0.005;
+        double mean = 0;
+        for (std::size_t i = 0; i < kCount; ++i) mean += px[i];
+        mean /= kCount;
+        for (std::size_t i = 0; i < kCount; ++i) {
+            const double l2 = px[(i + kCount - 2) % kCount], l1 = px[(i + kCount - 1) % kCount], r1 = px[(i + 1) % kCount];
+            const double z = Rng(2026, streamId("noise"), i, tick).normal();
+            s[layout[x].offset + i] = px[i] + dt * ((r1 - l2) * l1 - px[i] + drive + math::sin(pa[i])) + 0.05 * math::tanh(z);
+            const double v = ps[i] + dt * (-math::sin(pa[i]) - 0.1 * ps[i] + 0.2 * math::log(1.0 + px[i] * px[i]) * math::exp(-mean * mean * 0.01));
+            s[layout[speed].offset + i] = v;
+            s[layout[angle].offset + i] = pa[i] + dt * v;
+        }
+    }
+};
+
+} // namespace
+
+int main(int argc, char** argv) {
+    const System sys;
+    RingBufferRewind log(kTicks + 1, 100);
+    std::vector<std::uint64_t> seen;
+    Cells s = sys.start();
+    std::uint64_t chain = 0;
+    const auto record = [&](std::uint64_t t) {
+        seen.push_back(stateXxh64(s, t));
+        chain = xxh64(&seen.back(), 8, chain);
+    };
+    log.push(0, s);
+    record(0);
+    for (std::uint64_t t = 1; t <= kTicks; ++t) {
+        sys.step(s, t, 8.0);
+        log.push(t, s);
+        record(t);
+    }
+    std::ostringstream out;
+    out << "chain_xxh64 " << hex64(chain) << "\nlast_xxh64 " << hex64(seen.back()) << "\nlast_sha256 " << hex(stateSha256(s)) << "\n";
+
+    for (std::uint64_t jump = 0; jump < 50; ++jump) {
+        const std::uint64_t to = Rng(9, streamId("jumps"), jump, 0).next() % kTicks;
+        Cells again = log.at(to);
+        CHECK(stateXxh64(again, to) == seen[to]);
+        for (std::uint64_t t = to + 1; t <= std::min(kTicks, to + 200); ++t) {
+            sys.step(again, t, 8.0);
+            CHECK(stateXxh64(again, t) == seen[t]);
+        }
+    }
+    // A branch goes its own way and leaves the original alone.
+    RingBufferRewind branch = log.fork(7000);
+    Cells other = branch.at(7000);
+    for (std::uint64_t t = 7001; t <= 7100; ++t) {
+        sys.step(other, t, 8.5);
+        branch.push(t, other);
+    }
+    CHECK(stateXxh64(other, 7100) != seen[7100] && stateXxh64(log.at(7100), 7100) == seen[7100]);
+    out << "branch_xxh64 " << hex64(stateXxh64(other, 7100)) << "\n";
+    CHECK(stateXxh64(branch.truncate(7000), 7000) == seen[7000] && branch.newest() == 7000);
+    // Old history goes first, and what is gone is refused.
+    RingBufferRewind shortLog(500, 100);
+    for (std::uint64_t t = 0; t <= 2000; ++t) shortLog.push(t, log.at(t));
+    CHECK(shortLog.oldest() == 1500 && stateXxh64(shortLog.at(1600), 1600) == seen[1600]);
+    CHECK(rejection([&] { shortLog.at(100); }) == "rewind.out_of_range");
+    CHECK(rejection([&] { shortLog.push(5000, s); }) == "rewind.gap");
+
+    std::printf("%s", out.str().c_str());
+    if (argc > 1) {
+        std::ifstream file(argv[1]);
+        std::stringstream want;
+        want << file.rdbuf();
+        CHECK(file && want.str() == out.str());
+    }
+    return finish("parity");
+}
