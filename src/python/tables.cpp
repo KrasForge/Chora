@@ -2,6 +2,7 @@
 
 #include "chora/graph/csr.h"
 #include "chora/io/viewport.h"
+#include "chora/sketch/sketch.h"
 
 #include <cstring>
 
@@ -121,6 +122,7 @@ void bindTables(nb::module_& m) {
         }
         return out;
     });
+    m.def("read_sketch", &sketch::read, nb::arg("json"), "chora.sketch-v1 to chora.sketch-reading-v1, both as JSON.");
     m.def("check_viewport", [](nb::bytes data) {
         const std::string copy(data.c_str(), data.size()); // aligned
         const viewport::Frame f = viewport::read(copy.data(), copy.size());

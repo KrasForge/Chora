@@ -39,7 +39,7 @@ endif()
 
 # Each target reads one kind of untrusted data. An Error is the expected answer to bad input; anything else
 # is a finding. `test_fuzz_corpus` replays the seeds in every build.
-set(CHORA_FUZZ_TARGETS viewport arrow model filter graph mesh)
+set(CHORA_FUZZ_TARGETS viewport arrow model filter graph mesh sketch)
 chora_test(fuzz_corpus SOURCES fuzz/corpus.cpp fuzz/targets.cpp)
 if(CHORA_BUILD_FUZZERS)
     foreach(t ${CHORA_FUZZ_TARGETS})

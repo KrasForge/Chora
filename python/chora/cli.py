@@ -129,6 +129,16 @@ def _field(a: argparse.Namespace) -> int:
     return 0 if out.accepted else 1
 
 
+def _sketch(a: argparse.Namespace) -> int:
+    from chora.sketch import read
+
+    reading = read(a.sketch)
+    if a.out:
+        a.out.write_text(json.dumps(reading["document"], indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _show(reading)
+    return 1 if reading["problems"] else 0
+
+
 def _render(a: argparse.Namespace) -> int:
     from chora.service import render_frame
     from chora.workspace import ARTIFACTS, Workspace
@@ -211,6 +221,11 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--runs", type=int, default=500)
     c.add_argument("--key", type=Path)
     c.set_defaults(run_command=_workers)
+
+    c = sub.add_parser("read-sketch", help="turn a drawing into a model or a field, and say what had to be guessed")
+    c.add_argument("sketch", type=Path, help="chora.sketch-v1")
+    c.add_argument("--out", type=Path, help="write the model or field here")
+    c.set_defaults(run_command=_sketch)
 
     c = sub.add_parser("render", help="draw a run, a model, a solved field or a graph as PNG")
     c.add_argument("source", help="path in the workspace, artifact:// or run:// URI; #seed=12 picks a run")

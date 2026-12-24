@@ -356,4 +356,22 @@ Communities communities(const Csr& graph) {
     return out;
 }
 
+std::vector<std::uint32_t> neighborhood(const Csr& both, std::uint32_t node, std::uint32_t hops, std::uint32_t limit) {
+    if (node >= both.nodes()) throw Error("graph.node", "there is no node " + std::to_string(node));
+    std::vector<std::uint32_t> out{node};
+    std::vector<char> seen(both.nodes(), 0);
+    seen[node] = 1;
+    std::size_t begin = 0;
+    for (std::uint32_t h = 0; h < hops && begin < out.size() && out.size() < limit; ++h) {
+        const std::size_t end = out.size();
+        for (std::size_t k = begin; k < end; ++k)
+            for (std::uint32_t e = both.offsets[out[k]]; e < both.offsets[out[k] + 1]; ++e)
+                if (!seen[both.targets[e]]) seen[both.targets[e]] = 1, out.push_back(both.targets[e]);
+        std::sort(out.begin() + static_cast<std::ptrdiff_t>(end), out.end());
+        begin = end;
+    }
+    if (out.size() > limit) out.resize(std::max<std::uint32_t>(1, limit));
+    return out;
+}
+
 } // namespace chora::graph

@@ -21,6 +21,7 @@ int main() {
         const Image image = rasterize(f);
         CHECK(image.rgb.size() == 64 * 64 * 3 && image.rgb[0] == 0 && image.rgb[63 * 3] == 224);
         CHECK(pixelHash(rasterize(f)) == pixelHash(image));
+        CHECK(checkShaders() == 6);
         CHECK(encodePng(64, 64, image.rgb).substr(1, 3) == "PNG");
     } catch (const Error& e) {
         if (e.code() != "render.unavailable" || std::getenv("CHORA_REQUIRE_EGL")) throw;

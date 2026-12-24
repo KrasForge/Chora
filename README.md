@@ -89,6 +89,19 @@ Presets for solved fields are `slice`, `slice-x`, `slice-z=3`, and for graphs `g
 come from Mesa's llvmpipe without a display. The pinned container compares every byte with
 [`tests/golden`](tests/golden); another Mesa or driver than llvmpipe is no source of reference pictures.
 
+## Drawings and the browser
+
+`chora read-sketch` turns a drawing of boxes, arrows and texts into a model or a field, and names each thing it had to
+guess. A box is a stock (`Water = 20 l`), an ellipse a parameter, an arrow a flow; circles are states, and `width 80 mm`
+makes it a field. Freehand strokes are recognized.
+
+```sh
+chora read-sketch examples/sketches/epidemic_by_hand.json --out model.json
+```
+
+The same engine runs in a browser as a WebAssembly module of 459 kB (158 kB with gzip), with the digests of the native
+engine. [web/README.md](web/README.md) describes the module, its pictures and the measurements.
+
 ## MCP server
 
 `chora serve --workspace DIR` answers on `127.0.0.1:8200/mcp` with six tools:

@@ -40,4 +40,8 @@ struct Communities {
 };
 Communities communities(const Csr& graph);
 
+// The node and all that at most `hops` edges reach from it, nearest first and then ascending. Stops at `limit` nodes. Expects
+// each edge in both directions, as `undirected` gives them.
+std::vector<std::uint32_t> neighborhood(const Csr& both, std::uint32_t node, std::uint32_t hops, std::uint32_t limit);
+
 } // namespace chora::graph
