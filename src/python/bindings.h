@@ -50,3 +50,4 @@ void bindFields(nanobind::module_& m);
 void bindGraphs(nanobind::module_& m);
 void bindTables(nanobind::module_& m);
 void bindDynamics(nanobind::module_& m);
+void bindPictures(nanobind::module_& m);

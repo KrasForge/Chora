@@ -1,0 +1,31 @@
+{
+  "schema": "chora.model-v2",
+  "name": "Hares and lynxes",
+  "description": "Predator and prey with limited food (Rosenzweig and MacArthur). With enough food both numbers go round a limit cycle. Draw it with the preset phase:hares,lynxes.",
+  "time_unit": "year",
+  "dt": 0.05,
+  "ticks": 2000,
+  "parameters": {
+    "food": {
+      "value": 5,
+      "description": "how many hares, in units of the number at which lynxes are half fed, the land can feed"
+    }
+  },
+  "variables": {
+    "hares": {
+      "initial": 1,
+      "rate": "1[1/year]*hares*(1-hares/food) - 1[1/year]*hares*lynxes/(1+hares)"
+    },
+    "lynxes": {
+      "initial": 0.5,
+      "rate": "0.8[1/year]*lynxes*hares/(1+hares) - 0.4[1/year]*lynxes"
+    }
+  },
+  "invariants": [
+    {
+      "name": "hares survive",
+      "value": "hares",
+      "min": 0.001
+    }
+  ]
+}

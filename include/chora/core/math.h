@@ -7,7 +7,7 @@
 //   function   range used              largest error found by tests/unit/test_math.cpp, in units in the last place
 //   exp        all, 0 below -745       2
 //   log        x > 0                   2
-//   sin, cos   |x| < 1e5               2 (absolute error below 1e-15 near zeros)
+//   sin, cos   |x| < 1e6               2 (absolute error below 1e-15 near zeros)
 //   tanh       all                     4
 //   pow        x > 0                   at most 2 + 2 |y log x|, because exp magnifies the rounding of y log x; whole y up to 64 by multiplication
 #include <cmath>

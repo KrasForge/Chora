@@ -1,9 +1,14 @@
 **
 !CMakeLists.txt
+!deploy/requirements.lock
+!deploy/requirements-build.lock
 !LICENSE
 !README.md
 !examples
 !include
+!pyproject.toml
+!python
+!schemas
 !src
 !tests
 !third_party

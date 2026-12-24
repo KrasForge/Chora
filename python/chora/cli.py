@@ -129,6 +129,28 @@ def _field(a: argparse.Namespace) -> int:
     return 0 if out.accepted else 1
 
 
+def _render(a: argparse.Namespace) -> int:
+    from chora.service import render_frame
+    from chora.workspace import ARTIFACTS, Workspace
+
+    ws = Workspace(a.workspace)
+    answer = json.loads(render_frame(ws, a.source, a.tick, a.preset, a.width, a.height))
+    if a.out:
+        a.out.write_bytes((ws.path(ARTIFACTS) / answer["image"].removeprefix("artifact://")).read_bytes())
+    _show(answer)
+    return 0
+
+
+def _serve(a: argparse.Namespace) -> int:
+    from chora.mcp.server import Tls, serve
+
+    given = (a.tls_cert, a.tls_key, a.tls_client_ca)
+    if any(given) and not all(given):
+        raise ChoraError("serve.tls", "--tls-cert, --tls-key and --tls-client-ca go together")
+    serve(a.workspace, a.host, a.port, tokens=a.tokens, tls=Tls(*given) if all(given) else None, health_port=a.health_port, timeout=a.timeout)
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="chora", description="Simulates dynamical systems so that every result can be repeated bit for bit.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -189,6 +211,28 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--runs", type=int, default=500)
     c.add_argument("--key", type=Path)
     c.set_defaults(run_command=_workers)
+
+    c = sub.add_parser("render", help="draw a run, a model, a solved field or a graph as PNG")
+    c.add_argument("source", help="path in the workspace, artifact:// or run:// URI; #seed=12 picks a run")
+    c.add_argument("--workspace", type=Path, default=Path("."))
+    c.add_argument("--preset", default="auto", help="timeline:a,b  phase:x,y  bifurcation:p=low..high,x  slice-z=3  graph  cluster=3")
+    c.add_argument("--tick", type=int)
+    c.add_argument("--width", type=int, default=960)
+    c.add_argument("--height", type=int, default=600)
+    c.add_argument("--out", type=Path, help="also write the picture here")
+    c.set_defaults(run_command=_render)
+
+    c = sub.add_parser("serve", help="start the MCP server")
+    c.add_argument("--workspace", type=Path, default=Path("."))
+    c.add_argument("--host", default="127.0.0.1")
+    c.add_argument("--port", type=int, default=8200)
+    c.add_argument("--health-port", type=int, help="a second port that only answers /healthz, without TLS")
+    c.add_argument("--timeout", type=float, default=300, help="seconds that one call may take")
+    c.add_argument("--tokens", type=Path, help="JSON file with the callers")
+    c.add_argument("--tls-cert", type=Path)
+    c.add_argument("--tls-key", type=Path)
+    c.add_argument("--tls-client-ca", type=Path, help="callers must have a certificate from this authority")
+    c.set_defaults(run_command=_serve)
     return p
 
 

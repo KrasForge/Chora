@@ -105,6 +105,22 @@ void bindTables(nb::module_& m) {
         const std::string out = viewport::write(f);
         return nb::bytes(out.data(), out.size());
     }, nb::arg("kind"), nb::arg("tick"), nb::arg("digest"), nb::arg("sections"));
+    m.def("read_viewport", [](nb::bytes data) { // name -> array; checked, and copied out of the file
+        const std::string copy(data.c_str(), data.size());
+        const viewport::Frame f = viewport::read(copy.data(), copy.size());
+        nb::dict out;
+        for (const auto& s : f.sections) {
+            const auto take = [&](auto zero) {
+                using T = decltype(zero);
+                const std::size_t n = s.count * s.components;
+                std::vector<T> v(n);
+                if (n) std::memcpy(v.data(), s.data, n * sizeof(T));
+                return array(std::move(v), s.components > 1 ? s.components : 0);
+            };
+            out[s.name.c_str()] = s.type == viewport::Type::F32 ? take(float{}) : s.type == viewport::Type::U32 ? take(std::uint32_t{}) : take(std::uint8_t{});
+        }
+        return out;
+    });
     m.def("check_viewport", [](nb::bytes data) {
         const std::string copy(data.c_str(), data.size()); // aligned
         const viewport::Frame f = viewport::read(copy.data(), copy.size());
