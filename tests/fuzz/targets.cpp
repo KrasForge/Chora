@@ -1,5 +1,6 @@
 #include "targets.h"
 
+#include "chora/dynamics/session.h"
 #include "chora/graph/csr.h"
 #include "chora/io/viewport.h"
 
@@ -87,18 +88,34 @@ void arrowTarget(const std::uint8_t* data, std::size_t size) {
     if (graph::transpose(graph::transpose(g)).targets != g.targets) throw std::logic_error("transposing twice changes the graph");
 }
 
+// A model and a few ticks of it. Its size is bounded by hand: a large but valid model is slow, not wrong.
+void modelTarget(const std::uint8_t* data, std::size_t size) {
+    const auto model = dynamics::parseModel(std::string(reinterpret_cast<const char*>(data), size));
+    std::size_t work = model->layout.size() + model->auxiliary;
+    for (const auto& p : model->policies) work += p.count;
+    if (work > 20000 || model->substeps > 10) return;
+    dynamics::Session s(model, {});
+    s.simulator().warnings();
+    for (const auto& shock : model->shocks)
+        for (const auto& [key, program] : shock.p)
+            if (key == "rate" || key == "excitation") return; // arrivals take time in proportion to the rate
+    s.forward(3);
+    if (s.simulator().tick() > 0) s.rewind(s.simulator().tick() - 1);
+}
+
 } // namespace
 
 void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t size) {
     try {
         if (target == "viewport") viewportTarget(data, size);
         else if (target == "arrow") arrowTarget(data, size);
+        else if (target == "model") modelTarget(data, size);
         else throw std::logic_error("no such target");
     } catch (const Error&) {
     }
 }
 
-std::vector<std::string> fuzzTargets() { return {"viewport", "arrow"}; }
+std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model"}; }
 
 std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "viewport") {
@@ -110,6 +127,9 @@ std::vector<std::string> fuzzSeeds(const std::string& target) {
                 viewport::write({"timeline", 0, "", {{"line.start", Type::U32, 1, 2, starts.data()}, {"line.value", Type::F32, 1, 6, cells.data()}}}),
                 viewport::write({"field", 0, "", {{"field.size", Type::U32, 1, 2, size.data()}, {"field.value", Type::F32, 1, 6, cells.data()}}})};
     }
+    if (target == "model")
+        return {R"J({"schema":"chora.model-v2","name":"t","units":["usd"],"dt":0.1,"ticks":9,"pools":{"p":{"count":3}},"parameters":{"k":{"value":2,"unit":"1/s","safe":1}},"stocks":{"a":{"unit":"usd","initial":5},"b":{"pool":"p","unit":"usd","initial":"i*1[usd]","debt":true}},"variables":{"x":{"initial":"uniform()","rate":"-k*x","momentum":true}},"shocks":{"o":{"kind":"ornstein_uhlenbeck","mean":0,"reversion":1,"volatility":1},"h":{"kind":"impulse","at":2,"size":1}},"formulas":{"f":{"unit":"usd","is":"sum(max(0,b))+a"}},"flows":{"g":{"from":"a","to":"b","rate":"0.01[1/s]*a*(1+h)"}},"policies":[{"name":"q","pool":"p","every":2,"when":"b<f and not o>9","transfers":[{"from":"b","to":"a","amount":"b/2^2"}],"set":{"x":"if(x>1,0.5,x)"}}],"ledgers":{"l":{"stocks":["a","b"]}},"invariants":[{"name":"n","value":"most(b)","max":"9[usd]"}]})J",
+                R"J({"schema":"chora.model-v2","name":"t","dt":1,"ticks":5,"integrator":"dopri5","substeps":2,"variables":{"x":{"initial":3,"rate":"backoff(1,2[s],x*1[s])/1[s]^2+dutch_price(3,1,time,9[s])/1[s]"}},"shocks":{"w":{"kind":"gbm","initial":1,"volatility":"0.1[s^-0.5]"}},"invariants":[{"name":"n","value":"x*w-count(p)","min":0,"from":2}],"pools":{"p":{"count":1}}})J"};
     std::string plain(2000, '\0');
     for (std::size_t i = 0; i < plain.size(); ++i) plain[i] = static_cast<char>(i * 7 % 40);
     return {std::string(600, '\0'), plain};

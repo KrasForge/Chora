@@ -2,3 +2,9 @@ chain_xxh64 ad718ba518c945ef
 last_xxh64 bdeb981e9b968327
 last_sha256 fb1cf0aa82ebdd2482247f938cdcba5e884f39186272d697fbe97ef9029d83ac
 branch_xxh64 a4991a1464c67d97
+coupled_tanks 1 OK 600 bd05ebb9e427ab33
+coupled_tanks 2 OK 600 4a06ab6005e29a89
+coupled_tanks 3 OK 600 d911361c31be726b
+lending_cascade 1 OK 200 d03be0ea11c05b39
+lending_cascade 2 OK 200 12cbd297d1360f68
+lending_cascade 3 OK 200 925fdfe1ce93ce83

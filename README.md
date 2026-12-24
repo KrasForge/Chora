@@ -27,6 +27,32 @@ build/chora-cli selftest
 | `chora-cli` | the simulator as a program |
 | `chora_gl` | pictures through surfaceless EGL and Mesa's llvmpipe |
 
+## Models
+
+A model is a JSON document, [`chora.model-v2`](schemas/chora.model-v2.json): stocks that only flows and
+transfers change, variables, seeded shocks, policies of agents, ledgers and invariants. Formulas are plain
+text such as `"0.02[1/s]*upper"`, parsed by a small grammar that checks units. `examples/models` has two.
+
+```python
+from chora import model
+run = model.session(document, seed=5)
+run.forward(300)                                   # {'status': 'OK', 'tick': 300, ...}
+run.rewind(120)                                    # the same bits as at tick 120 before
+calm = run.fork(120, seed=5, clamps=[("rain", 120, 600)])
+```
+
+A run stops with a status and a reason instead of numbers that nobody should trust:
+
+| Status | Reasons |
+|---|---|
+| `BREACH` | an invariant does not hold; the numbers are sound |
+| `NUMERICAL_INSTABILITY` | `CONSERVATION_RESIDUAL_EXCEEDED`, `STEP_TOO_LARGE`, `NOT_FINITE` |
+| `MODEL_ERROR` | `OVERDRAFT`, `NEGATIVE_TRANSFER`: a policy asks for more than a stock holds, or for less than nothing |
+
+`model.validate` warns before a run when a step is too large for the fastest mode, and when a stock is in no
+ledger. The integrators are `rk4`, `symplectic_euler` and `dopri5`, all with a fixed step. Arrivals of
+`hawkes` shocks use an intensity that is constant within a tick, so choose a tick short against its decay.
+
 ## Tables, graphs and buffers
 
 `chora.table.read` opens Parquet and Arrow files and checks them. From there on the engine works in

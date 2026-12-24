@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [ viewport, arrow ]
+        target: [ viewport, arrow, model ]
     env:
       CXX: clang++-18
       CC: clang-18

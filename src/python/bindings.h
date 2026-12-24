@@ -10,6 +10,7 @@
 #include <nanobind/stl/map.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/tuple.h>
 #include <nanobind/stl/vector.h>
 
 // Columns that Python may read in place: through __arrow_c_stream__ (pyarrow, DuckDB) or as NumPy arrays.
@@ -21,4 +22,7 @@ struct Columns {
 // Any object with __arrow_c_stream__. Its buffers are used where they are.
 chora::arrow::Table tableOf(nanobind::handle object);
 
+using ClampTuple = std::tuple<std::string, std::uint64_t, std::uint64_t>; // name, first tick, last tick
+
 void bindTables(nanobind::module_& m);
+void bindDynamics(nanobind::module_& m);
