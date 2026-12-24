@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [ viewport, arrow, model, filter ]
+        target: [ viewport, arrow, model, filter, mesh ]
         runs: [ 1000000 ]
         include:
           - { target: graph, runs: 100000 } # each input runs a layout and every measure

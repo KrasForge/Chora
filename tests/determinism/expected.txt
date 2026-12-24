@@ -15,3 +15,6 @@ graph pagerank 2eca0c4aafc10748
 graph betweenness 6715aae4d719dfe6
 graph epidemic 24c24ad68441cb13
 graph spread 8ff90318392284c5
+field heat c66773159c220792
+field heat steps 74b83aa22eef6b8b
+field wave 26c113a975a7fe2d 80cf662a9b395301

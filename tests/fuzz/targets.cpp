@@ -1,6 +1,8 @@
 #include "targets.h"
 
 #include "chora/dynamics/session.h"
+#include "chora/field/heat.h"
+#include "chora/field/voxel.h"
 #include "chora/graph/csr.h"
 #include "chora/graph/edit.h"
 #include "chora/graph/layout.h"
@@ -155,6 +157,27 @@ void graphTarget(const std::uint8_t* data, std::size_t size) {
     if (g.nodes() > 1) graph::minCut(g, 0, g.nodes() - 1);
 }
 
+// A mesh of a few corners on a small grid; when it has an inside, that is heated.
+void meshTarget(const std::uint8_t* data, std::size_t size) {
+    if (size < 40) return;
+    std::vector<double> corners(std::size_t{3} * (4 + data[0] % 12));
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+        const std::uint8_t b = data[1 + i % (size - 1)];
+        corners[i] = b == 255 ? 1e300 : b == 254 ? -0.0 : b / 16.0 - 3;
+    }
+    std::vector<std::uint32_t> triangles;
+    for (std::size_t i = 1 + corners.size(); i < size && triangles.size() < 300; ++i) triangles.push_back(data[i] == 255 ? 4000000000u : data[i] % (static_cast<std::uint32_t>(corners.size()) / 3));
+    field::HeatProblem p;
+    p.grid = {9, 8, 7, 1, 1, 1};
+    p.material = field::voxelize(p.grid, {0, 0, 0}, corners, triangles);
+    p.solids = {{1.0 + data[1], 1e3}};
+    p.air = {field::Surface::Convection, 20, 5};
+    p.part.assign(p.material.begin(), p.material.end());
+    p.parts = {{static_cast<double>(data[2]), data[3] / 16.0, 25, 10}};
+    const field::HeatResult r = field::steadyHeat(p);
+    if (r.status != field::HeatStatus::Ok && r.status != field::HeatStatus::Runaway) throw std::logic_error("a small body was not solved");
+}
+
 } // namespace
 
 void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t size) {
@@ -164,12 +187,13 @@ void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t si
         else if (target == "model") modelTarget(data, size);
         else if (target == "filter") filterTarget(data, size);
         else if (target == "graph") graphTarget(data, size);
+        else if (target == "mesh") meshTarget(data, size);
         else throw std::logic_error("no such target");
     } catch (const Error&) {
     }
 }
 
-std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model", "filter", "graph"}; }
+std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model", "filter", "graph", "mesh"}; }
 
 std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "viewport") {
@@ -184,6 +208,13 @@ std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "model")
         return {R"J({"schema":"chora.model-v2","name":"t","units":["usd"],"dt":0.1,"ticks":9,"pools":{"p":{"count":3}},"parameters":{"k":{"value":2,"unit":"1/s","safe":1}},"stocks":{"a":{"unit":"usd","initial":5},"b":{"pool":"p","unit":"usd","initial":"i*1[usd]","debt":true}},"variables":{"x":{"initial":"uniform()","rate":"-k*x","momentum":true}},"shocks":{"o":{"kind":"ornstein_uhlenbeck","mean":0,"reversion":1,"volatility":1},"h":{"kind":"impulse","at":2,"size":1}},"formulas":{"f":{"unit":"usd","is":"sum(max(0,b))+a"}},"flows":{"g":{"from":"a","to":"b","rate":"0.01[1/s]*a*(1+h)"}},"policies":[{"name":"q","pool":"p","every":2,"when":"b<f and not o>9","transfers":[{"from":"b","to":"a","amount":"b/2^2"}],"set":{"x":"if(x>1,0.5,x)"}}],"ledgers":{"l":{"stocks":["a","b"]}},"invariants":[{"name":"n","value":"most(b)","max":"9[usd]"}]})J",
                 R"J({"schema":"chora.model-v2","name":"t","dt":1,"ticks":5,"integrator":"dopri5","substeps":2,"variables":{"x":{"initial":3,"rate":"backoff(1,2[s],x*1[s])/1[s]^2+dutch_price(3,1,time,9[s])/1[s]"}},"shocks":{"w":{"kind":"gbm","initial":1,"volatility":"0.1[s^-0.5]"}},"invariants":[{"name":"n","value":"x*w-count(p)","min":0,"from":2}],"pools":{"p":{"count":1}}})J"};
+    if (target == "mesh") {
+        std::string box("\x04", 1); // eight corners, then twelve triangles
+        for (int k = 0; k < 8; ++k)
+            for (int a = 0; a < 3; ++a) box.push_back(static_cast<char>(k >> a & 1 ? 122 : 70));
+        for (char c : {0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5}) box.push_back(c);
+        return {box};
+    }
     if (target == "graph") return {std::string("\x01\x02\x05\x02\x03\x05\x03\x01\x05\x04\x05\x01", 12), std::string("\x11\x01\x00\x01\x01\x09\x02\x01\xff\x07\x02\x03\x02\x07\x03", 15)};
     if (target == "filter") return {"time > 40 and (source != 3 or target^2 <= time)", "abs(time - 60) < min(50, source*9) or not source == target"};
     std::string plain(2000, '\0');

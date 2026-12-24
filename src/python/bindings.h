@@ -28,6 +28,25 @@ using ClampTuple = std::tuple<std::string, std::uint64_t, std::uint64_t>; // nam
 nanobind::object arrayOf(const chora::arrow::Output& column); // a NumPy array on the engine's buffer
 Columns columnsOf(const std::shared_ptr<const chora::graph::Csr>& graph);
 
+// Hands a vector over to NumPy, read-only and without a copy.
+template <typename T>
+nanobind::object array(std::vector<T> v, std::size_t columns = 0) {
+    auto* keep = new std::vector<T>(std::move(v));
+    nanobind::capsule owner(keep, [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
+    if (columns) {
+        const std::size_t shape[2] = {keep->size() / columns, columns};
+        return nanobind::cast(nanobind::ndarray<nanobind::numpy, const T, nanobind::c_contig>(keep->data(), 2, shape, owner));
+    }
+    const std::size_t shape[1] = {keep->size()};
+    return nanobind::cast(nanobind::ndarray<nanobind::numpy, const T, nanobind::c_contig>(keep->data(), 1, shape, owner));
+}
+template <typename F>
+auto freely(F f) { // runs without Python's lock
+    nanobind::gil_scoped_release free;
+    return f();
+}
+
+void bindFields(nanobind::module_& m);
 void bindGraphs(nanobind::module_& m);
 void bindTables(nanobind::module_& m);
 void bindDynamics(nanobind::module_& m);

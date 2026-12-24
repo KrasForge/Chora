@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.board-v1.json",
+  "title": "Chora board",
+  "description": "A STEP assembly with the power of its components. The names are those of the assembly, such as U1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "step",
+    "cell",
+    "materials",
+    "solids",
+    "power",
+    "air"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.board-v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "step": {
+      "type": "string",
+      "minLength": 1,
+      "description": "file beside this one"
+    },
+    "cell": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "materials": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 255,
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.+-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conductivity"
+        ],
+        "properties": {
+          "conductivity": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000.0
+          },
+          "through": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000.0,
+            "description": "W/(m K) along z, for circuit boards and other layered plates"
+          },
+          "capacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000000.0,
+            "description": "J/(m3 K); needed with time"
+          }
+        }
+      }
+    },
+    "solids": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "material of each solid; a name may end in * and the longest match counts",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "power": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.+-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "watts"
+        ],
+        "properties": {
+          "watts": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000.0
+          },
+          "leakage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "watts",
+              "at",
+              "doubles_every"
+            ],
+            "properties": {
+              "watts": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000.0
+              },
+              "at": {
+                "type": "number",
+                "minimum": -273.15,
+                "maximum": 100000.0
+              },
+              "doubles_every": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0
+              }
+            },
+            "description": "power that grows with the temperature: watts at one temperature (C), doubling every so many K"
+          },
+          "junction_resistance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000.0,
+            "description": "K/W from the middle of the body to the junction, from the data sheet"
+          },
+          "limit": {
+            "type": "number",
+            "minimum": -273.15,
+            "maximum": 100000.0,
+            "description": "C; for the junction if junction_resistance is given, otherwise for the hottest cell of the body"
+          }
+        }
+      }
+    },
+    "air": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temperature",
+        "film"
+      ],
+      "properties": {
+        "temperature": {
+          "type": "number",
+          "minimum": -273.15,
+          "maximum": 100000.0
+        },
+        "film": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000000.0,
+          "description": "W/(m2 K); about 5 to 10 in still air, 25 to 100 with a fan"
+        }
+      }
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dt",
+        "steps",
+        "start"
+      ],
+      "properties": {
+        "dt": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000.0
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "start": {
+          "type": "number",
+          "minimum": -273.15,
+          "maximum": 100000.0
+        }
+      },
+      "description": "steps in seconds from one temperature; without it the steady state"
+    }
+  }
+}

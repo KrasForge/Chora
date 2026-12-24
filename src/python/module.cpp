@@ -21,5 +21,6 @@ NB_MODULE(_engine, m) {
     m.def("version", &chora::engineVersion);
     bindTables(m);
     bindGraphs(m);
+    bindFields(m);
     bindDynamics(m);
 }

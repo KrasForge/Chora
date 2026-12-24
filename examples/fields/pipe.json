@@ -1,0 +1,79 @@
+{
+  "schema": "chora.field-v1",
+  "name": "A pipe of 0.5 m, closed at one end and open to a room at the other",
+  "solver": "fdtd_wave",
+  "size": [
+    90,
+    30,
+    30
+  ],
+  "cell": [
+    0.01,
+    0.01,
+    0.01
+  ],
+  "materials": {
+    "air": {
+      "density": 1.2,
+      "speed": 343
+    }
+  },
+  "shapes": [
+    {
+      "from": [
+        0.02,
+        0.13,
+        0.13
+      ],
+      "to": [
+        0.52,
+        0.17,
+        0.17
+      ],
+      "material": "air"
+    },
+    {
+      "from": [
+        0.52,
+        0,
+        0
+      ],
+      "to": [
+        0.9,
+        0.3,
+        0.3
+      ],
+      "material": "air"
+    }
+  ],
+  "absorbing": [
+    "right",
+    "front",
+    "back",
+    "bottom",
+    "top"
+  ],
+  "layer": 8,
+  "sources": [
+    {
+      "at": [
+        0.035,
+        0.15,
+        0.15
+      ],
+      "frequency": 170,
+      "cycles": 2,
+      "flow": 1e-05
+    }
+  ],
+  "receivers": {
+    "closed_end": {
+      "at": [
+        0.025,
+        0.15,
+        0.15
+      ]
+    }
+  },
+  "duration": 0.12
+}

@@ -111,6 +111,24 @@ def _layout(a: argparse.Namespace) -> int:
     return 0 if laid["converged"] else 1
 
 
+def _field(a: argparse.Namespace) -> int:
+    from chora import table
+    from chora.bridges import morphe_thermal
+    from chora.field import solve
+    from chora.files import read_document
+    from chora.sweep import threads
+
+    document = read_document(a.field)
+    out = morphe_thermal.check_file(a.field) if document.get("schema") == "chora.board-v1" else solve(document, a.threads or threads())
+    if a.out and out.report["status"] == "OK":
+        if a.out.suffix == ".arrow":
+            table.write(a.out, out.series or {"value": out.values})
+        else:
+            a.out.write_bytes(out.frame())
+    _show(out.report)
+    return 0 if out.accepted else 1
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="chora", description="Simulates dynamical systems so that every result can be repeated bit for bit.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -150,6 +168,12 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--threads", type=int)
     c.add_argument("--out", type=Path, help="file for the canvas (chora.viewport-v1), or a table of the nodes if the name ends in .arrow")
     c.set_defaults(run_command=_layout)
+
+    c = sub.add_parser("solve-field", help="heat in solids or sound in fluids, checked against limits")
+    c.add_argument("field", type=Path, help="chora.field-v1, or chora.board-v1 for a STEP assembly")
+    c.add_argument("--threads", type=int, help="for sound; the result does not depend on it")
+    c.add_argument("--out", type=Path, help="canvas file with the layer of the largest value; if the name ends in .arrow, a table with the sound at each receiver or the temperature of each cell")
+    c.set_defaults(run_command=_field)
 
     c = sub.add_parser("hunt-econ", help="look for bad debt in a lending market, and reproduce it with Foundry")
     c.add_argument("market", type=Path, help="chora.market-v1")
