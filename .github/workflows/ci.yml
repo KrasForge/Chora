@@ -48,6 +48,22 @@ jobs:
           emscripten/emsdk:4.0.21@sha256:631841e7ee7a808bc2735a4f26aff3c1354119764df8459c38abfe2d0923dffb
           sh -c 'cp -r /emsdk/upstream/emscripten/cache /tmp/emcache; sh /src/tests/wasm.sh /tmp/wasm'
 
+  browser:
+    name: Browser module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: >
+          docker run --rm --network none -u "$(id -u):$(id -g)" -v "$PWD:/src"
+          emscripten/emsdk:4.0.21@sha256:631841e7ee7a808bc2735a4f26aff3c1354119764df8459c38abfe2d0923dffb
+          sh /src/web/build.sh /src/web
+      # Under 1.5 MB, and the digests of the native engine.
+      - run: node --test web/test/*.test.js
+      - run: echo "$(wc -c < web/chora.wasm) bytes, $(gzip -9c web/chora.wasm | wc -c) with gzip" && sha256sum web/chora.wasm
+      - uses: actions/upload-artifact@v4
+        with: { name: chora-web, path: web/chora.wasm, if-no-files-found: error }
+
   fuzz:
     name: Fuzz ${{ matrix.target }}
     runs-on: ubuntu-24.04
@@ -55,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [ viewport, arrow, model, filter, mesh ]
+        target: [ viewport, arrow, model, filter, mesh, sketch ]
         runs: [ 1000000 ]
         include:
           - { target: graph, runs: 100000 } # each input runs a layout and every measure

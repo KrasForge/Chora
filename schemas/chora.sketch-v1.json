@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.sketch-v1.json",
+  "title": "Chora sketch",
+  "description": "A drawing of a system: stocks and flows, states and transitions, or solids with their surroundings. x points right, y down, in any unit of length.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "elements"],
+  "properties": {
+    "schema": { "const": "chora.sketch-v1" },
+    "name": { "type": "string", "maxLength": 120 },
+    "kind": { "enum": ["auto", "stocks", "states", "field"] },
+    "elements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "shape", "points"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "shape": { "enum": ["box", "ellipse", "arrow", "line", "text", "stroke"], "description": "box and ellipse have two opposite corners as points; a stroke is a freehand line that is recognized" },
+          "points": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": -1000000, "maximum": 1000000 } } },
+          "text": { "type": "string", "maxLength": 500 }
+        }
+      }
+    }
+  }
+}

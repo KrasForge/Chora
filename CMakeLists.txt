@@ -54,6 +54,7 @@ set(CHORA_CORE_SOURCES
     src/graph/structure.cpp
     src/io/arrow.cpp
     src/io/viewport.cpp
+    src/sketch/sketch.cpp
 )
 list(TRANSFORM CHORA_CORE_SOURCES PREPEND "${CMAKE_SOURCE_DIR}/" OUTPUT_VARIABLE CHORA_CORE_SOURCES_ABS)
 add_library(chora_core_objects OBJECT ${CHORA_CORE_SOURCES})
@@ -73,6 +74,14 @@ if(CHORA_BUILD_GL AND NOT EMSCRIPTEN)
     add_library(chora_gl STATIC src/render_gl/draw.cpp src/render_gl/egl.cpp src/render_gl/png.cpp)
     target_link_libraries(chora_gl PUBLIC chora_core_static ${CMAKE_DL_LIBS})
     set_target_properties(chora_gl PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
+# The module for browsers: plain WebAssembly, loaded by web/kernel.js without generated JavaScript.
+if(EMSCRIPTEN)
+    add_executable(chora_web src/wasm/module.cpp)
+    target_link_libraries(chora_web PRIVATE chora_core_static)
+    set_target_properties(chora_web PROPERTIES OUTPUT_NAME chora SUFFIX .wasm)
+    target_link_options(chora_web PRIVATE --no-entry -sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=2GB -sSTACK_SIZE=1MB -O2)
 endif()
 
 if(CHORA_BUILD_PYTHON)

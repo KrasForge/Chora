@@ -1,0 +1,96 @@
+{
+ "schema": "chora.sketch-v1",
+ "name": "Machine",
+ "elements": [
+  {
+   "id": "run",
+   "shape": "ellipse",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     100,
+     60
+    ]
+   ],
+   "text": "running"
+  },
+  {
+   "id": "worn",
+   "shape": "ellipse",
+   "points": [
+    [
+     220,
+     0
+    ],
+    [
+     320,
+     60
+    ]
+   ],
+   "text": "worn"
+  },
+  {
+   "id": "down",
+   "shape": "ellipse",
+   "points": [
+    [
+     110,
+     160
+    ],
+    [
+     210,
+     220
+    ]
+   ],
+   "text": "broken"
+  },
+  {
+   "id": "a",
+   "shape": "arrow",
+   "points": [
+    [
+     100,
+     30
+    ],
+    [
+     220,
+     30
+    ]
+   ],
+   "text": "2%"
+  },
+  {
+   "id": "b",
+   "shape": "arrow",
+   "points": [
+    [
+     270,
+     60
+    ],
+    [
+     190,
+     165
+    ]
+   ],
+   "text": "5%"
+  },
+  {
+   "id": "c",
+   "shape": "arrow",
+   "points": [
+    [
+     130,
+     165
+    ],
+    [
+     50,
+     60
+    ]
+   ],
+   "text": "20%"
+  }
+ ]
+}

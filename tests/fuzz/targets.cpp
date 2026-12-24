@@ -8,6 +8,7 @@
 #include "chora/graph/layout.h"
 #include "chora/graph/structure.h"
 #include "chora/io/viewport.h"
+#include "chora/sketch/sketch.h"
 
 #include <algorithm>
 #include <cstring>
@@ -188,12 +189,13 @@ void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t si
         else if (target == "filter") filterTarget(data, size);
         else if (target == "graph") graphTarget(data, size);
         else if (target == "mesh") meshTarget(data, size);
+        else if (target == "sketch") sketch::read(std::string(reinterpret_cast<const char*>(data), size));
         else throw std::logic_error("no such target");
     } catch (const Error&) {
     }
 }
 
-std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model", "filter", "graph", "mesh"}; }
+std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model", "filter", "graph", "mesh", "sketch"}; }
 
 std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "viewport") {
@@ -208,6 +210,10 @@ std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "model")
         return {R"J({"schema":"chora.model-v2","name":"t","units":["usd"],"dt":0.1,"ticks":9,"pools":{"p":{"count":3}},"parameters":{"k":{"value":2,"unit":"1/s","safe":1}},"stocks":{"a":{"unit":"usd","initial":5},"b":{"pool":"p","unit":"usd","initial":"i*1[usd]","debt":true}},"variables":{"x":{"initial":"uniform()","rate":"-k*x","momentum":true}},"shocks":{"o":{"kind":"ornstein_uhlenbeck","mean":0,"reversion":1,"volatility":1},"h":{"kind":"impulse","at":2,"size":1}},"formulas":{"f":{"unit":"usd","is":"sum(max(0,b))+a"}},"flows":{"g":{"from":"a","to":"b","rate":"0.01[1/s]*a*(1+h)"}},"policies":[{"name":"q","pool":"p","every":2,"when":"b<f and not o>9","transfers":[{"from":"b","to":"a","amount":"b/2^2"}],"set":{"x":"if(x>1,0.5,x)"}}],"ledgers":{"l":{"stocks":["a","b"]}},"invariants":[{"name":"n","value":"most(b)","max":"9[usd]"}]})J",
                 R"J({"schema":"chora.model-v2","name":"t","dt":1,"ticks":5,"integrator":"dopri5","substeps":2,"variables":{"x":{"initial":3,"rate":"backoff(1,2[s],x*1[s])/1[s]^2+dutch_price(3,1,time,9[s])/1[s]"}},"shocks":{"w":{"kind":"gbm","initial":1,"volatility":"0.1[s^-0.5]"}},"invariants":[{"name":"n","value":"x*w-count(p)","min":0,"from":2}],"pools":{"p":{"count":1}}})J"};
+    if (target == "sketch")
+        return {R"J({"schema":"chora.sketch-v1","elements":[{"id":"a","shape":"box","points":[[0,0],[90,60]],"text":"Tank = 20"},{"id":"b","shape":"ellipse","points":[[40,100],[80,130]],"text":"k = 0.2"},{"id":"c","shape":"arrow","points":[[90,30],[200,30]]},{"id":"d","shape":"text","points":[[140,20]],"text":"out = k*Tank"}]})J",
+                R"J({"schema":"chora.sketch-v1","kind":"field","elements":[{"id":"a","shape":"box","points":[[0,0],[90,60]],"text":"copper 5 W limit 80"},{"id":"b","shape":"line","points":[[0,0],[0,60]],"text":"fixed 20"},{"id":"c","shape":"text","points":[[200,20]],"text":"air 25 width 100 mm"}]})J",
+                R"J({"schema":"chora.sketch-v1","elements":[{"id":"a","shape":"ellipse","points":[[0,0],[90,60]],"text":"up"},{"id":"b","shape":"ellipse","points":[[200,0],[290,60]],"text":"down"},{"id":"c","shape":"stroke","points":[[95,30],[195,30]],"text":"5%"}]})J"};
     if (target == "mesh") {
         std::string box("\x04", 1); // eight corners, then twelve triangles
         for (int k = 0; k < 8; ++k)

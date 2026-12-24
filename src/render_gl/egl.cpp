@@ -1,9 +1,11 @@
 #include "render_gl/frame.h"
+#include "render_gl/shaders.h"
 
 #if defined(__linux__) && !defined(__ANDROID__)
 #include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
+#include <iterator>
 #include <mutex>
 #include <unistd.h>
 #endif
@@ -150,7 +152,39 @@ struct Context { // destroying the context frees every GL object made in it
     }
 };
 
+unsigned link(const Gl& gl, const shaders::Source& source) {
+    const auto compile = [&](unsigned type, const char* src) {
+        const unsigned s = gl.CreateShader(type);
+        gl.ShaderSource(s, 1, &src, nullptr);
+        gl.CompileShader(s);
+        int ok = 0;
+        gl.GetShaderiv(s, 0x8B81, &ok);
+        if (!ok) fail(std::string("shader '") + source.name + "' does not compile");
+        return s;
+    };
+    const unsigned prog = gl.CreateProgram();
+    gl.AttachShader(prog, compile(0x8B31, source.vertex));
+    gl.AttachShader(prog, compile(0x8B30, source.fragment));
+    if (&source == &shaders::kAll[0]) {
+        gl.BindAttribLocation(prog, 0, "p");
+        gl.BindAttribLocation(prog, 1, "c");
+    }
+    gl.LinkProgram(prog);
+    int linked = 0;
+    gl.GetProgramiv(prog, 0x8B82, &linked);
+    if (!linked) fail(std::string("shader program '") + source.name + "' does not link");
+    return prog;
+}
+
 } // namespace
+
+int checkShaders() {
+    Context ctx(egl());
+    ctx.create();
+    const Gl gl(egl());
+    for (const shaders::Source& s : shaders::kAll) link(gl, s);
+    return static_cast<int>(std::size(shaders::kAll));
+}
 
 Image rasterize(const Frame& frame) {
     constexpr int kSuper = 2; // samples per axis, averaged in integers below
@@ -183,25 +217,7 @@ Image rasterize(const Frame& frame) {
     gl.FramebufferRenderbuffer(0x8D40, 0x8D00, 0x8D41, rb[1]);
     if (gl.CheckFramebufferStatus(0x8D40) != 0x8CD5) fail("framebuffer is incomplete");
 
-    const auto compile = [&](unsigned type, const char* src) {
-        const unsigned s = gl.CreateShader(type);
-        gl.ShaderSource(s, 1, &src, nullptr);
-        gl.CompileShader(s);
-        int ok = 0;
-        gl.GetShaderiv(s, 0x8B81, &ok);
-        if (!ok) fail("shader does not compile");
-        return s;
-    };
-    const unsigned prog = gl.CreateProgram();
-    gl.AttachShader(prog, compile(0x8B31, "#version 300 es\nprecision highp float;\nin vec3 p;\nin vec4 c;\nuniform vec2 s;\nflat out vec4 v;\n"
-                                          "void main(){gl_Position=vec4(p.x*s.x-1.0,1.0-p.y*s.y,p.z*2.0-1.0,1.0);v=c;}"));
-    gl.AttachShader(prog, compile(0x8B30, "#version 300 es\nprecision highp float;\nflat in vec4 v;\nout vec4 o;\nvoid main(){o=v;}"));
-    gl.BindAttribLocation(prog, 0, "p");
-    gl.BindAttribLocation(prog, 1, "c");
-    gl.LinkProgram(prog);
-    int linked = 0;
-    gl.GetProgramiv(prog, 0x8B82, &linked);
-    if (!linked) fail("shader program does not link");
+    const unsigned prog = link(gl, shaders::kAll[0]);
     gl.UseProgram(prog);
     gl.Uniform2f(gl.GetUniformLocation(prog, "s"), 2.0f / static_cast<float>(frame.width), 2.0f / static_cast<float>(frame.height));
 
@@ -255,6 +271,7 @@ Image rasterize(const Frame& frame) {
 
 #else
 
+int checkShaders() { throw Error("render.unavailable", "rendering needs surfaceless EGL, which this platform does not have"); }
 Image rasterize(const Frame&) { throw Error("render.unavailable", "rendering needs surfaceless EGL, which this platform does not have"); }
 
 #endif

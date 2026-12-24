@@ -1,0 +1,88 @@
+{
+ "schema": "chora.sketch-v1",
+ "name": "Chip on a board",
+ "elements": [
+  {
+   "id": "board",
+   "shape": "box",
+   "points": [
+    [
+     0,
+     100
+    ],
+    [
+     400,
+     120
+    ]
+   ],
+   "text": "board"
+  },
+  {
+   "id": "chip",
+   "shape": "box",
+   "points": [
+    [
+     150,
+     70
+    ],
+    [
+     230,
+     100
+    ]
+   ],
+   "text": "chip silicon 2 W limit 90"
+  },
+  {
+   "id": "sink",
+   "shape": "box",
+   "points": [
+    [
+     110,
+     40
+    ],
+    [
+     270,
+     70
+    ]
+   ],
+   "text": "heatsink aluminium"
+  },
+  {
+   "id": "cold",
+   "shape": "line",
+   "points": [
+    [
+     0,
+     95
+    ],
+    [
+     0,
+     125
+    ]
+   ],
+   "text": "fixed 20"
+  },
+  {
+   "id": "air",
+   "shape": "text",
+   "points": [
+    [
+     300,
+     20
+    ]
+   ],
+   "text": "air 30 film 25"
+  },
+  {
+   "id": "scale",
+   "shape": "text",
+   "points": [
+    [
+     300,
+     170
+    ]
+   ],
+   "text": "width 80 mm, depth 20 mm"
+  }
+ ]
+}

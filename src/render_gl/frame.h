@@ -31,6 +31,7 @@ struct Image {
 // Fills the frame with Mesa's llvmpipe through surfaceless EGL. Any other renderer, a missing EGL or a
 // GL error throws Error("render.*"): there is no fallback that could yield a blank picture.
 Image rasterize(const Frame& frame);
+int checkShaders(); // compiles every shader of shaders.h and returns their number
 std::string pixelHash(const Image& image); // over the size and the RGB bytes
 
 // PNG with a fixed encoder: same pixels, same bytes, no metadata.

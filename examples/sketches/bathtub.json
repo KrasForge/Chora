@@ -1,0 +1,90 @@
+{
+ "schema": "chora.sketch-v1",
+ "name": "Bathtub",
+ "elements": [
+  {
+   "id": "tub",
+   "shape": "box",
+   "points": [
+    [
+     300,
+     100
+    ],
+    [
+     440,
+     180
+    ]
+   ],
+   "text": "Water = 20"
+  },
+  {
+   "id": "tap",
+   "shape": "arrow",
+   "points": [
+    [
+     120,
+     140
+    ],
+    [
+     300,
+     140
+    ]
+   ],
+   "text": "tap = opening"
+  },
+  {
+   "id": "drain",
+   "shape": "arrow",
+   "points": [
+    [
+     440,
+     140
+    ],
+    [
+     620,
+     140
+    ]
+   ]
+  },
+  {
+   "id": "drain-text",
+   "shape": "text",
+   "points": [
+    [
+     530,
+     125
+    ]
+   ],
+   "text": "drain = 0.05"
+  },
+  {
+   "id": "open",
+   "shape": "ellipse",
+   "points": [
+    [
+     160,
+     220
+    ],
+    [
+     260,
+     270
+    ]
+   ],
+   "text": "opening = 2"
+  },
+  {
+   "id": "link",
+   "shape": "arrow",
+   "points": [
+    [
+     210,
+     220
+    ],
+    [
+     210,
+     145
+    ]
+   ]
+  }
+ ]
+}
