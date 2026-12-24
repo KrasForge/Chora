@@ -4,6 +4,7 @@
 #
 #   docker build -f deploy/Dockerfile --target test -t chora-test . && docker run --rm --network none chora-test
 #   docker build -f deploy/Dockerfile --target headless -t chora-headless .
+#   docker build -f deploy/Dockerfile -t chora . && deploy/smoke.sh chora
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS headless-base
 
 FROM headless-base AS base
@@ -41,3 +42,19 @@ COPY --from=build /tmp/build/chora-cli /usr/local/bin/
 USER 10001:10001
 ENTRYPOINT ["chora-cli"]
 CMD ["selftest"]
+
+# What is published: the server, both programs and Mesa's software renderer.
+FROM base AS runtime
+LABEL org.opencontainers.image.source=https://github.com/KrasForge/Chora org.opencontainers.image.licenses=MIT
+COPY --from=build /opt/chora /opt/chora
+COPY --from=build /tmp/build/chora-cli /usr/local/bin/
+RUN useradd --uid 10001 --no-create-home --home-dir /work --shell /usr/sbin/nologin chora && install -d -o 10001 -g 10001 /work
+# A sweep that would need more than CHORA_MEMORY_MB is refused, and there is one job for each GiB of it. So the
+# container needs 1.5 GB.
+ENV PATH=/opt/chora/bin:/usr/local/bin:/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MESA_SHADER_CACHE_DISABLE=true CHORA_MEMORY_MB=1024
+USER 10001:10001
+WORKDIR /work
+EXPOSE 8200
+HEALTHCHECK --interval=30s --timeout=3s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/healthz', timeout=2)"]
+ENTRYPOINT ["chora"]
+CMD ["serve"]

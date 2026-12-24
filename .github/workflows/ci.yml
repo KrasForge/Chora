@@ -1,7 +1,6 @@
 name: CI
 
 # Builds and tests on several compilers and systems, and in the pinned container without a network.
-# There is no published image between v1.0.0 and the first v2 image (CHORA-212).
 
 on:
   push:
@@ -98,3 +97,18 @@ jobs:
         run: |
           docker build -f deploy/Dockerfile --target headless -t chora-headless .
           docker run --rm --network none --read-only --cap-drop ALL chora-headless
+
+  # On main, Oikos' workflow also pushes, signs and describes the image (SBOM). Its cluster admits only images
+  # that were published that way.
+  image:
+    name: Image
+    needs: [ native, wasm, browser, fuzz, container ]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless signing
+    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
+    with:
+      image: chora
+      file: deploy/Dockerfile
+      test: deploy/smoke.sh "$IMAGE"

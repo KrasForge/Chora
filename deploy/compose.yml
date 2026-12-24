@@ -1,0 +1,54 @@
+# One server, no cluster. The network is internal: Chora reaches nothing, and nothing outside the host reaches
+# Chora. No port is published; callers on the host use 172.30.82.2:8200, others an SSH tunnel.
+#
+#   CHORA_IMAGE=ghcr.io/krasforge/chora@sha256:... docker compose -f deploy/compose.yml up -d
+#
+# The volume `secrets` holds key.pem and trusted.json (chora keygen), tokens.json, server.crt, server.key and
+# ca.crt, all owned by 10001. See README.md for the token file.
+name: chora
+services:
+  chora:
+    image: ${CHORA_IMAGE:?set it to a signed image by digest}
+    command:
+    - serve
+    - --workspace=/work
+    - --host=0.0.0.0
+    - --health-port=8201
+    - --tokens=/secrets/tokens.json
+    - --trusted=/secrets/trusted.json
+    - --tls-cert=/secrets/server.crt
+    - --tls-key=/secrets/server.key
+    - --tls-client-ca=/secrets/ca.crt
+    environment:
+      CHORA_SIGNING_KEY: /secrets/key.pem
+    networks:
+      sealed:
+        ipv4_address: 172.30.82.2
+    volumes:
+    - work:/work
+    - secrets:/secrets:ro
+    tmpfs:
+    - /tmp:size=256m,mode=1777  # counts as memory of the container
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    # The compact profile. For more jobs at once, raise CHORA_MEMORY_MB and this by the same amount.
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 3
+    pids_limit: 256
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8201/healthz', timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+networks:
+  sealed:
+    internal: true
+    ipam:
+      config:
+      - subnet: 172.30.82.0/29
+volumes:
+  work:
+  secrets:
