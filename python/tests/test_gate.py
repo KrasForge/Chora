@@ -76,6 +76,13 @@ def test_a_model_passes_or_leaves_a_card_that_can_be_rewound(tmp_path, signer):
     assert again.value("water") <= 11
 
 
+def test_numbers_that_cannot_be_trusted_do_not_pass_either(tmp_path, signer):
+    key, trusted = signer
+    wild = {**TANK, "stocks": {"water": {"initial": 1e300}}, "flows": {"in": {"from": "outside", "to": "water", "rate": "water*water*1[1/s]"}}, "parameters": {}, "invariants": [{"name": "not empty", "value": "water", "min": 1}]}
+    out = ask(tmp_path, trusted, files_of(run_sweep(wild, SPEC, key), tmp_path / "r", wild), MODEL | {"limits": {"not empty": {"min": 1}}})
+    assert out["reason"] == "chora.not_approved" and card_in(tmp_path, out)["run"]["tick"] < 5
+
+
 def test_missing_forged_and_foreign_receipts_fail(tmp_path, signer):
     key, trusted = signer
     good = files_of(run_sweep(TANK, SPEC, key), tmp_path / "r", TANK)
@@ -191,7 +198,7 @@ def test_the_route_answers_only_the_praxis_host(tmp_path, signer):
     def post(token, body, path="/v1/validate"):
         asked = urllib.request.Request(f"http://127.0.0.1:{port}{path}", dumps(body).encode(), {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(asked, timeout=60) as got:
+            with urllib.request.urlopen(asked, timeout=60) as got:  # noqa: S310
                 return got.status, json.load(got)
         except urllib.error.HTTPError as exc:
             return exc.code, None

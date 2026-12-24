@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import pyarrow as pa
 
-from chora import _engine, field, gate, model, pictures, schema, step, sweep, table
+from chora import _engine, card, field, gate, model, pictures, schema, sketch, sources, step, sweep, table
 from chora.bridges import morphe_thermal
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
@@ -32,20 +32,31 @@ def _short(value: Any) -> Any:
 
 
 def validate_model(ws: Workspace, model_uri: str | dict[str, Any]) -> str:
-    document = ws.document(model_uri)
+    given = ws.document(model_uri)
+    _, document, _ = sources.to_model(given)
     report = model.validate(document)
     fine = report["start"]["status"] == "OK" and not any(w["code"] == "STEP_TOO_LARGE" for w in report["warnings"])
     start = {k: v for k, v in report.pop("start").items() if v not in ("", None)}
     conserved = sorted(document.get("ledgers", {}))
-    return ws.fit({"ok": True, "approved": fine, **report, "start": _short(start), "ledgers": conserved, "dt": document["dt"], "time_unit": document.get("time_unit", "s")}, ("clampable", "invariants", "ledgers", "warnings"))
+    made = {} if document is given else {"model": ws.artifact(dumps(document).encode(), "json")}
+    if given.get("schema") == "chora.sketch-v1":
+        reading = sketch.document_of(given)[1]
+        made |= {"read_as": {e.get("name") or e["id"]: e["read_as"] for e in reading["elements"]}, "guesses": reading["problems"]}
+    return ws.fit({"ok": True, "approved": fine, **made, **report, "start": _short(start), "ledgers": conserved, "dt": document["dt"], "time_unit": document.get("time_unit", "s")}, ("clampable", "read_as", "guesses", "invariants", "ledgers", "warnings"))
 
 
 def _uri(base: str, seed: int, parameters: dict[str, float]) -> str:
     return f"{base}#seed={seed}" + "".join(f"&{k}={v!r}" for k, v in parameters.items())
 
 
-def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any], key: str | None = None) -> str:
-    document, spec = ws.document(model_uri), ws.document(sweep_spec)
+def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, key: str | None = None) -> str:
+    kind, document, spec = sources.to_model(ws.document(model_uri))
+    if spec and sweep_spec is not None:
+        raise ChoraError("sweep.fixed", f"a {kind} file has a fixed sweep; leave sweep_spec out")
+    if spec is None:
+        if sweep_spec is None:
+            raise ChoraError("request.invalid", "a model needs a sweep_spec")
+        spec = ws.document(sweep_spec)
     done = sweep.run_sweep(document, spec, load_key(Path(key)) if key else None)
     receipt, rows, run = done.receipt, done.results, ws.save_run(done)
     ws.artifact(sweep.arrow_bytes(rows), "arrow")  # the receipt names both files by these URIs
@@ -77,6 +88,10 @@ def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | 
         answer["finding"] = _short({k: finding[k] for k in ("status", "reason", "where", "measured", "limit", "seed", "tick", "parameters")}) | {"cause": cause["cause"], "prevented_by": cause["prevented_by"][:4]}
         answer["trace"] = receipt["trace"]["uri"]
         answer["inspect"] = _uri(run, finding["seed"], finding["parameters"])
+    if not receipt["approved"]:
+        name = run.removeprefix("run://")
+        card.write(card.of_run(ws.run(run)[0], kind, "chora.not_approved"), ws.path(f"{card.CARDS}/{name}"))
+        answer["card"] = f"{card.CARDS}/{name}"
     return ws.fit(answer, ("failing", "worst_margin", "finding"))
 
 
@@ -206,6 +221,7 @@ def layout_graph(ws: Workspace, arrow_edges_uri: str, algorithm: str = "force", 
 def solve_field(ws: Workspace, geometry_uri: str, boundary_spec: str | dict[str, Any] | None = None, solver_kind: str | None = None) -> str:
     if solver_kind not in (None, *BOUNDARY):
         raise ChoraError("request.invalid", "solver_kind is pcg_heat or fdtd_wave")
+    board = False
     path, boundary = ws.file(geometry_uri), ws.document(boundary_spec) if boundary_spec is not None else {}
     if path.suffix.lower() in (".step", ".stp") or (geometry := read_document(path)).get("schema") == "chora.board-v1":
         if solver_kind == "fdtd_wave":
@@ -219,7 +235,10 @@ def solve_field(ws: Workspace, geometry_uri: str, boundary_spec: str | dict[str,
         cell, solver = document.get("cell"), "pcg_heat"
         schema.check("chora.board-v1", document)
         out = morphe_thermal.check(document, step.solids(read_bytes(source, morphe_thermal.MAX_STEP)))
+        board = True
     else:
+        if geometry.get("schema") == "chora.sketch-v1":
+            geometry, _ = sketch.document_of(geometry)
         schema.check("chora.field-v1", geometry)
         solver, cell = geometry["solver"], geometry["cell"]
         if solver_kind not in (None, solver):
@@ -227,12 +246,18 @@ def solve_field(ws: Workspace, geometry_uri: str, boundary_spec: str | dict[str,
         if unknown := sorted(set(boundary) - set(BOUNDARY[solver])):
             raise ChoraError("request.invalid", f"boundary_spec may hold {', '.join(BOUNDARY[solver])}, not '{unknown[0][:60]}'")
         out = field.solve(geometry | boundary, sweep.threads())
+    failed = None
+    if board and not out.accepted:
+        failed = f"{card.CARDS}/{digest(out.report)}"
+        card.write(card.of_board(out, cell, "chora.not_approved"), ws.path(failed))
     report = dict(out.report)
     approved, solved = report.pop("accepted"), report["status"] == "OK"
     rows = report.pop("parts", None) or report.pop("receivers", None) or {}
     report.pop("receivers", None)
     order = sorted(rows, key=lambda n: rows[n].get("within", True))  # what breaks a limit comes first
     answer = {"ok": True, "approved": approved, **_short(report), "results": {n: _short(rows[n]) for n in order[:SHOWN]}, "result_count": len(rows)}
+    if failed:
+        answer["card"] = failed
     if solved:
         answer["grid"] = ws.artifact(sweep.arrow_bytes(pictures.grid_table(out.values, out.size, cell, solver, out.report["name"])), "arrow")
         if out.series:

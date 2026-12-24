@@ -41,7 +41,7 @@ needs_egl = pytest.mark.skipif(not has_egl(), reason="no surfaceless EGL here")
 @pytest.fixture(scope="module")
 def root(tmp_path_factory):
     root = tmp_path_factory.mktemp("workspace")
-    for name in ("models", "fields", "boards"):
+    for name in ("models", "fields", "boards", "sketches", "workers", "markets"):
         shutil.copytree(EXAMPLES / name, root / name)
     (root / "sweep.json").write_text(json.dumps(SPEC))
     names = np.array([f"a node with a rather long name, number {i:05d}, {'x' * 60}" for i in range(400)])
@@ -122,6 +122,36 @@ def test_an_agent_finds_and_inspects_a_failure(server, root):
         assert everything["value_count"] > 20 and table.read(stored(root, everything["window"])).num_rows == min(tick, 20) + 1
         late = await call(TOOLS[2], trace_uri=swept["run"], target_tick=tick + 1)
         assert late["error"] == "inspect.tick" and str(tick) in late["detail"]
+
+    in_session(server, script)
+
+
+def test_drawings_worker_pools_and_markets_are_models_too(server, root):
+    def card_of(answer):
+        return json.loads((root / answer["card"] / "card.json").read_text())
+
+    async def script(_, call):
+        drawn = await call(TOOLS[0], model_uri="sketches/bathtub.json")
+        assert drawn["ok"] and drawn["read_as"]["water"] == "stock" and (await call(TOOLS[0], model_uri=drawn["model"]))["ok"]
+        few = {"schema": "chora.sweep-v2", "seeds": {"count": 2}}
+        assert (await call(TOOLS[1], model_uri="sketches/bathtub.json", sweep_spec=few))["error"] == "sweep.invariant"
+        limited = json.loads(stored(root, drawn["model"]).read_text()) | {"invariants": [{"name": "no flood", "value": "water", "max": 35}]}
+        flood = await call(TOOLS[1], model_uri=limited, sweep_spec=few)
+        assert not flood["approved"] and card_of(flood)["run"]["model"]["invariants"][0]["max"] == 35
+        assert (await call(TOOLS[1], model_uri="sketches/bathtub.json"))["error"] == "request.invalid"
+        assert (await call(TOOLS[1], model_uri="sketches/chip_on_board.json", sweep_spec=SPEC))["error"] == "sketch.kind"
+        assert (await call(TOOLS[4], geometry_uri="sketches/chip_on_board.json"))["ok"]
+
+        fine = await call(TOOLS[1], model_uri="workers/metron_compact.json")
+        assert fine["approved"] and "card" not in fine
+        pool = json.loads((root / "workers/metron_compact.json").read_text())
+        (root / "workers/crowded.json").write_text(json.dumps(pool | {"workers": 2}))
+        crowded = await call(TOOLS[1], model_uri="workers/crowded.json")
+        assert not crowded["approved"] and crowded["finding"]["where"] == "no OOM cascade"
+        assert card_of(crowded)["kind"] == "workers" and card_of(crowded)["run"]["tick"] == crowded["finding"]["tick"]
+        assert (await call(TOOLS[1], model_uri="workers/crowded.json", sweep_spec=SPEC))["error"] == "sweep.fixed"
+        market = await call(TOOLS[1], model_uri="markets/lagging_vault.json")
+        assert not market["approved"] and card_of(market)["kind"] == "market"
 
     in_session(server, script)
 

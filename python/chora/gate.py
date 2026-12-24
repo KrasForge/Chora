@@ -13,8 +13,8 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from chora import card, jobs, schema
-from chora.bridges import audit_econ, morphe_thermal, praxis_queue
+from chora import card, jobs, schema, sources
+from chora.bridges import morphe_thermal
 from chora.canonical import digest, dumps, loads, sha256
 from chora.errors import ChoraError
 from chora.files import read_document, read_json
@@ -80,16 +80,13 @@ def _sweep(folder: Path, parameters: dict[str, Any], trusted: Path) -> dict[str,
     kind, subject, run = parameters["kind"], read_document(folder / parameters["subject"]), folder / parameters["run"]
     if not (run / "receipt.json").is_file():
         raise ChoraError("receipt.missing", "the change holds no receipt")
-    expected = None  # the sweep that this kind must have
     if kind == "workers":
         schema.check("chora.workers-v1", subject)
         for name, most in parameters["limits"].items():
             _within(name, "max", subject["limits"].get(name), most)
-        document, expected = praxis_queue.to_model(subject), praxis_queue.sweep_of()
-    elif kind == "market":
-        document, expected = audit_econ.to_model(subject), audit_econ.sweep_of(subject)
-    else:
-        document = subject
+    found, document, expected = sources.to_model(subject)
+    if found != kind:
+        raise ChoraError("receipt.other_subject", f"the file under review is a {found}, not a {kind}")
     receipt = read_json(run / "receipt.json")
     schema.check("chora.sim-receipt-v1", receipt)
     if receipt["model_sha256"] != digest(document):

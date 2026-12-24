@@ -16,6 +16,7 @@ from chora.sweep import MAX_TRACE_COLUMNS, effective
 MODEL_SCOPE = "This says what the model does. It does not say that the model describes the world."
 FIELD_SCOPE = "This says what the heat equation gives on this grid with these powers. It is no measurement."
 SIZE = (960, 540)
+CARDS = ".chora/cards"  # in the workspace, one folder for each failure, named after what failed
 
 
 def _number(value: float | None) -> str:
@@ -40,6 +41,8 @@ def of_run(folder: Path, kind: str, reason: str) -> tuple[dict[str, Any], dict[s
     seed, parameters = (found["seed"], found["parameters"]) if found else (spec["seeds"].get("first", 0), {})
     run = session(model, seed=seed, parameters=parameters)
     run.forward(found["tick"] if found else model["ticks"])
+    if found and run.state_sha256 != found["state_sha256"]:
+        raise ChoraError("replay.differs", "this engine does not get the state that the receipt names")
     summary = [("Runs", f"{receipt['runs']}, of which {receipt['breaches']} broke a limit and {receipt['invalid']} have numbers that cannot be trusted")]
     if found:
         cause = found["counterfactual"]
