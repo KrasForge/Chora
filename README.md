@@ -53,6 +53,28 @@ A run stops with a status and a reason instead of numbers that nobody should tru
 ledger. The integrators are `rk4`, `symplectic_euler` and `dopri5`, all with a fixed step. Arrivals of
 `hawkes` shocks use an intensity that is constant within a tick, so choose a tick short against its decay.
 
+## Sweeps and receipts
+
+```sh
+chora keygen key.pem > trusted.json
+chora sweep examples/models/lending_cascade.json examples/sweeps/lending_cascade.json --out run --key key.pem
+chora verify-receipt run --trusted trusted.json      # checks every file and runs the sweep again
+```
+
+A sweep runs a model for many seeds and parameter values, each up to its first breach. For the first failing
+run it goes back some ticks, holds one shock or parameter still at a time and runs on. The receipt names as
+cause only what prevented the breach that way; when only several together do, or nothing does, it says so. It
+also gives the fewest shocks and the shortest span of ticks that still break the same limit.
+
+One run with untrustworthy numbers is enough to refuse approval. The result does not depend on the number of
+threads. `CHORA_THREADS` (3 when unset) and `CHORA_MEMORY_MB` (1024) bound a sweep; one that needs more memory is
+refused before it starts. A receipt shows that these runs of this model gave this result, not that the model
+describes the world.
+
+| 10,000 runs of 200 ticks, 16 borrowers, signed and saved | Hardware | Limit |
+|---|---|---|
+| 1.74 s (median of 3) | Xeon W-1370, 3 threads | 5 s |
+
 ## Tables, graphs and buffers
 
 `chora.table.read` opens Parquet and Arrow files and checks them. From there on the engine works in

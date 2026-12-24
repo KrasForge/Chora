@@ -1,6 +1,6 @@
 #include "bindings.h"
 
-#include "chora/dynamics/session.h"
+#include "chora/dynamics/sweep.h"
 
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/tuple.h>
@@ -152,4 +152,83 @@ void bindDynamics(nb::module_& m) {
         .def_prop_ro("oldest_tick", &Session::oldest)
         .def_prop_ro("state_xxh64", [](const Session& s) { return hex64(stateXxh64(s.simulator().state(), s.simulator().tick())); })
         .def_prop_ro("state_sha256", [](const Session& s) { return hex(stateSha256(s.simulator().state())); });
+
+    using Grid = std::vector<std::pair<std::string, std::vector<double>>>;
+    const auto specOf = [](std::uint64_t first, std::uint32_t seeds, Grid grid, int threads) { return SweepSpec{first, seeds, std::move(grid), threads}; };
+    m.def("sweep_bytes", [specOf](const Model& model, std::uint32_t seeds, Grid grid, int threads) { return sweepBytes(model, specOf(0, seeds, std::move(grid), threads)); });
+    m.def("sweep", [specOf](const std::shared_ptr<Model>& model, std::uint64_t first, std::uint32_t seeds, Grid grid, int threads) {
+        const SweepSpec spec = specOf(first, seeds, std::move(grid), threads);
+        const auto names = model->invariants.size();
+        struct Out {
+            std::vector<std::uint32_t> cell;
+            std::vector<std::int64_t> seed, tick;
+            std::vector<std::uint8_t> status;
+            std::vector<std::uint64_t> digest;
+            std::vector<std::vector<double>> margin;
+        };
+        auto out = std::make_shared<Out>();
+        std::string sha;
+        nb::list stopped; // everything that is not OK, in order
+        SweepResult r;
+        {
+            nb::gil_scoped_release free;
+            r = sweep(model, spec);
+            out->margin.resize(names);
+            for (const Trajectory& t : r.runs) {
+                out->cell.push_back(t.cell);
+                out->seed.push_back(static_cast<std::int64_t>(t.seed));
+                out->tick.push_back(static_cast<std::int64_t>(t.outcome.tick));
+                out->status.push_back(static_cast<std::uint8_t>(t.outcome.status));
+                out->digest.push_back(t.digest);
+                for (std::size_t i = 0; i < names; ++i) out->margin[i].push_back(t.margins[i]);
+            }
+        }
+        for (std::size_t i = 0; i < r.runs.size() && nb::len(stopped) < 1000; ++i)
+            if (r.runs[i].outcome.status != Status::Ok) {
+                nb::dict d = outcomeOf(r.runs[i].outcome);
+                d["index"] = i;
+                stopped.append(d);
+            }
+        Columns c;
+        const auto add = [&](const std::string& n, const auto& v) { c.list.push_back(arrow::output(n, std::shared_ptr<const std::decay_t<decltype(v)>>(out, &v))); };
+        add("cell", out->cell);
+        add("seed", out->seed);
+        add("tick", out->tick);
+        add("status", out->status);
+        add("state_xxh64", out->digest);
+        for (std::size_t i = 0; i < names; ++i) add("margin." + model->invariants[i].name, out->margin[i]);
+        return nb::make_tuple(c, r.sha256, stopped);
+    }, nb::arg("model"), nb::arg("first_seed"), nb::arg("seeds"), nb::arg("grid"), nb::arg("threads"));
+    m.def("explain", [](const std::shared_ptr<Model>& model, std::uint64_t seed, const std::map<std::string, double>& parameters, std::uint64_t window) {
+        Finding f;
+        {
+            nb::gil_scoped_release free;
+            f = explain(model, optionsOf(seed, parameters, {}), window);
+        }
+        const auto trials = [](const std::vector<Trial>& list) {
+            nb::list out;
+            for (const Trial& t : list) {
+                nb::dict d;
+                d["held"] = t.held;
+                d["prevents"] = t.prevents;
+                d["status"] = name(t.outcome.status);
+                d["tick"] = t.outcome.tick;
+                out.append(d);
+            }
+            return out;
+        };
+        nb::dict d = outcomeOf(f.breach);
+        d["state_xxh64"] = hex64(f.digest);
+        d["state_sha256"] = hex(f.sha);
+        d["window_start"] = f.windowStart;
+        d["single"] = trials(f.single);
+        d["several"] = trials(f.several);
+        nb::dict small;
+        small["shocks"] = f.neededShocks;
+        small["first_tick"] = f.firstNeeded;
+        small["last_tick"] = f.lastNeeded;
+        small["breach_tick"] = f.minimalTick;
+        d["minimal"] = small;
+        return d;
+    }, nb::arg("model"), nb::arg("seed"), nb::arg("parameters"), nb::arg("window"));
 }
