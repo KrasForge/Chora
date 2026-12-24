@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.sim-card-v1.json",
+  "title": "Chora simulation card",
+  "description": "What a person needs to judge a simulation that failed: the run, which the browser repeats and rewinds, a still picture, and the reason.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "kind",
+    "name",
+    "approved",
+    "reason",
+    "summary",
+    "scope",
+    "run",
+    "frame",
+    "picture",
+    "receipt_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.sim-card-v1"
+    },
+    "kind": {
+      "enum": [
+        "model",
+        "workers",
+        "market",
+        "board"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "approved": {
+      "type": "boolean"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "value"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 600
+          }
+        }
+      }
+    },
+    "scope": {
+      "type": "string",
+      "maxLength": 600
+    },
+    "run": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model",
+            "seed",
+            "parameters",
+            "tick",
+            "window_start",
+            "state_sha256",
+            "engine"
+          ],
+          "properties": {
+            "model": {
+              "type": "object"
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "parameters": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "window_start": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "state_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "engine": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "frame": {
+      "description": "a chora.viewport-v1 file beside the card, for a field",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "picture": {
+      "description": "a PNG beside the card",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      ]
+    },
+    "receipt_sha256": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      ]
+    }
+  }
+}

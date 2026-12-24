@@ -151,13 +151,24 @@ def _render(a: argparse.Namespace) -> int:
     return 0
 
 
+def _card(a: argparse.Namespace) -> int:
+    from chora import card
+    from chora.keys import load_trusted
+    from chora.sweep import verify_run
+
+    receipt = verify_run(a.run, load_trusted(a.trusted))
+    made = card.of_run(a.run, a.kind, "chora.approved" if receipt["approved"] else "chora.not_approved")
+    _show({k: v for k, v in card.write(made, a.out).items() if k != "run"})
+    return 0
+
+
 def _serve(a: argparse.Namespace) -> int:
     from chora.mcp.server import Tls, serve
 
     given = (a.tls_cert, a.tls_key, a.tls_client_ca)
     if any(given) and not all(given):
         raise ChoraError("serve.tls", "--tls-cert, --tls-key and --tls-client-ca go together")
-    serve(a.workspace, a.host, a.port, tokens=a.tokens, tls=Tls(*given) if all(given) else None, health_port=a.health_port, timeout=a.timeout)
+    serve(a.workspace, a.host, a.port, tokens=a.tokens, tls=Tls(*given) if all(given) else None, health_port=a.health_port, timeout=a.timeout, trusted=a.trusted)
     return 0
 
 
@@ -237,6 +248,13 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--out", type=Path, help="also write the picture here")
     c.set_defaults(run_command=_render)
 
+    c = sub.add_parser("sim-card", help="turn a verified sweep into a card for Modulo's inbox")
+    c.add_argument("run", type=Path, help="folder of the sweep")
+    c.add_argument("--trusted", type=Path, required=True, help="chora.trusted-keys-v1")
+    c.add_argument("--kind", choices=("model", "workers", "market"), default="model")
+    c.add_argument("--out", type=Path, required=True)
+    c.set_defaults(run_command=_card)
+
     c = sub.add_parser("serve", help="start the MCP server")
     c.add_argument("--workspace", type=Path, default=Path("."))
     c.add_argument("--host", default="127.0.0.1")
@@ -244,6 +262,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--health-port", type=int, help="a second port that only answers /healthz, without TLS")
     c.add_argument("--timeout", type=float, default=300, help="seconds that one call may take")
     c.add_argument("--tokens", type=Path, help="JSON file with the callers")
+    c.add_argument("--trusted", type=Path, help="chora.trusted-keys-v1; opens POST /v1/validate for the Praxis host")
     c.add_argument("--tls-cert", type=Path)
     c.add_argument("--tls-key", type=Path)
     c.add_argument("--tls-client-ca", type=Path, help="callers must have a certificate from this authority")

@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import pyarrow as pa
 
-from chora import _engine, field, model, pictures, schema, step, sweep, table
+from chora import _engine, field, gate, model, pictures, schema, step, sweep, table
 from chora.bridges import morphe_thermal
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
@@ -111,14 +111,7 @@ def _is_table(ws: Workspace, uri: str) -> bool:
 
 
 def _watch(compiled: Any, wanted: list[str] | None) -> list[str]:
-    if wanted:
-        return list(dict.fromkeys(wanted))
-    out, columns = [], 0
-    for name, (_, count, _) in sorted(compiled.quantities().items()):
-        if columns + count <= sweep.MAX_TRACE_COLUMNS:
-            out.append(name)
-            columns += count
-    return out
+    return list(dict.fromkeys(wanted)) if wanted else model.watched(compiled, sweep.MAX_TRACE_COLUMNS)
 
 
 def _forward(session: Any, tick: int) -> dict[str, Any]:
@@ -293,6 +286,7 @@ OPERATIONS = {
     "layout_graph": layout_graph,
     "solve_field": solve_field,
     "render_frame": render_frame,
+    "judge": gate.judge,
 }
 
 
