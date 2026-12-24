@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:53bdfacd5ccd69ee58844a0d3203e44174604f515da66db971b4d54ee85a8606",
+  "claims": [
+    {
+      "id": "claim_f04f386cbf9c4c23bf1edcf83ec748bb",
+      "statement": "Each C++ test is a program of its own registered through chora_test in tests/CMakeLists.txt.",
+      "evidence": [
+        {
+          "resource": "repo://tests/CMakeLists.txt#L7-L38",
+          "version": "repo-lines-v1:sha256:0f754ec24802e963f9b62b38481a97ca1be91dcaf6093ffeb3da3cef03499639:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2MzBhMzhlMzc1ZTUzZWViMmM5Y2FhZWNmZjRhM2ZiYTAzNDRhNWEzNDgyMDZmM2ZlMDBjNzFhNThkYzkxODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZWNmMzBlYjVhYWIwZDUxMTM1MWI1MGE2ZmU2ZWE2ZjYwNDdiYzdiZmU0M2VjZDI3ZDliYWYxYTU4ODMzNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3Njk0ZGJhYzE2YjU3MWM5ZDg4NGI3NzA0MjVhMjBjYjE5NDk3ODZkMDY3NTg0ZDBiZGUyYmMwNTdhMWJlYjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b2da6adba1224ac093aa85b2efbc2e6c",
+      "statement": "There are six fuzz targets; a chora::Error is the expected answer to bad input and anything else is a finding.",
+      "evidence": [
+        {
+          "resource": "repo://tests/CMakeLists.txt#L40-L52",
+          "version": "repo-lines-v1:sha256:d94bcc57573299968fddefe5b0e0f2b0ff3be4ba780d59668124e51502c625ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmNzk1NmFmOWYwNWYyNTA4YWE1N2JmZjdkYzVmM2EzOTUxMTIwZDg1Zjk2NWY3MmY2ZDJjZTMzOTViYzc2MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1YTVmZmIzMWI4YzRiMzYzNzI2MTg3NWRjYmJkMzExMTNjMWM5ZDkyN2Y3OTQxMDdjNTlkNmEzZmI2MGI0ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://tests/fuzz/targets.cpp#L183-L196",
+          "version": "repo-lines-v1:sha256:aff8389b576a7484f5dbe599c57b37cc11249efcc99d8da389ea9f01c3e2ad86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMjhiNWFkZTU0MjgyZDY1NjRiZjE1OGRkZmVhNDI2YmI3YzM5ODBmMjU1ZjRmNDEzNTczYmI1OTQ2ODY2M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2N2E5ZDRlYzZiZmE5NzRmYzg2OWZmNjMwM2QwYjAzYjlkZTkwNTBmYzUzNDEwZjM4NmRhYjU5NWY0YThkMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhNTc3Y2JjNmE4ZDY3MzE2ZmVmOWEwZDdmNTVkMzMxNzliOGY2ODg5ZDQxYWRlNzk5YmFjOGFjNzg0NjllZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwNmM4YjZjYjExNmFmOTJhZTBjOWRmOGZiYmY1YjM4NjUxNjVjMWQ0ZjM1NDMyMWE5MzFjMGExODcxNmVmMjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_81c37c205b9a4fb9a63bd20ac0bdf324",
+      "statement": "With CHORA_FUZZ_SEEDS set, a fuzz program writes its seeds to that folder and exits.",
+      "evidence": [
+        {
+          "resource": "repo://tests/fuzz/libfuzzer.cpp#L7-L15",
+          "version": "repo-lines-v1:sha256:4979525c9aea546758283c06218bda64aebad0bc152492a37b312b7184bc8d93:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJjNTMxMTdkZmRkODQ3N2EyMTg3YTEwYjNkMDE4Y2UyYmY5YzQxMGVmY2UxN2JjZmQ2Mjk4N2EyNTgzN2RjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTVhOGJlZDljODQ4ZTY4N2FhOGIwYThjMjhkNzg0ODk0NjAxMTlmMmI1MDg5ZDcyZGI3MTBjMDZkZjE4MDZiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGUyMjI2ZjBhMTlhNmJiNmYyNjI0NDhlNzI5ZDc2MzYyZjBlYWJhOTlkOTBhODZiYmViZTAzODRhZjFlOWM1OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_085961c3423549e996f263459ed1bc09",
+      "statement": "The model fuzz target skips large models and does not step models with arrival rates.",
+      "evidence": [
+        {
+          "resource": "repo://tests/fuzz/targets.cpp#L97-L110",
+          "version": "repo-lines-v1:sha256:3f22c57088c56467b3beeb46a9bcc54cab0740468be81b7e0eab793f93fc416e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkYjc3MjJkZmI1NTAyNzU1ZmE0ZWQwNDk2NGYxZmFjOWFiNTQ0ODhjY2Q0NzFjMmEzMjYwNjg2OWI5YzYxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiM2ZhMWM2YWE2YjJhMGUxMTBiYWIwMWE0NDkzZGUwYzliOWVmZWY1YThiMTU0NTJlZDlmNWM4Yzc0YTk2MmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwYzUzYzMyM2NlMmU1Y2M0MTg3YWMxMmQ0Mjc2YzhjNmMwYzQwNmZmZTM4ODZkYjM3MGMzZmE2NGM3N2Q0ODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7295d394f45414d87f50d2572fe0657",
+      "statement": "The render test is skipped without EGL unless CHORA_REQUIRE_EGL is set, which the container does.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/Dockerfile#L27-L27",
+          "version": "repo-lines-v1:sha256:9b3a06514b73863a35f3e4369b5d32dd7e87fc23199ac7f6520d5f5f6050b2cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWIzYTA2NTE0YjczODYzYTM1ZjNlNDM2OWI1ZDMyZGQ3ZTg3ZmMyMzE5OWFjN2Y2NTIwZDVmNWY2MDUwYjJjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWIzYTA2NTE0YjczODYzYTM1ZjNlNDM2OWI1ZDMyZGQ3ZTg3ZmMyMzE5OWFjN2Y2NTIwZDVmNWY2MDUwYjJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQyYjU5ZWIyZDdiYjI3ZGQyZThkZWJiZDMwOTMxZmQ3NmYzZTJlMjEzMTM5NzNmMmVhMmMyNTI0MTYxOWU1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWQ4NWE2YmQ0Njk0ZjkxYjZkOWQ3MmI4MDc2MjcwZThlYmU5NGVkYzc5ODkzNDU2MDQ2ZTkyNTIwMWQ3MzM5YiJ9"
+        },
+        {
+          "resource": "repo://tests/unit/test_render.cpp#L23-L26",
+          "version": "repo-lines-v1:sha256:a45e23efef8bb95d74910701fbc048bc7f7ad824f2b69fcf8eb6890ee4d66e91:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI0OWIwYmMxNWZjZTM2YWRlMzZkYzZkMWM3NzFmMDZmYjZkZDM1ODYzZWNiMjYwODhmZGFjN2IzZDBkOWE0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQzZGE2NTZkNjU2M2UzODRlOWVhMWU3YjFkOTJmYWE2M2Q4NDAxYjJkOGYyNjFkZTM3ZGEzZTIzNWYwZWY3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmMxODkxMGUwY2QwNjU2ODFkMTM1MTYwNmRiNDEwNmNlMTkwYjE1OTgwZGUwYTFiYzkyYjM3ZTEwZGZhMDk2NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dd96c6cfb35747e59eac461075ad3828",
+      "statement": "The parity test compares its digests with tests/determinism/expected.txt.",
+      "evidence": [
+        {
+          "resource": "repo://tests/CMakeLists.txt#L29-L29",
+          "version": "repo-lines-v1:sha256:b1e9392b998b675ca08ef78cc15eeb8a8f4d58d8b005d403044ef3a155c0f47b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjFlOTM5MmI5OThiNjc1Y2EwOGVmNzhjYzE1ZWViOGE4ZjRkNThkOGIwMDVkNDAzMDQ0ZWYzYTE1NWMwZjQ3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjFlOTM5MmI5OThiNjc1Y2EwOGVmNzhjYzE1ZWViOGE4ZjRkNThkOGIwMDVkNDAzMDQ0ZWYzYTE1NWMwZjQ3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmU1ZDM0YWIzYjE4NTU1YTU1MTFmZGVjMDAxMzFmNGY5MTljZWRjZGIyOTAyN2JjMDgzNDJmNWI3MjUyMDRiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWIzZmUzNTg5ZjJmMzVjZTk0OGIxM2ExODNmMmVhOTE0MjAyYWRjNGU0ZjM2YTllNDY2MGQ1MDAzZjA4NTY3YyJ9"
+        },
+        {
+          "resource": "repo://tests/determinism/test_parity.cpp#L202-L208",
+          "version": "repo-lines-v1:sha256:329ab7adc4600b63ffe1c2c8ea61738d6349d1dd6ca3f074d7802fb23fab1520:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzFkZDA1ZDcwMWY2YzNlZWJlYjBlNGFkNWY0ZWEzYTQ3ZjFhZWRkMDI4ZDA3ZjM5ZDYxMTYzMGY3Njk4NGJlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjcwZDVmMjJlNjNiNDY3MzQwMDUwOWFhYmIzYmJlNmYyOGNhZjI2NjNjMGE4MDVlNDExYTE0ZmE5NzIwYjEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODZjMzkzNGJkOTEyNmM0Y2I1ZDk5Yzc3ZTMzY2RjNmM4NDcyYzEyNzQwYjY0OTRkYTViMTBlNzQxNjRiMTEwNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec08f5d1edc14f55b6f249ce5efd7cf5",
+      "statement": "Python tests skip the parts that need Foundry or the CAD kernel when those are missing.",
+      "evidence": [
+        {
+          "resource": "repo://python/tests/test_audit_econ.py#L18-L18",
+          "version": "repo-lines-v1:sha256:4788afbc57a1add6cc832e2b39d688b43ebece3898204e869dbe3e9b2018e010:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDc4OGFmYmM1N2ExYWRkNmNjODMyZTJiMzlkNjg4YjQzZWJlY2UzODk4MjA0ZTg2OWRiZTNlOWIyMDE4ZTAxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDc4OGFmYmM1N2ExYWRkNmNjODMyZTJiMzlkNjg4YjQzZWJlY2UzODk4MjA0ZTg2OWRiZTNlOWIyMDE4ZTAxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzJhNDA5OGQ3NDlmZWE1NWI5OWVkMTQxNjRhMDVjMTMyNDkxYjFhNmY2MzBhNDllNDVmMWQxZWEyYjYzZDBiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODFjMTQyNmJlYTdmYWJhMDVhMTJjMWUxYzg2MGRhNjdjNjE3MzhmZmNjY2NhNGY2NzZlNGI5MjZkZWE2NmUwMiJ9"
+        },
+        {
+          "resource": "repo://python/tests/test_field.py#L18-L18",
+          "version": "repo-lines-v1:sha256:04eb9bd664f4e02862b27e96d520b45dacba698689759cead5a6799a8d7b8d7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRlYjliZDY2NGY0ZTAyODYyYjI3ZTk2ZDUyMGI0NWRhY2JhNjk4Njg5NzU5Y2VhZDVhNjc5OWE4ZDdiOGQ3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRlYjliZDY2NGY0ZTAyODYyYjI3ZTk2ZDUyMGI0NWRhY2JhNjk4Njg5NzU5Y2VhZDVhNjc5OWE4ZDdiOGQ3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWEyMTUzMjcxOGU3MmQ2ZjMxYzZhMTQ3MmY5OTg4NzY0NWEyZmM0N2RkNmYyMzQyZDRlMWUwZjFjYTBmYTFhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ4MDlmYjY2M2NjM2JlNWQ0YjExZTNmN2I1YjhmNzFmYzc3OTdhNGY0MTlmNGFhMjM4YTU5OTdiM2I3MjJmYSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

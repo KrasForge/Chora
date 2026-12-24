@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:10f92882d685750813434f918d718ba5a9eaa22fb04fd3dbb2fa36b62018ab8f",
+  "claims": [
+    {
+      "id": "claim_84f30b9d78724368a63517480cdccb41",
+      "statement": "A grid has 1 to 4096 cells along each axis and at most 2^25 cells, with x running fastest.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/field/grid.h#L13-L27",
+          "version": "repo-lines-v1:sha256:5f7eb4fe85eab7d35f03ce29393962cac6e21e625e2856af8860914229a46008:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYjE3YzZkNmFmNzU0M2RiM2RlMDkzZWY3MDY5MTQwYzJkZjRlMDcwM2M3Y2ViNTYzMjVhYTYzMWI1MTFlNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmNDU3YTBmZGI5NmI2MzEzNDRmMmQ3OTRiMjlkZTI3MWU0NjA0YTRjOWI2Mjc5NDk4OWVkYWQ0MTVhYTZlMDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OGM1MDI2YTVkZmY2NjYzNmE5ZWFmOThmZGViMjAxNTg5ZjgzYmFlN2ExNDBjZWQ1MzFlYzlmOGZlZmJiN2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_75a5709bb5ff427ba924762c34f0ef9c",
+      "statement": "A body without any way out for its heat is refused as field.closed.",
+      "evidence": [
+        {
+          "resource": "repo://src/field/heat.cpp#L58-L83",
+          "version": "repo-lines-v1:sha256:f811457a8e39c1e8cfd0d33f75d53c45bd3212f5cda450b2117848360e15ed59:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNTM4NGEyNDJiODg1NmM4NmM2ZGRlZjVhM2JjMjQwMGRmNTAxNmVmYzEzMzM1YTA5YWM2MWU5ZTgwMjg5MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NmU3NGJjNWI2YjE2ZWRhOTA3YmNhZjQ4ODQwNGFiMDFiMTA1OWMyZTdlYzllY2ZmMTQ2ODFhZmVkOTlhZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1MWQ4YmVmNGY2MGE4MDMzNWNiNzAyNzY5MWRhMjE5YWEzNzFlYjkzNzU5NWRmM2NmZjc0Njk5NzZhNDNmMGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2e54619fcb0c4d8e924d2840a7855ca9",
+      "statement": "With leakage the steady solution starts cold and only gets warmer, so it reaches the lowest stable state or passes the 1000 degree ceiling as a thermal runaway.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/field/heat.h#L43-L63",
+          "version": "repo-lines-v1:sha256:243689d4a574db484427d243fd7322193dd19608ebb36a0006034d9c7e31500a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjA5OTcwZDhlMTMwNWEzMmU5ZTMzZWVmMDYxMzIzMDUzZTg2NzQ3YTgyMmQxNDFiYjg3ZGVlYjgyZTA3NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkNjgyNDJmODNhNGYzZjJjNmEwMTk1MjVkNjVjNjQwNTAyMTUyYzZkM2VjZTBjYmUzYTJlN2E0YTA2NzI5YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjOTFlNjc5ZGMyNjEyZjBkNWY4MjM1ZGIxNGU0NWY5NGY1YjU5ZDNlOWE0OGMxYWNjZjc4Yzg3N2FmZTI1ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3YWRkNzczYWFiYjJhN2E0NWNiMzU2NzVhNjQzYjU4MWE5YjYyZjVkMzQzMDA4MDJkZDA0OGNjMTkxYzY0NjMifQ"
+        },
+        {
+          "resource": "repo://src/field/heat.cpp#L333-L356",
+          "version": "repo-lines-v1:sha256:5298e66848bd9030d81158b72be53a50d16069d73fd4aab2b15aaffd03b6c9eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MzM5NDVmYTdiYzU5MWU3NjUyNzYxY2Q0MWQxZmFlYzY4ZmJjNWQyMmZkZWI2NTBlNjBhNjZmYzZkOWRhYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhODk5NWZmNzg5MDA0YzI4ZGQzYmVkODkzMjM5NDY2NTZmZDJjYzFkYzBkYTVmZjM3NTY3YjMyOGIzNTIxNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMDI0ZjYyYWEzNjg4ZDg5MzIwM2JhNDRiYzI0NDQ2Njc5YzNjZTc2MzI0N2E5MmVjM2I2Zjk0NGI2ZWU2MGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_09fce2cc806d4f3399b659b11ec92ad1",
+      "statement": "A heat result whose balance error exceeds the limit of 1e-6 gets the status CONSERVATION_RESIDUAL_EXCEEDED.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/field/heat.h#L46-L46",
+          "version": "repo-lines-v1:sha256:6b202d5260ad9fc547b03564d2d97f5642a5567d9544527b7386d9b28397a09b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmIyMDJkNTI2MGFkOWZjNTQ3YjAzNTY0ZDJkOTdmNTY0MmE1NTY3ZDk1NDQ1MjdiNzM4NmQ5YjI4Mzk3YTA5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmIyMDJkNTI2MGFkOWZjNTQ3YjAzNTY0ZDJkOTdmNTY0MmE1NTY3ZDk1NDQ1MjdiNzM4NmQ5YjI4Mzk3YTA5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTM2MjQ1NzNjZDI0NDdhOTI0NjdiYjBjNDA5NmNjMzM5NDY2MDk5NDMzZWZiMzljOTgxN2M5ZDJmODU4NDVlNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzdmOGEwZjNiMjI4NDM1NWUzYzBlYWIzYWIzODVkYWUwZDhmMmI2MDkyZWZkYTk2NWU4NjQyOTdkMmZhNjBkZiJ9"
+        },
+        {
+          "resource": "repo://src/field/heat.cpp#L314-L331",
+          "version": "repo-lines-v1:sha256:c244ee4d53c03991903275bc383b1fc242a453403791927edc6be44ef2df59d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzN2E0YTRjYWM0MDc5NjdhYWVhZTYxMTU0MGRlMjI2ODYxYWFjYTFjYzlmYTI3NDI2NGE5ZTk2NmM0NDVmZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzMDExNjNjMzM5ZDU3MjJjMmRhMjZlMzMyNzA1M2JkMzM2Njk3ZDFlNDI3OGFlYmJlYTkyNGRmYmJiMjliNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlZWU1OTE0NTAzYTVhOGMzOTQ4N2IxY2M5ODc1OTNkZDhhYmU3YzE1NzU2NjUzZjFlZDA3NDEzYmQ1MDBkYzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_12a4d9d7effd4ddf99f9636447b91906",
+      "statement": "The wave solver refuses steps beyond the stable limit as field.cfl and uses 0.95 times the limit when no step is given.",
+      "evidence": [
+        {
+          "resource": "repo://src/field/wave.cpp#L91-L95",
+          "version": "repo-lines-v1:sha256:3c10f6ef42ffaef95389b96861d0fb48b02716bac2595dab25e2051ebd5b280c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjE2MGIwODUyOGM3NDhmZjk5ZTk2MDY1ZDYwYTgzNjM5NTZlYTE1ODMyZjFkZGMzM2MwMzNjZjkxZDA1MzE0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGMyODk4N2IxMGFmMTRlNWYyN2E3ZGJhZjg5M2FlMjczMzkzZGNkODk5NDI3YjQ3NWJiNjVhYTU5NzI5YWIzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQxOGFmNDg1Y2Y4NDRjYmVmNmU5MzExZWMyNjA4ODg4NmZiZjY4ZjI2MDIwM2JmNjliYWUwMTRiZWE5MmQ5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2IxMTQwZDk1Y2FhNzFkZTJkMmM5MTEyMDEwYmYyNTg0ZWE5ZGM3YTYzYTAwNjA3N2QxYzNkMTZhNGI1NWQ2MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f61d96592b2b48428979339423ac6b66",
+      "statement": "A wave run stops when its relative energy balance error exceeds 1e-9.",
+      "evidence": [
+        {
+          "resource": "repo://src/field/wave.cpp#L205-L216",
+          "version": "repo-lines-v1:sha256:3a8fed3cfe9e4ca892fd1cae81f3edcaa85e81755b0b3eaf77db27d2af9ea9e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlYmZkMmY5OTAzOWQ0ZmY5NzAxYmIyYmZmN2I0ZTlmYWJlMjM2OTc4MmVmMjM0YWI5YmUzYWIwODE1M2E0YzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3ODU0NDY5ZmNiNWVmMDUxMmJkMzBkYjE0MGEzYjA5NmIwYWNkNjA4OWEzNDM3MmMyZTNmMGQzNDdhMWNmYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmYTkzYThkY2ZlOTU4NzZjYThlZWFjMmIwZmNlNWRjMTg4NzhkMjU5MDdlNGQ3NzQyYzgwOTEwMzhmNTZhZmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_818d5524b89641968ce6e88fdf65af3d",
+      "statement": "A part's limit applies to the junction temperature when a junction resistance is given, otherwise to the hottest cell of the body, and the report says which.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/field.py#L60-L69",
+          "version": "repo-lines-v1:sha256:3907f928a2858993c056c62cbf67a2aa7ff94e584eb700c31b839171f36ce207:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4OWQ5ODI1M2UwOTE1ODM3N2RlZDk0ZmRhZTg3Y2M5MDdmNmM1ZmU1MGY2OGE1ZTIxNTEwNTQ3ZGUzYzJkYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZTZlNzA5NDAyN2Y4NDdjZDg1MGNhNWYwZjIwMWFhOGRlZGYxN2NmMGQ4YTRkZjRjODBmNDc1NTgzMzZmYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlYWVmNWM0MjE5ZmJhYjQ2N2Y0OWU5YzI2MWE1MWI5OTUwM2ZjMTRlMzYxYTRkNjc1Yzg5YTRjNDdkMTVlMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNDcyYjA5M2NmZjY5OGMyNWY0NzJlMjg5YzY5ZDY4MjIzZGQ5YmFiYzljNGMzNWU2Y2QwNDhjZjZkNDIzNjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_21f283235315444ab7f6450c96035260",
+      "statement": "STEP files are read in a separate process with a 120 second timeout, a minimal environment and a memory limit; CHORA_STEP_PYTHON selects its interpreter.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/_step_worker.py#L10-L16",
+          "version": "repo-lines-v1:sha256:c5761a5505cb9de3064cc8218444cd23d8152561067dedc846c2092f5c240877:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRhNWM2NmUxN2IxNDUzOTc4MzRiOGM4NTRkYzQxOTNlMjEyNTE4MGE4OTk2YTE0YzMxODgzMzI2YjJlZmJjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA2MmU1OGVhMGIwZmQxOTViYTA3NjYxM2I2MzBkNTllNjdiZDQ3MGJiMTllOTdhMjBjOTAyMzY2ZTViYTBlNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmVkNmU1ZmE4MjNiNWVkZGJlZmRkZDM4YjZjODY1NzRhOWU2MDZiNDg2MGQzYTEyZjczZTIwYjgxZjUyNDJhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2FjM2M2N2E0ZmY0MmU3NjY5ZDVmMzJlNjJkNWE0NjRkZDkyZWJjZTI1ZjNjNWViNTQ2ZmEzYjdhOTYyMGRlMCJ9"
+        },
+        {
+          "resource": "repo://python/chora/step.py#L14-L38",
+          "version": "repo-lines-v1:sha256:6563df21ff3492c93aaa7f0c2e644f5e2bca3a0533c168fc1770c3d5e0407662:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YjE3OThiOGM3NGY3ZTg0Njk4MTVjNTE5OTA3NDI2ZTQ1ZGNlMWM5NjgyNWZmNDBkN2Y5YmE5OTM5YTRjZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1NDAzYWViMmViNjhjZjU3NTE5M2ExMTE3NzU5ZmMxOWRmNzkxNmI0ZjI4Y2ZmZGY5MjE2MmI0MzBhYjk5MjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmODFmMGYyZGQ0ZTNhYTg2ZjkzM2FiYzllMjIyNjA4MmIyMTY1NGY2MjAxMWEyNGUwNmQ0MDliNTdmMjJhNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3Yjg3NTlmNWUxNDczNWI0MDRkMTgzNWMyYmJjZWMzOGU5MmFmNTc2Y2U1YzY2MjRjYzlmNjU5YWM0MTEwN2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f2306dc73934053b91af2d943342757",
+      "statement": "A board check refuses solids without a material and powered components without a solid, by name.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/bridges/morphe_thermal.py#L26-L36",
+          "version": "repo-lines-v1:sha256:09ba2b3363e32e12b9c369560de5887e365ac3038a8361e2bf29eb6d61744ac0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhY2Q5Y2NiYTJhYmVlYTg0NzEzZGZlMzczMDExYjAzMjhhOGFjMjIxOTk4NThhZWRkYzJjYzQ4NWY3Y2Q5YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MWYwZDcyMmRmMWFmNTczNGZlNjFiZTUzMmQ1NmQ3NzcwNzkxMGI5ZGRjMzgyYWRhOWE5MTg1NTFhOTgzMzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMDBiZTIzYjk1M2Y5YmI3NWI3YzdiMzc3ZDY5YWFiOTFmODY1OWZmMzE0YjI5NjE1M2Y3YTBjOGQwYzdkMGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyNDgxZjljYmY4N2VmMDgwOWEyYTA1ZWFhMmMwNGI1YmQ0MmNhYjE3MDYwZjE4OTRjZjEzYmRmM2ZjN2RkOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_39748350be5044cbab59ed9602e6de1c",
+      "statement": "The voxelizer refuses a surface with a hole as voxel.open.",
+      "evidence": [
+        {
+          "resource": "repo://src/field/voxel.cpp#L60-L60",
+          "version": "repo-lines-v1:sha256:7992ab94b3045c842d4a2fa86ecafaaa2402cb4d7383136b1bd06a4abe0c3d22:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5MmFiOTRiMzA0NWM4NDJkNGEyZmE4NmVjYWZhYWEyNDAyY2I0ZDczODMxMzZiMWJkMDZhNGFiZTBjM2QyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5MmFiOTRiMzA0NWM4NDJkNGEyZmE4NmVjYWZhYWEyNDAyY2I0ZDczODMxMzZiMWJkMDZhNGFiZTBjM2QyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYzZTM3ZjY3OWNkNjY3MDJiNzFmM2Y5OGQ3YjJiNjJlMDAwYTMzYWRiNDg5MTU0N2M2NmE5MmQ0MTI0YjE3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWQxN2I2Y2FlNzkxOGNhYmYzNzUxYzIzYmIxY2Y2Y2I3MmFiOTlkNDRlNGQzMDEyZTg2OTc1OGNjMzQwOWJjNCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

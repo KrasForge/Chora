@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:55a95f1225f4b9f6917a20fef15140d2de1f321ac26e55d17770af9194e8422a",
+  "claims": [
+    {
+      "id": "claim_cd659a0c22ce4af082e875479e0f63a3",
+      "statement": "Every grid combination runs with every seed, each run stops at its first breach, and the result does not depend on the number of threads.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/dynamics/sweep.h#L11-L34",
+          "version": "repo-lines-v1:sha256:3f40fbeb4dfd71bd179d9cc79eab28dceb61f2b655a446bd6c26702735494559:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZDZkNjEyNjIyZDkzZjFlYzUwYmVkMjVlODYzMjc2ODlhOTllZjA2N2UzYTU3ZTAwY2Y1MmMwMWUyMzk4NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0ZjQxZTYxMGQ1MmU3YmYxOWJiYzEzMDZmNjY4ZmMwYWZiZmQ0OGVhNDA5NjJmZGRhNzgwZjg0NmU5MzQ4ZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4OTFlYTU1MmQxYzJhYTA3MWQ0ZjZlYzEwNGExZjk3ZTQwNDkwZTJjMDgzZjJiM2I2ZTg0YzQwNzUxZDQ3MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjZmNhNDdlNTZlODBjN2Y1YzMwMWZlM2Y1NmI0OWI5ZDYyNDE2ZGNkZmEwNTc3MWJmMmYwZDI3MzE3NjRjZTAifQ"
+        },
+        {
+          "resource": "repo://src/dynamics/sweep.cpp#L34-L67",
+          "version": "repo-lines-v1:sha256:ef5fa7cb937398f29473baea083eb03c6130101c6665b9590cadea8332acc6e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzN2QyZjFhNTUwMzU3MzEyMWRhZGFkZmRmZjY2NjUyYjRkZDNlMDFjYjZjNDIzMDNkMTM4NTA3MzAxNmFlZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2YzIxY2VmOWYwYmIwMDNjZmYxNTNhODRhZTY5NWYwMDk5Y2MzODI0ZTNlNzY3MjEzNmQ4MDdjMGU5MDAzODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExZTk2MjRlZTFmNTYwMmZiMjhjYjM1YTMyNTVlYjM4NmI1NjFlMTA3YmQyOGU3NWZhNmY3ZGFjZThkMzVmZjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_913cc27e757d463882aa74450bede87b",
+      "statement": "A receipt is approved only when no run has untrustworthy numbers and the breaches stay within the allowed share.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sweep.py#L119-L142",
+          "version": "repo-lines-v1:sha256:45599229aebed1b5055cb4cce4718e7b5dc64d0a365570cf40500cbef80174b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ODBjM2UyM2Q3ODVkZGFkNTA5ODI5YmMyYWMyMzcxYWEwZDY2Y2EyZWU5NzQ1ODZjNWMwYzRiNTEzYzc2NTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxYTdiZTQxMDU3ZDMzYmI3MTRlMDNmZmJjY2QxY2YxNWU2ZDdlZmVkNjA2MGFkZTE1NTQwYjZhZWZkODJjM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2YjlmYWZjOWJjMDg0MzY2NzBjYzc2MWVhN2VjMTA4MzViMDJlYTMyZmYyMzcxZDliNTU5MDVhMjU0Mzk1NWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d963dc8b3094465bbb7030f380688656",
+      "statement": "explain() holds one shock or safe-valued parameter at a time from the window start, and tries pairs and then all together only when no single one prevents the breach.",
+      "evidence": [
+        {
+          "resource": "repo://src/dynamics/sweep.cpp#L76-L113",
+          "version": "repo-lines-v1:sha256:ec0a6de30d2ee097909a67fba5b81d0c3a2025bb6362f6398f902e4283154265:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzOWNjMDIyZjdmY2NmOWZiNzRjMTY0NzFmMjMwOWE4MzIwYWMzNTc1NGYwNDA2MTZmM2YyZGRlY2RkMmQyNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZGY1MTdlZTI1NDQxYWVjMzZjOTdhZGE1YmY2MmVkYzEwMjM5YTk5NDNhZDdkYjg1ZDJlNmNkODE1MmZiY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkMDA0MTNjZjMyNTUxZmVlMzkxYWI3YTc5NDU0NDk0YWQ4OWU0ZWRjODllZGQ2Yzg2NGIyNzA4NmU5NTQwMTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b69e31786d064998b0332942a1238e05",
+      "statement": "explain() reduces the failure to the fewest shocks and a shortened span of ticks that still break the same invariant.",
+      "evidence": [
+        {
+          "resource": "repo://src/dynamics/sweep.cpp#L115-L156",
+          "version": "repo-lines-v1:sha256:76fed7aa2fb6ec051b5792eb74432b6fe62e0ea111717b6cbc9df2ed1f8fca98:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NzEwYmI4MGNmNTIyZmM1YjY4ODE2NTI2MmZlZTZkNzU2MjkzMDhjYmJhNjk5NDc0Njc4NzAyOGMzZTU4NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMTI0MTA5MDZkYTM0NGI5YmU3NmZkM2RiYTFkN2E3YjBlNGEzYTg5N2JiZTJiNTEzN2IxOTA0M2I2Zjg3ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0MWQ4ZTk5Mjc3MGEwMWQxNjU3OGFjZjgzZDEyY2MxMDQ4YzYyOTNhYjI1YTRmYTBhZDVmYjRjYjExZGM2MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhZmFkZGJmNzExNmY2ZGNiMGU3MWIyYzEwMWM3MGNjZTkwMzc2MDgzNWZiM2I4ZDdlMGUwMjNjN2Q3MWE0OGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a00e5dbc5c964f67a2986d87c96c3d59",
+      "statement": "receipt.json is written last, so its presence means that the run folder is complete.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sweep.py#L1-L6",
+          "version": "repo-lines-v1:sha256:efde0f4deed30ad7488632fbeb4659f45bfef0e1b0b6a9f8cb3c387409ddca16:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QwYjBmODJlOGNlODk5NTEyY2ZkNWYxZmM4YmM0Y2Q1MGI4NjgyODA2MWIwYzI1Mjk2YTk2ZWY0YTU1MTU4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNmZjQ0OGQwMzljMjUzYWE0ZDBlMTNlNDQ4ZjJlNjA4ZjliNTA1ZWYwZGUxNTc5NmI0NTkyNGQ0OWEyZmI4MCJ9"
+        },
+        {
+          "resource": "repo://python/chora/sweep.py#L71-L79",
+          "version": "repo-lines-v1:sha256:bbdd27320974f74f1771b8423fcfa99c703b32b0dc8704c61d4e69465cf17624:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY3YTdiZDExYjc5NGViMTk0YTEyZjdjNzA3OWU1MDE1YTA5MTY2ODQ0YmE0MWM0NGJjMjQ3Y2QyZmExYzk5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQzMmE2NThiODcxNTczYWQ5YTAzZTVmMjQ5ODEwNTBkOGY5YTUxOGIxMWZmZGIwNDhkZDY2NGU2NDIzNTBjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGJmMjZjYTVmZjNhNjVjZDQxYzYyY2YzMDVjNDQ3Yjk4Y2Q1ZjUwMmI5NGE4Njc0NTI4YTNmYjljNzVkZjE4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2YyYjhlNWFhN2RkMzU1MDBkMDZkMjBmNzU1YWJjYTdkZmQ2OGY0NTM2YTJhOThjOTFjYzA2YWM3NDVlNzA3MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb0167325b5945758a5409dcde35ee95",
+      "statement": "Verification checks the signature, the digests of model, sweep and trace, the verdict, and by default replays the sweep on the same engine version and compares every field.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sweep.py#L185-L207",
+          "version": "repo-lines-v1:sha256:eb4a32f6ea73b803313dd47c80e87b4f6c843b645d10573095312f63326cc1a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNjBjOWIwZjFhMWNlZjcyYmRmM2E2OTViNmNhZGIwNTc3YzE4MTI3YzQ0OWU3YTg0NmJiY2E1ODc2MGIxNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNjdiNTkzNzVlODM0ZTE2ZjUzYjliMmVmMTU5MDY1M2E5ZDQ1ZmY2YzBhYzQ5MTNiZTgzOTYwZmM5YjdlOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmYTBlMTM0ZTA1MzQ2YzEyODBlZWQ2NzgxOTQ1ZGMxODA0NWQxZDAxMzUwMDY1ZmM2MjIxYTIzZGEwOTYxZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c05d08c4e794b9891f74a54e7a34f42",
+      "statement": "verify_run does not read results.arrow, so a changed results file is not noticed.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sweep.py#L185-L207",
+          "version": "repo-lines-v1:sha256:eb4a32f6ea73b803313dd47c80e87b4f6c843b645d10573095312f63326cc1a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNjBjOWIwZjFhMWNlZjcyYmRmM2E2OTViNmNhZGIwNTc3YzE4MTI3YzQ0OWU3YTg0NmJiY2E1ODc2MGIxNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNjdiNTkzNzVlODM0ZTE2ZjUzYjliMmVmMTU5MDY1M2E5ZDQ1ZmY2YzBhYzQ5MTNiZTgzOTYwZmM5YjdlOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmYTBlMTM0ZTA1MzQ2YzEyODBlZWQ2NzgxOTQ1ZGMxODA0NWQxZDAxMzUwMDY1ZmM2MjIxYTIzZGEwOTYxZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_33383e80410245cca8ea30d43997c104",
+      "statement": "Digests and Ed25519 signatures are taken over canonical JSON in which 1 and 1.0 are written alike.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/canonical.py#L1-L5",
+          "version": "repo-lines-v1:sha256:52be251da39b4de8c8198354b0cc1689043d44ee1a2cd668aa0e05197a6a0b67:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODI4NTlhMWM5Njc3Njc5OWVhOTE2NmY4NmI2YjU2YTBkYTM2NDhiMTU1NjkwZDNjMWRmZjRjNDRkYzQ2OGI1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDUwMmViMjg5ZTg2YTJmNjhkMTU4YmRkNTNiYTZkNmM1NWM2M2Y3MDg1NGYyYzkxODUyZTNjNjZiYmU5MGJjZCJ9"
+        },
+        {
+          "resource": "repo://python/chora/keys.py#L60-L76",
+          "version": "repo-lines-v1:sha256:1d57256ab646c06f83c27fc8e233f007c16584351d4e8895f0f597d9896cbdff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhOTA3MDdkMjI4MGRjNWExMGQzNDRkOTNmMWNmYjcxYmQ3YzU0ZmYzZDVlOTJkYzY3Yzk1NGU5NTk0MzcxNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNjM2MDhiMjMzZWFiODRkNGY3N2JlMWI2ZTgwNjYxODRmYThjZmFlMThjYzMwZWFjZDA5MDNiMmZiNWIzNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhMmI3ZDVjNDlkOTZhNGU4ZjliMDExMDVhNTU3NzE5YThmZGU0Y2QzM2Y5N2EyZTYzNzg5ZGNkNjNlMWUyMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

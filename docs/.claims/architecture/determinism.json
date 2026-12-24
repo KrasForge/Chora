@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:48b2f6805f376eb03334fdf7dd29b5dfe85b5d7abfc6c9335c1b8111852685ff",
+  "claims": [
+    {
+      "id": "claim_0478ff867b2442dfa35a9a2732b267bd",
+      "statement": "The build stops when compiler flags contain fast-math or FP contraction, and compiles with -ffp-contract=off or /fp:precise.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L11-L32",
+          "version": "repo-lines-v1:sha256:3e5abe833398947bfd51bd69372156667788800c4916a11d4d6341d48a0c0358:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMTZhMzRiNTA4MmZjM2UzZTE1YWU1ZTkzM2YyNzUzMzE1ZTNhYTAwNjllMDA2OTgyNjQzZWRjZWVhNDkyZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjYzgxMjBjMGE3NDM4NmExZGIyMDE1NGNhNTUyMzYwYTE0ZTJiNjJkNWI0OTVlYWI4MWZhMGYxMjU5ZGVlMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExYWI2NTg3YzYxMjY5N2RiODhmNjg0ZDZjM2Q1MmY3NDA2MDI3OGRhNWVhMTJkYzY0MjEwOWVlMGQ5YzIzZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_230efe3864b44bf8b1fad535728ee9f2",
+      "statement": "chora::math computes elementary functions from correctly rounded operations only, so results do not depend on the C library.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/core/math.h#L3-L5",
+          "version": "repo-lines-v1:sha256:fdf55276b11b63b472882eb6cff4a4852ef1783b42d15f7c92c49591c868b9ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdhMTIyOTE1NzJlYTdjMmQxMzQwYWUxNjRjMzNkYTMzZTFhNDc3MGM3ZmEyYmRkY2VlYTIzZDNiNmIwMGNhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRhMjVmNjA1ZGZjMzRjMWQxYmE5NjM5ZTdmZThjODA2MTAyNDg0NGEzYjA2MDViMmM4YzNhNDQ3NWRmOTczYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzZlOTIzMGVjZmQ1YWQ1MGJlMDU3MGVkMjFlMTYxMzkwMTcwY2VkNjFiMGJkNTNjZDE0MGIzYWZlMjg2ODQwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGZiY2E5OWNkMDhhMGY3MmFmMzJmODIwMmFlZGJiMDAzZTY3MDQyZDM2NWQxODBhMGI1ZjFjMTJiNDFhOWVlNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_85f1116a6ad8458c830b0d1797198d2f",
+      "statement": "sin and cos answer NaN for angles beyond 1,000,000 radians.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/core/math.h#L45-L52",
+          "version": "repo-lines-v1:sha256:09cc75078c574c9c3f0003d395d1c54c33dcb3b744e5bf4de3d5b9e6fb04ae43:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2Y0YTUxMjkwZDg2ZDliMzlkMWVjYTBkMTFkMWMwZjU5OTMxMzg3ZjViMzM1Mzg2MWIyMzVkNTUzMmViYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOThkYTIxNTFiYzE3OWY5ZDY3M2QzMTRiMzY4NWRkMzM3YTM1YTExMjFlZjQ5ZjdjZmE0NGZkZTVkYWQzODQ5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQxZjA3NDgxZTg3YTVmYTg4MDkwNWMyMmI4MjVlMjMxYmY2ZmI0ZDg4YjY1ZDE3ODM4YWM3NmExYTExYzMyYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0bbfc38a178467ca0f53e5ae474f3a1",
+      "statement": "Every combination of seed, stream, entity and tick has its own PCG32 sequence, so draws do not depend on the order of work or earlier draws.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/core/rng.h#L10-L32",
+          "version": "repo-lines-v1:sha256:3f6366727814726bb3d07600b38fbf279d009b8802a1e923b17bbf2bf7f90dd2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYTNmYjU3MGQwMDRhMDhiMTljNWQzZTllMTU0YjNkMWE3YjJmMDQ3YzIyNTJhYTc5YjFiMTljMDcyYmZhNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiY2I5ZWJmNjdiOWY4YmViMWY2MTVjZDA5ZjE1Zjk2OTU2MDNiMTc1ZTczZjUxN2M5MzdlNThlYjgwYTc5NzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNDg2NjBmOTVlZTFmNzg0YjlmNWYxMThlMDBhMmEwYzM3MTZlMjdiMjBkN2VlNDRlOWIyNTUzYzI5ODg3MTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4af8b656af8d4788a7cdd6425d0b97bd",
+      "statement": "parallel() lets a callback write only what belongs to its index and uses one thread in WASM builds without thread support.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/core/parallel.h#L13-L22",
+          "version": "repo-lines-v1:sha256:3be72749654de6d93ba5a2d2a710daaf7ec3cc7ab477e5a3beb02d83442efc08:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2NTMwYzhkZGE3MGU5MzNjMDc5Zjg0MWY0MzQ3OGIwNzRlMGY0YTgzMTRkZjdkOWE4M2ZjODExNzBjNjZhMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmMzFhN2EzYjgyODk0MDA2NWJlZDhmODMxMThmMDdhOWRkYThiMjhiZGM0MzQzYWFhZTdlM2FjMTY0YjJhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MmM0NzFjY2Y3YzFkNGVhNTE2MGIxY2Q1Mzc3MjUyZTlkODYzNWYyMWQyZWI4Zjg4OWViMjllZDA1OWRkZmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_17f60f09df2f4ec599a23e6e3435fc92",
+      "statement": "All columns of a world lie in one buffer aligned to 64-byte cache lines with zero padding, over which the state digests are taken.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/core/state.h#L12-L17",
+          "version": "repo-lines-v1:sha256:4b7afa52e15d1019ef948fb7c48ce7819d6d6564f3319beb328b1b6f8d1d2c73:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQ3MTZmMTFjNDgwYjFmNzMwZWRhMGM5OTdmNDg3NWVjZWU5NDZjNTBmZGY2OTQyMjg0NTZiMDk0MDU3MzEyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNlMDBiYmI0N2E5N2FkMThkM2E3NzBmODM4YTk2OWQ3MjljZDdjZDVhYzYzZWJlYWZiODcyNTI3NWExNzMxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWVjNDYwZDFjNWNjYTMxNWMyYTJmYmVhOGM5N2JiM2EzYzBlZTg3Njg0NGUzMmZlY2MzODJmYjdlN2MwODI5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWEzZGJiYmY4OWViZjk5YTZmNjI4ZDI3YzdkOGZkYWU1YjQwOTQ0NmIwMzBlYmUwNGM0OThlMjdjNjY2MWRiYiJ9"
+        },
+        {
+          "resource": "repo://include/chora/core/state.h#L67-L71",
+          "version": "repo-lines-v1:sha256:d41d8ba802f8708a128d6a739dca4bad9d6f0a6848f8c2aa047840f2d2e755c9:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ2NGYxOGEyODgzZWYyMDlkZGY2MDU5ZmVjNzBkMmZkMGQ5Yzk2ODM4NzRkZDJiN2YxMGM5M2EwNzg3YmQyYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzE2NjcyMDU3NDE5OGRkY2UxODcwNjYzZTgwZTM2OThmN2IyMWE4YWVmOGQyMWVlM2U2MDhjNjhjNzNmNWY5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY5NWUzOGM2OTFmMTQ4NmIxMWI2ZjZlYTRkNDU5MmJkZTlkY2VhODYyOGM4MTgwMGU2MzYxNTk0YTQ2MDZjZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQwOTBhMWI1MWRhMTJlYjI0ZjcyYmU0MzJlYTFmZjBlNzQ3Y2VmZWQwNWYzOWZjNmQ0MTM3MjI3YmJlZjBiOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf0b560851c747949e44dea15004d2b8",
+      "statement": "The rewind log stores one keyframe per segment, 128 ticks by default, and exclusive-or deltas of changed cells for the other ticks.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/core/rewind.h#L11-L25",
+          "version": "repo-lines-v1:sha256:51d0a99b549cf6b6b33461bf0a126d6f6884a135600cf3ca10107d40e99c649b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExODgyMzMzZDEwNGNkMDU5ZmI3NmNjMmRiYzZhYTQ2MWQ2MDBhM2M2YWE5Yjk3MDcwMzVmYjM4ZTA1YzgyMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmMzFhN2EzYjgyODk0MDA2NWJlZDhmODMxMThmMDdhOWRkYThiMjhiZGM0MzQzYWFhZTdlM2FjMTY0YjJhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhYjA1YjZmODRiZTM3YTk2NjRjZWU3YjIzNDQwZTkwNDUyYTAwY2IwODVlMGFlOThlZjhkY2I3YmU3Y2NmNTYifQ"
+        },
+        {
+          "resource": "repo://include/chora/core/rewind.h#L81-L95",
+          "version": "repo-lines-v1:sha256:3f3d75e626b01bd1dbe64dd046cc2f2fc9802ff83f3142fa4ca99732371f7368:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZWQzYTgxOGJiNGZhMjY0ZjU1Mjg4ZmIyOTdkZDBkN2I0MWI0MTI5OTFkMjc1Nzc0MmJlNzg3OWY1N2IyYzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmNjRiNzY5YzQyZDMyNGY4ZDYwMzg4YzhjNzBhZDE0YWJkNWUxNTM5ZmM2MWYyYWMxN2M1NzMzNzI4MjU4NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjNDAzMzdkOWJhZTI0NDY5NmExODIwNTZkOWUyYzA2MmQ5ZWJiMjUyMGM2OGU4MzI2YjljZjc0NTQ3NWY0MDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_29916437682448b7b9443a1d8d288364",
+      "statement": "The parity test covers 10,000 ticks with 50 jumps back, two example models with three seeds, graph results and field results, and compares its output with expected.txt.",
+      "evidence": [
+        {
+          "resource": "repo://tests/determinism/test_parity.cpp#L1-L2",
+          "version": "repo-lines-v1:sha256:37b9a34e4cba1ac474fd21d2dbf0363b092ea938d64c59d747eaeaf9eedf58ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWQ3NDM5ODQ5OGE1NGRhMzUzMTFkZDAzN2Q5MjE0NjA4NzQxNTQ4MzhhYmRmY2JjNDAzOTQ1ODhjZTdhODJmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZkMWJhZTlmZjBlZjI5YWE1MjM4ZWQzNmE2NzkwYzYwNDk2YTAyNjMxZmViODA0NWUyZDc1ZjhlOTMwOTgxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2FlN2Y1MmQ2ZDE5MDIyNzM2NjJhZThhNGEyZWYxNDg0Y2ZjYzY2ODdmYWRiOGMwNTQ3ZTNkYzk2NDQyZDE4YyJ9"
+        },
+        {
+          "resource": "repo://tests/determinism/test_parity.cpp#L170-L178",
+          "version": "repo-lines-v1:sha256:1d632a281c1ba2c41da8c0b7b3291cbf82ce69bd57ea9df253559f130d549f7c:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJhMmNmZmVhMTA0MzhmNWZkZjU1ZWRkNDU3NGFhYzVjY2UyZjNkMjk2NjhjMmQzNWQ0OTg2OTM1ZGFiYjNiMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGZhYzM4Yjk4YWJiYmFiMjIyNmVlMTQ0ODVmMGZiY2Y3MzIwZWU3ZDkwYmQwZDFjMGZhMzRkNTYyYzEzZDJmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGIxYWY4YmE2MGM0MzkxODJiNTE3ZmYwZDkyYzZhODk4ZDNmYzgwYTFiZTQyNGJiMjNkNGZhYzQ1ZTE2MjI0YSJ9"
+        },
+        {
+          "resource": "repo://tests/determinism/test_parity.cpp#L196-L208",
+          "version": "repo-lines-v1:sha256:43f50611dcbe94e8a5fba629401ebbe4ac0e24d1ae9fe8e9e82039f457835ef9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNTA4YWNjZjExYmQxMmQ3ZTE5MTk4NmZkOGQ2NGYyNjgyYjhhYzM2Yzc2YTgyYzg2ZWQ4OTg4NzUxZjA4MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxNzY0YzgwMWZlNzhkYzQ5OTIzMTY1MzU0ZjQwN2M1YmZlYWEzOGQ5MzQ0MGMxODcxNWZlOWI3YzlhZjA0ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2YzM5MzRiZDkxMjZjNGNiNWQ5OWM3N2UzM2NkYzZjODQ3MmMxMjc0MGI2NDk0ZGE1YjEwZTc0MTY0YjExMDQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

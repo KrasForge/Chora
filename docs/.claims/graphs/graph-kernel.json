@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:284c09cab73a3bdb687268b6305132419795e0a39a3e106e955a50859535b671",
+  "claims": [
+    {
+      "id": "claim_3f6aef4a55a447149053a3e1ba6087b9",
+      "statement": "Nodes are numbered in ascending order of their ID and each edge keeps its table row, so numbering does not depend on how the table was stored.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/csr.h#L11-L23",
+          "version": "repo-lines-v1:sha256:36b362bafc3bf6cfd3979c3d11f3a3de4af8eb92466629548125dc46e05d61a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzY2IwMzZiZjNjZTE5MTY5NWViZTE5YzZmYjQzMzA1ZTBkODYwMzI1NGMyNjUzNWM4ZmE2YzZhYzI0ZWI5MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyOTAzMzBmMjg3ZmY4ZTA2ZTk1NWU3Mzc4MTA3YmMwZjM3ZTAxY2NhODYyNDJjZTZkNTNiNWE0YjUyMGJiYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxN2Y1Y2IzNzk5YWFkOTIzYTA2NWM1YzQ5OGViMzFmMjAwOGEyYjIwYzVlYTA1ZmQ2NDc4MGMxZDI3YWU5MjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_13d3554bb73943789087a4c6f1092572",
+      "statement": "buildCsr refuses mixed ID types, missing IDs, non-finite weights and more than 100 million edges.",
+      "evidence": [
+        {
+          "resource": "repo://src/graph/csr.cpp#L147-L172",
+          "version": "repo-lines-v1:sha256:0d31d5aa0149dda9c9c63642124e3e5d7d6db4434acf04004b187686caafa279:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMDAwNzBiZWQwZGMwMmVhZDEwN2FlNDcwMmQzMDhmMTVlMzZiMzIzNjdmNWQ4ZmEwNzdlOTA2M2VhYWI3MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhNTc3Y2JjNmE4ZDY3MzE2ZmVmOWEwZDdmNTVkMzMxNzliOGY2ODg5ZDQxYWRlNzk5YmFjOGFjNzg0NjllZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwZmQzMWE4YzVhNTAyZWNkYTczNTFmZDc0NjhjZjUzNjkzMzRlYWM5YjY2ZTJlOGIxZTFlMWU1MjE5MTA4MDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_321de902c6574be79f5e35b59ecf017b",
+      "statement": "Filter expressions use the model formula language without units and random draws, and refuse text columns and columns with missing values.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/edit.h#L11-L14",
+          "version": "repo-lines-v1:sha256:fb2800e09978c32086ed82ac50d0dff96fa38ddec84173b1e32197fec6a96062:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY2OWVjNzc4Y2Q2ZTIwMmQ0MGMxNGM1N2QzNDI3NmFjODQ0NTQ0YjNiMzcxMWMxNDBhMDkxZWZlY2RmOTNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmYzZmVkZDE1ODFlYjdkMjk2NTdmMDIxMTc0MGFjMDMwNDI3YTE2NjEzNzI5ZTZlNDg5NDY2MjQ3N2E3YmQ5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTI5MDMzMGYyODdmZjhlMDZlOTU1ZTczNzgxMDdiYzBmMzdlMDFjY2E4NjI0MmNlNmQ1M2I1YTRiNTIwYmJiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U4ZjdjZWNjZmVhOTY5NDlmZTQ0NDQ5MTEwYjNkN2NhM2UwZmVjNzkyNjA2YzEwNTA0MzE1YTA3NmJlOWJlMiJ9"
+        },
+        {
+          "resource": "repo://src/graph/edit.cpp#L11-L38",
+          "version": "repo-lines-v1:sha256:899eff493fe9cd6e3f7aff3f241fc35d43a554a716eebf1e15e115c50ffff3bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMWE3YWYwODU2NDc2M2RjMGFkMDEzYTlmMDI5NGRhOThiOTE5ZDUzNDQzMzk5ZWRjZTg2ZWYyNGEwNDgzNzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyOTAzMzBmMjg3ZmY4ZTA2ZTk1NWU3Mzc4MTA3YmMwZjM3ZTAxY2NhODYyNDJjZTZkNTNiNWE0YjUyMGJiYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MmQ0NTRmZWIxNmM1MzU1MDMzOWE4NDE4NTc4ZDc0M2M4MTMyYmIyY2I2MzZjZTdlZGZkZmZmYzJiYzAzNGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3df7297da334c2188c2884a91909d62",
+      "statement": "A filtered graph keeps all nodes and their numbers.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/edit.h#L15-L16",
+          "version": "repo-lines-v1:sha256:34d91bdc3a3059377abbcea9dcb3ec176926430bac203ac308ac8f2bf8ed3979:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIxNTQwYjFjYTM4YTNjMTQ2OWMyMzAwYmUwYjFhZDA2MGNkYWI0YmI4Y2QxNWY3NjcwZjZkN2Y4ZTRmZTE4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE4NDAyOWIwMjRhYzA0ZmNmNzY0ZGM1ZmNkMzhiNTU1NzZkODg0OTMzMjI1NTQ5OWM1MDM2ZTQwMDJhYjE4OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY2N2UzZDQzYmJjZWVjMWQwZmQ0YjcwYTIyMGUzZDI5MjBmOWZkZjg1ZjA3ODRmYjNjYTE5MzU3ODg2NWJmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzI2ZTNmMGRlOTBkM2QzYzI3ZWVjZGMzMWY5MWFmYTZjZTYwNjYwN2Q0YjlhY2Q0NzM4Y2RmZGUzZmQyY2ZkMyJ9"
+        },
+        {
+          "resource": "repo://src/graph/edit.cpp#L61-L77",
+          "version": "repo-lines-v1:sha256:faa618501a8f787994ec12ab0824e74aa8464e81cdc402dc728e70143d5611ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MDU1ODhhNDAzY2ZiNDE1ZjFjZjUyZGY4NTYwOGYyMjgwNDIwMDY5OGEzODZiNTkxNTFmOTFhMWY0MjczYmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiNzFiZWEzYWVkNzFmMzNjYzg1YjQ5Yzg4MjY1MDFiMWQ0Y2QxOTAyMzEyZmJiOTM0YzQ5NDhhZTU5YTZmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0NjZjMTU3NGRiNDIzMGU4MTllZGE2YWMyY2M3Nzg2MjQ3Y2NkYjc2ZGUxYjZjZjkyNTA3ZmJlM2UyNjdhMzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_611dadb4a3414edcb9a115f121632a23",
+      "statement": "EditedGraph has a fixed set of nodes, gives each new edge the next free row and merges changes when graph() is called.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/edit.h#L18-L27",
+          "version": "repo-lines-v1:sha256:568d13676debd8253ffc38c04f8506a2a5c0cbb9730e80f9f145887a5be9f62b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNTU4YzJhOTBlZWYyYjNjZjMzZTYzM2Q4NTlmYjcxNWM2MTdhYzVjNGIwYzM0NmQ5ZDdmMzFmZDVlMDY5ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NzI1ZTYyZDU1YzYxNWViOWEyNGM3ODE2MGE5ZDliYjViOGVhMDgxOGI3MjQwNWYxMWIzNDU3OTdmZTY4MjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlOGY3Y2VjY2ZlYTk2OTQ5ZmU0NDQ0OTExMGIzZDdjYTNlMGZlYzc5MjYwNmMxMDUwNDMxNWEwNzZiZTliZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZDk4YzhiNGMwOWZhNjBlYjU1ZjczYzg0NWUxMmI0MWEzOWI1ZjQ2ZjFkNWI3MWE0NDU2M2Q5OGMxNmE0ZGUifQ"
+        },
+        {
+          "resource": "repo://src/graph/edit.cpp#L86-L131",
+          "version": "repo-lines-v1:sha256:47212b88ece0eb686d24bfb8cbf910dc455b089062040937ba8d6561e8fb7d1a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViOTg5YWVmMjc1MTNkMWQ2NGMyZmNhNGQwYjNlOTZjYjE2MzA0MGE3Y2M0N2EyMGEzZDc2YmRkODFlMzQyYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlNmFmZjZhZDFkMzJjNDQzMjA0NTY1NDQ4ZmU4ZTljMDM3YmFhNmMzMDcwOWNiMTA5ZGZiZDAwZWQwNzI3YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwYjY1M2UxYmQzNDcyNzk2NjQ4Njk5NmIwZjE4NmE3OTBlNzg5NjRiYjM1MTkyM2RhMzE0NzQxNzRiZjAyYzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ee154fab23a44efbe6b3044daddc2b0",
+      "statement": "The layout is multilevel with Barnes-Hut repulsion, and its result has the same bits for any number of threads because each node's force comes from a tree that threads only read.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/layout.h#L10-L25",
+          "version": "repo-lines-v1:sha256:7b49d1a6f7db0f89aed5b581ffd1612ed68cf411303a6c4fbb268c6e7058f39a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ZDVkY2Q3OThlMjYwMmJkYmRiZDcwMzQ5NzU3NzQ3NDQ3NzAzMjhjNWViNjAxNzY2M2EyOWE5Yjk3OTJkMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyOTAzMzBmMjg3ZmY4ZTA2ZTk1NWU3Mzc4MTA3YmMwZjM3ZTAxY2NhODYyNDJjZTZkNTNiNWE0YjUyMGJiYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkMjFlZmVhZGM0NGJkOWE5MTEwNWJjODIwODIwMTk1OWY3MzY1M2UwMTllNTExZjM2NGU4YTA4ZTQ4ODUwNDkifQ"
+        },
+        {
+          "resource": "repo://src/graph/layout.cpp#L414-L465",
+          "version": "repo-lines-v1:sha256:d9114b3d0b2a47a0d4cacc5dad1bd3da16a220bc9a5166f106f52538e88ffb1b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2OWViYTdhMzUzNmFlOWFiNmE4NGY1ZDdjZTE1MWYyMzRlMWExMDBlN2VhYmVhYjIzNWMwZjUzMzc2YWQzM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MTRhYmM2NDFmYWUyOThhNGU2OTgzM2E4MjgxZGRmZmE2YWZmNDc5YmZlMDhkODQ3YjNkOWQ2NTZlYTJjM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhNTc3Y2JjNmE4ZDY3MzE2ZmVmOWEwZDdmNTVkMzMxNzliOGY2ODg5ZDQxYWRlNzk5YmFjOGFjNzg0NjllZDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_78adde008dd34d9a99461fbd93b02718",
+      "statement": "A layout that runs out of iterations before nodes move less than the tolerance reports converged as false.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/layout.h#L32-L32",
+          "version": "repo-lines-v1:sha256:b0c9de2b0d1d5de4ebb2b1415f9b5422a05f40142d2143b1f15a834000f4077f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBjOWRlMmIwZDFkNWRlNGViYjJiMTQxNWY5YjU0MjJhMDVmNDAxNDJkMjE0M2IxZjE1YTgzNDAwMGY0MDc3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBjOWRlMmIwZDFkNWRlNGViYjJiMTQxNWY5YjU0MjJhMDVmNDAxNDJkMjE0M2IxZjE1YTgzNDAwMGY0MDc3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTIxMWJkNjM4MDkxMDAwMTVlOWUyYmY0MWYwMzM5NDdiMWNhZWU1OGE2YzdlNWU2NTM1NjFlYmNmMmNkMjFkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDYzZDUzYWIxZjQ2NjJkMmY2ZDExMmE3MTYzM2YyNTAzYTM1MGZhOWNjYTlmNzU4YzQ5NDY5Zjk4NjAzNzVjZSJ9"
+        },
+        {
+          "resource": "repo://src/graph/layout.cpp#L443-L452",
+          "version": "repo-lines-v1:sha256:0d33e19b8f24f046202e9feaf0fd3855ed14aa19f4b36cd0d12999dd369f429d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZjUwNWI2NjNjMmQzMGRmNjA0MTRkZGVhZjQ4MzdiNjE3NWY3NzQ0NDgxZGRlZTExY2NhZjc1MWYyNTA2N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MmIyYTJiMjUyOWFhMGE5NjZkYmQzNzNjODZkZDEwNWVkZjdlODRlNGMxMTA5ZmU5ZmJhYzIxMmIxYjlmZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZmMxMmE4ODNiMDE5MDdiM2RhYzNjMmVmMWM0ODEzNzViY2MzNmRjZTczN2YzOTQwNzc3OWIwM2Q1NGUzOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2ebf1dc3ad3400998cb2a55da2ec20e",
+      "statement": "spread refuses a result whose total changed by a share of more than 1e-9.",
+      "evidence": [
+        {
+          "resource": "repo://src/graph/flow.cpp#L46-L50",
+          "version": "repo-lines-v1:sha256:3cd3a1ed5edd948455e940f975be155461f05811f1331479188d62fe36a9f595:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ4NTJlZDRmYTU4MGI1NTMwODNjNWRlMzU5MGM4N2VlOWFjZDk1ZThmY2ExZTc4MzY4NjgxMWMxNGJkOGZhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y1ZWNmZTMzZmRkMjU5MzFmNWRhZWM0MDk4MTgzNDVjNmIyNTBjY2UyNjg0NTZmMzkxOTY4NzE5Y2IzNTBlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWQzZWE4NzZlY2IzNTExMzAwODNlZmE4YjU0YTEwMzkzODQ1ZGIwNmI5ZDhlYmVkMjFhYTUzNzc5NjFlYTg3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGM2MDQxNjhkYWE0YjI1ZDFlNGM3OWQwMzk0MWMzMTBmMWM0MTNjNjlmYjU2MmU3NzY5M2YyMmRkMDhiNmQ5NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7f9e35856d448a08773625d3d0bd819",
+      "statement": "In contagion an edge from a to b means that a owes b its weight, and a node defaults when its losses reach its capital.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/flow.h#L19-L28",
+          "version": "repo-lines-v1:sha256:8db428df7fa44c0ca0d0d291a2aa016241343958c780dd93194e5f1036f85959:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMzM5NDQ2OWZlYTI0ZWU4MGVlNTc3MWUwZjdhMzAyYzc0NjQ2MTFkZGVjOGVhNWU5MjQxOWIwYjIzZWU0NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3YjdjNWYwZWNhNGQyMzExN2QyNTc5YWE2NGRiZWRkYjYzZWIzNThmMTdkNmU1ZjliNjJlOGUxNzcxMmZiNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkYzc2ODlhN2E3NmZkZmRhYzZjNWNhZDZkNDVkODJhN2JhZjEwNjhkMTlmNmI4MGE3Zjk5ZTBiZWJjNGU3Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiM2Q3NDVkOTc2ZTliZTU0NTNiYmZhZTMxMWM2YWU2NGViZDc2Mzk5YTNlN2EzOTgwOGVmNzY5MTU0NzE1ZDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc2e8eb40c8143e18e114066993a35f1",
+      "statement": "Epidemic draws belong to an edge's table row, so removing other edges does not change them.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/graph/flow.h#L30-L38",
+          "version": "repo-lines-v1:sha256:ef73995d1e2d8de450635803b55a737dc34e09ccc593191275bf80cf92a5f115:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdkNzc0YmZlZDE3MjcwY2I0NTA0MzgyZDIxZjExYTRiZWYxN2Q2YWE1MTE4YTk3NTc2ZWE5ZGY3YjI1YmJkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTAzMGIyZTQyNDc4N2JkMDZkM2ExY2U1MDRmNjFmM2M5MTM3YzM1Y2Q2MDU5MWJkMGM3MzYzNDlmZDY1NzFmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDA1ZmJmYThiMDAwNjgxODQxOTljZDRlZTQ5ZTVjMGRkN2I4NWI4YmRhMWQxMDgwNTZkZTRjMDQ3NzUzNGM0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDBiNjUzZTFiZDM0NzI3OTY2NDg2OTk2YjBmMTg2YTc5MGU3ODk2NGJiMzUxOTIzZGEzMTQ3NDE3NGJmMDJjNyJ9"
+        },
+        {
+          "resource": "repo://src/graph/flow.cpp#L105-L116",
+          "version": "repo-lines-v1:sha256:aab8a1e3b6325a9ba7cb13f8a22201478500a92f9a5e686de60feefffb7083f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNzNlYzE0NjRjOGZjMzNhNzBmYmU0ODI4YTM4YzMzMWQzYjc1OGU5MzQzYjIyNTJlYjI2MTZmZmE4NGQyOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZThmNWJkZjY2ZjFhY2Q2ZjE4YjA1MGJjZGI2MDk5ZjNmZDc4OGEzZGU4ZjJhNDUzZjY3ZTU5ZTJmNmNhMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNmZhM2VhOTA3YjFiYTk3MWUwMTcwM2I2OGJmODQ2ZmQwZDI0NzYzNTNjMWVjNDgxOTgyZjExN2EzMGFhOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4N2U2ZjZlMmViZDgwOTY2ODM2YWE5NTAzMmFiOTUxNTc1MWY1MmI5ZjUxODczODk3ZjA2ODEwNmY5NGY0ZDAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}
