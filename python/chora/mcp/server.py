@@ -1,0 +1,142 @@
+"""MCP server with six tools. Each call runs in its own process, inside one workspace folder. Other machines
+get in only with mutual TLS and a token."""
+
+import asyncio
+import ipaddress
+import ssl
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import anyio
+from mcp.server import MCPServer
+
+from chora import jobs
+from chora.canonical import dumps
+from chora.errors import ChoraError
+from chora.service import signing_key
+from chora.sweep import memory_limit
+from chora.workspace import LIMIT, Workspace
+
+HOST, PORT = "127.0.0.1", 8200
+
+INSTRUCTIONS = """Simulates dynamical systems, graphs and fields so that every result repeats bit for bit.
+Models: chora_validate_model, then chora_run_sweep. If a sweep is not approved, its answer names the first
+failing run as "inspect"; give that to chora_rewind_inspect or chora_render_frame.
+A URI is a path in the workspace, artifact://<name> (the file .praxis/artifacts/<name>) or run://<digest>.
+After a model or run, #seed=12&name=value picks one run. Only approved=true is a pass."""
+
+
+def failure(code: str, detail: str) -> str:
+    """Every error says approved=false, so that it can never be mistaken for a pass."""
+    text = dumps({"ok": False, "approved": False, "error": code, "detail": detail[:600]})
+    return text if len(text.encode()) < LIMIT else dumps({"ok": False, "approved": False, "error": code[:100], "detail": "the message was too long"})
+
+
+def make_server(root: Path, timeout: float = jobs.TIMEOUT_S) -> MCPServer:
+    ws = Workspace(root)
+    server = MCPServer("chora", instructions=INSTRUCTIONS)
+    slots = anyio.Semaphore(max(1, memory_limit() >> 30))  # jobs at once, each with a GiB to plan for
+
+    async def call(operation: str, **arguments: Any) -> str:
+        given = {k: v for k, v in arguments.items() if v is not None}
+        try:
+            async with slots:
+                text = await jobs.run(ws.root, operation, given, timeout)
+        except ChoraError as exc:
+            return failure(exc.code, exc.detail)
+        except Exception as exc:  # noqa: BLE001
+            return failure("internal", f"unexpected {type(exc).__name__}")
+        return text if len(text.encode()) < LIMIT else failure("internal", "the answer was too long")
+
+    @server.tool(structured_output=False)
+    async def chora_validate_model(model_uri: str) -> str:
+        """Check a chora.model-v2 file before running it: units, names, ledgers that conserve, and whether the
+        step dt is small enough."""
+        return await call("validate_model", model_uri=model_uri)
+
+    @server.tool(structured_output=False)
+    async def chora_run_sweep(model_uri: str, sweep_spec: str | dict[str, Any]) -> str:
+        """Run a model for many seeds and parameter values. sweep_spec is the path of a chora.sweep-v2 file or
+        the object itself. Returns the survival rate, the worst margin, failing runs and why the first one failed."""
+        return await call("run_sweep", model_uri=model_uri, sweep_spec=sweep_spec, key=signing_key())
+
+    @server.tool(structured_output=False)
+    async def chora_rewind_inspect(trace_uri: str, target_tick: int, window: int = 20, watch_vars: list[str] | None = None) -> str:
+        """The state at one tick: values, derivatives, and what changed most in the ticks of the window before
+        it. trace_uri is a run, a model (with #seed=…) or a trace file."""
+        return await call("rewind_inspect", trace_uri=trace_uri, target_tick=target_tick, window=window, watch_vars=watch_vars)
+
+    @server.tool(structured_output=False)
+    async def chora_layout_graph(arrow_edges_uri: str, algorithm: str = "force", filter_expr: str | None = None) -> str:
+        """Place the nodes of a graph and find clusters and cut points. The Parquet or Arrow file has the columns
+        source and target, and optionally weight. algorithm is force or force3d; filter_expr is a condition on
+        the columns, such as "time >= 100 and weight > 2"."""
+        return await call("layout_graph", arrow_edges_uri=arrow_edges_uri, algorithm=algorithm, filter_expr=filter_expr)
+
+    @server.tool(structured_output=False)
+    async def chora_solve_field(geometry_uri: str, boundary_spec: str | dict[str, Any] | None = None, solver_kind: str | None = None) -> str:
+        """Heat (pcg_heat) or sound (fdtd_wave), with peaks against limits. geometry_uri is a chora.field-v1 or
+        chora.board-v1 file, or a STEP assembly. boundary_spec replaces air, sides, parts and the like; for a
+        STEP file it is the rest of chora.board-v1."""
+        return await call("solve_field", geometry_uri=geometry_uri, boundary_spec=boundary_spec, solver_kind=solver_kind)
+
+    @server.tool(structured_output=False)
+    async def chora_render_frame(trace_or_graph_uri: str, tick: int | None = None, camera_preset: str = "auto") -> str:
+        """Draw a PNG. camera_preset for runs and traces: timeline, timeline:a,b or phase:x,y. For models also
+        bifurcation:parameter=low..high,value (tick: how many ticks to skip first). For grids of
+        chora_solve_field: slice, slice-x, slice-y, slice-z, slice-z=3. For canvas files of chora_layout_graph:
+        graph or cluster=3."""
+        return await call("render_frame", trace_or_graph_uri=trace_or_graph_uri, tick=tick, camera_preset=camera_preset)
+
+    @server.custom_route("/healthz", methods=["GET"])
+    async def health(_: Any) -> Any:
+        from starlette.responses import PlainTextResponse
+
+        return PlainTextResponse("ok")
+
+    return server
+
+
+@dataclass(frozen=True)
+class Tls:
+    cert: Path
+    key: Path
+    client_ca: Path
+
+
+def _loopback(host: str) -> bool:
+    try:
+        return host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def serve(root: Path, host: str = HOST, port: int = PORT, *, tokens: Path | None = None, tls: Tls | None = None, health_port: int | None = None, timeout: float = jobs.TIMEOUT_S) -> None:
+    import uvicorn
+    from starlette.applications import Starlette
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+
+    from chora.mcp.access import Guard
+
+    if not _loopback(host) and not (tokens and tls):
+        raise ChoraError("serve.open", "beyond localhost the server needs --tokens and the three --tls options")
+    app: Any = make_server(root, timeout).streamable_http_app(host=host)
+    if tokens:
+        app = Guard(app, tokens)
+    secure: dict[str, Any] = {}
+    if tls:
+        secure = {"ssl_certfile": tls.cert, "ssl_keyfile": tls.key, "ssl_ca_certs": str(tls.client_ca), "ssl_cert_reqs": ssl.CERT_REQUIRED}
+    servers = [uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning", lifespan="on", **secure))]
+    if health_port:  # a kubelet has no client certificate
+
+        async def health(_: Any) -> Any:
+            return PlainTextResponse("ok")
+
+        servers.append(uvicorn.Server(uvicorn.Config(Starlette(routes=[Route("/healthz", health)]), host=host, port=health_port, log_level="warning")))
+
+    async def both() -> None:
+        await asyncio.gather(*(s.serve() for s in servers))
+
+    asyncio.run(both())

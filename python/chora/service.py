@@ -1,0 +1,300 @@
+"""The six operations behind the MCP server. Each takes a workspace and returns a JSON text below 2 KiB."""
+
+import math
+import os
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pyarrow as pa
+
+from chora import _engine, field, model, pictures, schema, step, sweep, table
+from chora.bridges import morphe_thermal
+from chora.canonical import digest, dumps, sha256
+from chora.errors import ChoraError, engine_errors
+from chora.files import read_bytes, read_document, read_json
+from chora.keys import load_key
+from chora.workspace import Workspace, split
+
+MAX_WINDOW = 100_000
+SHOWN = 8  # values in an answer; all of them are in the artifact
+ALGORITHMS = {"force": 2, "force3d": 3}
+BOUNDARY = {"pcg_heat": ("sides", "air", "parts", "time"), "fdtd_wave": ("absorbing", "layer", "sources", "receivers", "duration")}
+
+
+def _short(value: Any) -> Any:
+    """Six digits are enough to read; the artifacts hold every bit."""
+    if isinstance(value, float):
+        return float(f"{value:.6g}") if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: _short(v) for k, v in value.items()}
+    return [_short(v) for v in value] if isinstance(value, (list, tuple)) else value
+
+
+def validate_model(ws: Workspace, model_uri: str | dict[str, Any]) -> str:
+    document = ws.document(model_uri)
+    report = model.validate(document)
+    fine = report["start"]["status"] == "OK" and not any(w["code"] == "STEP_TOO_LARGE" for w in report["warnings"])
+    start = {k: v for k, v in report.pop("start").items() if v not in ("", None)}
+    conserved = sorted(document.get("ledgers", {}))
+    return ws.fit({"ok": True, "approved": fine, **report, "start": _short(start), "ledgers": conserved, "dt": document["dt"], "time_unit": document.get("time_unit", "s")}, ("clampable", "invariants", "ledgers", "warnings"))
+
+
+def _uri(base: str, seed: int, parameters: dict[str, float]) -> str:
+    return f"{base}#seed={seed}" + "".join(f"&{k}={v!r}" for k, v in parameters.items())
+
+
+def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any], key: str | None = None) -> str:
+    document, spec = ws.document(model_uri), ws.document(sweep_spec)
+    done = sweep.run_sweep(document, spec, load_key(Path(key)) if key else None)
+    receipt, rows, run = done.receipt, done.results, ws.save_run(done)
+    ws.artifact(sweep.arrow_bytes(rows), "arrow")  # the receipt names both files by these URIs
+    if done.trace:
+        ws.artifact(done.trace, "arrow")
+    status = rows["status"].to_numpy()
+    first, count = spec["seeds"].get("first", 0), spec["seeds"]["count"]
+
+    def named(i: int) -> dict[str, Any]:
+        return {"seed": first + i % count, "tick": rows["tick"][i].as_py()} | ({"parameters": sweep.parameters_of(spec, i)} if spec.get("grid") else {})
+
+    worst = None
+    margins = [n for n in rows.column_names if n.startswith("margin.")]
+    for name in margins:
+        values = rows[name].to_numpy()
+        if np.isnan(values).all():
+            continue
+        i = int(np.nanargmin(values))
+        if worst is None or values[i] < worst["value"]:
+            worst = {"invariant": name.removeprefix("margin."), "value": float(values[i])} | named(i)
+    failing = [named(int(i)) | {"status": sweep.STATUS[status[i]], "state_xxh64": f"{rows['state_xxh64'][int(i)].as_py():016x}"} for i in np.flatnonzero(status)[:5]]
+    answer: dict[str, Any] = {
+        "ok": True, "approved": receipt["approved"], "run": run, "runs": receipt["runs"], "survival_rate": 1 - (receipt["breaches"] + receipt["invalid"]) / receipt["runs"],
+        "breaches": receipt["breaches"], "invalid": receipt["invalid"], "worst_margin": _short(worst), "failing": failing, "signed": "signature" in receipt,
+        "receipt": ws.artifact(dumps(receipt).encode(), "json"), "results": receipt["results"]["uri"],
+    }  # fmt: skip
+    if finding := receipt["finding"]:
+        cause = finding["counterfactual"]
+        answer["finding"] = _short({k: finding[k] for k in ("status", "reason", "where", "measured", "limit", "seed", "tick", "parameters")}) | {"cause": cause["cause"], "prevented_by": cause["prevented_by"][:4]}
+        answer["trace"] = receipt["trace"]["uri"]
+        answer["inspect"] = _uri(run, finding["seed"], finding["parameters"])
+    return ws.fit(answer, ("failing", "worst_margin", "finding"))
+
+
+def _session(ws: Workspace, uri: str) -> tuple[str, Any, Any, dict[str, Any] | None]:
+    """Name, compiled model, a session at tick 0, and the finding when the URI names the run that was explained."""
+    base, seed, given = split(uri)
+    finding = None
+    if base.startswith("run://"):
+        folder, receipt = ws.run(base)
+        document, spec = read_json(folder / "model.json"), read_json(folder / "sweep.json")
+        if digest(document) != receipt["model_sha256"] or digest(spec) != receipt["sweep_sha256"]:
+            raise ChoraError("receipt.artifact", "the model or the sweep is not the one in the receipt")
+        document, finding = sweep.effective(document, spec), receipt["finding"]
+        if seed is None and not given and finding:
+            seed, given = finding["seed"], finding["parameters"]
+        if finding and (seed, given) != (finding["seed"], finding["parameters"]):
+            finding = None
+        seed = spec["seeds"].get("first", 0) if seed is None else seed
+    else:
+        document = read_document(ws.file(base))
+    seed = 1 if seed is None else seed
+    compiled = model.compile_model(document)
+    with engine_errors():
+        return f"{compiled.name}, seed {seed}", compiled, _engine.Session(compiled, seed=seed, parameters=given), finding
+
+
+def _is_table(ws: Workspace, uri: str) -> bool:
+    if uri.startswith("run://"):
+        return False
+    with ws.file(split(uri)[0]).open("rb") as f:
+        return f.read(6) in (b"ARROW1", b"PAR1\x15\x04") or uri.endswith((".arrow", ".parquet"))
+
+
+def _watch(compiled: Any, wanted: list[str] | None) -> list[str]:
+    if wanted:
+        return list(dict.fromkeys(wanted))
+    out, columns = [], 0
+    for name, (_, count, _) in sorted(compiled.quantities().items()):
+        if columns + count <= sweep.MAX_TRACE_COLUMNS:
+            out.append(name)
+            columns += count
+    return out
+
+
+def _forward(session: Any, tick: int) -> dict[str, Any]:
+    outcome = session.forward(tick)
+    if session.tick < tick:
+        raise ChoraError("inspect.tick", f"the run ends at tick {session.tick} with {outcome['status']}")
+    return outcome
+
+
+def rewind_inspect(ws: Workspace, trace_uri: str, target_tick: int, window: int = 20, watch_vars: list[str] | None = None) -> str:
+    if not 0 <= target_tick <= 1 << 40 or not 1 <= window <= MAX_WINDOW:
+        raise ChoraError("request.invalid", f"target_tick is 0 or more, window 1 to {MAX_WINDOW}")
+    start = max(0, target_tick - window)
+    answer: dict[str, Any] = {"ok": True, "tick": target_tick}
+    rates: dict[str, float] = {}
+    if _is_table(ws, trace_uri):
+        past = table.read(ws.file(trace_uri))
+        if "tick" not in past.column_names:
+            raise ChoraError("table.columns", "a trace has a column 'tick'")
+        ticks = past["tick"].to_numpy()
+        if not len(ticks) or not ticks[0] <= target_tick <= ticks[-1]:
+            raise ChoraError("inspect.tick", f"the trace has ticks {ticks[0]} to {ticks[-1]}" if len(ticks) else "the trace is empty")
+        names = watch_vars or [n for n in past.column_names if n != "tick"]
+        if missing := [n for n in names if n not in past.column_names]:
+            raise ChoraError("table.columns", f"the trace has no '{missing[0][:60]}'")
+        past = past.select(["tick", *dict.fromkeys(names)]).filter(pa.array((ticks >= start) & (ticks <= target_tick)))
+        dt = None
+    else:
+        title, compiled, session, finding = _session(ws, trace_uri)
+        with engine_errors():
+            outcome = _forward(session, target_tick)
+            past = pa.table(session.trace(_watch(compiled, watch_vars), first=start))
+            for name in past.column_names[1:]:
+                base, _, entity = name.partition("[")
+                if compiled.quantities()[base][0] in ("stock", "variable"):
+                    rates[name] = session.rate(base, int(entity[:-1] or 0) if entity else 0)
+            answer |= {"run_status": outcome["status"], "state_sha256": session.state_sha256, "margins": _short(session.margins())}
+        if finding and finding["tick"] == target_tick and finding["state_sha256"] != session.state_sha256:
+            raise ChoraError("replay.differs", "this engine does not get the state that the receipt names")
+        answer["run"], dt = title, compiled.dt
+    if not past.num_rows:
+        raise ChoraError("inspect.tick", "no tick of the trace lies in the window")
+    steps = past["tick"].to_numpy()
+    changes = []
+    for name in past.column_names[1:]:
+        v = past[name].to_numpy().astype(float)
+        a, b = float(v[0]), float(v[-1])
+        size = max(abs(a), abs(b))
+        entry: dict[str, Any] = {"name": name, "value": b, "change": b - a, "relative": (b - a) / size if size else 0.0}
+        if name in rates:
+            entry["derivative"] = rates[name]
+        elif len(v) > 1:
+            entry["derivative"] = (b - float(v[-2])) / (float(steps[-1] - steps[-2]) * (dt or 1))
+        if len(v) > 1:
+            jump = int(np.nanargmax(np.abs(np.diff(v)))) if np.isfinite(np.diff(v)).any() else 0
+            entry["largest_step_at"] = int(steps[jump + 1])
+        changes.append(entry)
+    if not watch_vars:  # what moved most comes first
+        changes.sort(key=lambda c: (-abs(c["relative"]) if math.isfinite(c["relative"]) else -math.inf, c["name"]))
+    answer |= {"from_tick": int(steps[0]), "values": [_short(c) for c in changes[:SHOWN]], "value_count": len(changes), "derivative_per": "time unit" if dt else "tick"}
+    answer["window"] = ws.artifact(sweep.arrow_bytes(past), "arrow")
+    return ws.fit(answer, ("margins", "values"))
+
+
+def layout_graph(ws: Workspace, arrow_edges_uri: str, algorithm: str = "force", filter_expr: str | None = None) -> str:
+    if algorithm not in ALGORITHMS:
+        raise ChoraError("request.invalid", f"algorithm is {' or '.join(ALGORITHMS)}")
+    edges = table.read(ws.file(arrow_edges_uri))
+    with engine_errors():
+        graph = _engine.Graph(edges, weight="weight" if "weight" in edges.column_names else "")
+        if filter_expr:
+            graph = graph.filtered(edges, filter_expr)
+        laid = graph.layout(dimensions=ALGORITHMS[algorithm], threads=sweep.threads())
+        cluster, clusters, modularity = graph.communities()
+        rank, (cut_nodes, cut_edges), components = graph.pagerank(), graph.cuts(), graph.components()
+        position, ids = laid["position"], graph.node_ids()
+        nodes = pa.table({"id": ids, **{a: position[:, i] for i, a in enumerate("xyz"[: position.shape[1]])}, "cluster": cluster, "pagerank": rank, "component": components})
+        answer = {
+            "ok": True, "nodes": graph.node_count, "edges": graph.edge_count, "converged": laid["converged"], "iterations": laid["iterations"], "clusters": clusters,
+            "modularity": round(modularity, 4), "largest_clusters": [{"cluster": int(c), "nodes": int(np.bincount(cluster)[c])} for c in np.argsort(-np.bincount(cluster), kind="stable")[:3]],
+            "components": len(np.unique(components)), "cut_node_count": len(cut_nodes), "cut_nodes": [str(ids[int(i)])[:40] for i in cut_nodes[:5]], "cut_edge_count": len(cut_edges),
+            "cut_edge_rows": [int(e) for e in cut_edges[:5]], "top_nodes": [str(ids[int(i)])[:40] for i in np.argsort(-rank, kind="stable")[:5]], "position_sha256": sha256(position.tobytes()),
+            "table": ws.artifact(sweep.arrow_bytes(nodes), "arrow"),
+        }  # fmt: skip
+        if position.shape[1] == 2:
+            size = np.sqrt(rank * graph.node_count).astype("f4")
+            canvas = _engine.write_viewport("graph", 0, "", [("node.position", position), ("node.size", size), ("node.cluster", cluster), ("edge.nodes", graph.pairs())])
+            answer["canvas"] = ws.artifact(canvas, "bin")
+    return ws.fit(answer, ("cut_nodes", "top_nodes"))
+
+
+def solve_field(ws: Workspace, geometry_uri: str, boundary_spec: str | dict[str, Any] | None = None, solver_kind: str | None = None) -> str:
+    if solver_kind not in (None, *BOUNDARY):
+        raise ChoraError("request.invalid", "solver_kind is pcg_heat or fdtd_wave")
+    path, boundary = ws.file(geometry_uri), ws.document(boundary_spec) if boundary_spec is not None else {}
+    if path.suffix.lower() in (".step", ".stp") or (geometry := read_document(path)).get("schema") == "chora.board-v1":
+        if solver_kind == "fdtd_wave":
+            raise ChoraError("request.invalid", "a STEP assembly is solved for heat only")
+        if path.suffix.lower() in (".step", ".stp"):
+            document, source = {"schema": "chora.board-v1", "name": path.stem, **boundary, "step": path.name}, path
+        else:
+            document = geometry | boundary
+            schema.check("chora.board-v1", document)
+            source = ws.path(str(path.parent.relative_to(ws.root) / document["step"]))
+        cell, solver = document.get("cell"), "pcg_heat"
+        schema.check("chora.board-v1", document)
+        out = morphe_thermal.check(document, step.solids(read_bytes(source, morphe_thermal.MAX_STEP)))
+    else:
+        schema.check("chora.field-v1", geometry)
+        solver, cell = geometry["solver"], geometry["cell"]
+        if solver_kind not in (None, solver):
+            raise ChoraError("request.invalid", f"the geometry is made for {solver}")
+        if unknown := sorted(set(boundary) - set(BOUNDARY[solver])):
+            raise ChoraError("request.invalid", f"boundary_spec may hold {', '.join(BOUNDARY[solver])}, not '{unknown[0][:60]}'")
+        out = field.solve(geometry | boundary, sweep.threads())
+    report = dict(out.report)
+    approved, solved = report.pop("accepted"), report["status"] == "OK"
+    rows = report.pop("parts", None) or report.pop("receivers", None) or {}
+    report.pop("receivers", None)
+    order = sorted(rows, key=lambda n: rows[n].get("within", True))  # what breaks a limit comes first
+    answer = {"ok": True, "approved": approved, **_short(report), "results": {n: _short(rows[n]) for n in order[:SHOWN]}, "result_count": len(rows)}
+    if solved:
+        answer["grid"] = ws.artifact(sweep.arrow_bytes(pictures.grid_table(out.values, out.size, cell, solver, out.report["name"])), "arrow")
+        if out.series:
+            answer["series"] = ws.artifact(sweep.arrow_bytes(pa.table(out.series)), "arrow")
+    answer["report"] = ws.artifact(dumps(out.report).encode(), "json")
+    return ws.fit(answer, ("warnings", "results"))
+
+
+def render_frame(ws: Workspace, trace_or_graph_uri: str, tick: int | None = None, camera_preset: str = "auto", width: int = 960, height: int = 600) -> str:
+    uri = trace_or_graph_uri
+    if tick is not None and not 0 <= tick <= 1 << 40:
+        raise ChoraError("request.invalid", "tick is 0 or more")
+    size = {"width": width, "height": height}
+    if uri.startswith("run://"):
+        head = b""
+    else:
+        path = ws.file(split(uri)[0])
+        with path.open("rb") as f:
+            head = f.read(8)
+    if head == b"CHORAVP1":
+        drawn = pictures.of_viewport(read_bytes(path, 1 << 30), camera_preset, "Graph", **size)
+    elif head[:6] == b"ARROW1" or head[:4] == b"PAR1":
+        data = table.read(path)
+        if pictures.GRID in (data.schema.metadata or {}):
+            drawn = pictures.of_grid(data, camera_preset, **size)
+        elif "tick" in data.column_names:
+            drawn = pictures.of_trace(data, int(data["tick"][-1].as_py()) if tick is None and len(data) else tick or 0, camera_preset, "Trace", [], **size)
+        else:
+            raise ChoraError("render.data", "the table is neither a trace nor a field")
+    elif camera_preset.startswith("bifurcation"):
+        base, seed, given = split(uri)
+        document = read_document(ws.file(base)) if not base.startswith("run://") else read_json(ws.run(base)[0] / "model.json")
+        drawn = pictures.bifurcation(document, camera_preset, 300 if tick is None else tick, 1 if seed is None else seed, given, **size)
+    else:
+        title, compiled, session, finding = _session(ws, uri)
+        with engine_errors():
+            # The whole run, unless a tick beyond its end was asked for.
+            outcome = session.forward(compiled.ticks)
+            end = session.tick
+            names = [n for n in camera_preset.partition(":")[2].replace(" ", "").split(",") if n]
+            past = pa.table(session.trace(names or _watch(compiled, None), first=0, every=max(1, end // 50_000)))
+        at = tick if tick is not None else finding["tick"] if finding else end
+        drawn = pictures.of_trace(past, min(at, end) if tick is None else at, camera_preset, title, [outcome["tick"]] if outcome["status"] != "OK" else [], **size)
+    return ws.fit({"ok": True, "image": ws.artifact(drawn.png, "png"), "pixel_sha256": drawn.pixels, "renderer": drawn.renderer, "width": width, "height": height, **_short(drawn.shows)})
+
+
+OPERATIONS = {
+    "validate_model": validate_model,
+    "run_sweep": run_sweep,
+    "rewind_inspect": rewind_inspect,
+    "layout_graph": layout_graph,
+    "solve_field": solve_field,
+    "render_frame": render_frame,
+}
+
+
+def signing_key() -> str | None:
+    return os.environ.get("CHORA_SIGNING_KEY")

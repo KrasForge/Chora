@@ -24,6 +24,7 @@ from chora.model import compile_model
 WINDOW = 200
 COMPACT_THREADS = 3
 MAX_TRACE_COLUMNS = 400
+STATUS = ("OK", "BREACH", "NUMERICAL_INSTABILITY", "MODEL_ERROR")  # of the column "status" in the results
 
 
 def threads() -> int:

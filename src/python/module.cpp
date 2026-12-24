@@ -23,4 +23,5 @@ NB_MODULE(_engine, m) {
     bindGraphs(m);
     bindFields(m);
     bindDynamics(m);
+    bindPictures(m);
 }

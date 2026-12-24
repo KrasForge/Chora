@@ -31,7 +31,7 @@ build/chora-cli selftest
 
 A model is a JSON document, [`chora.model-v2`](schemas/chora.model-v2.json): stocks that only flows and
 transfers change, variables, seeded shocks, policies of agents, ledgers and invariants. Formulas are plain
-text such as `"0.02[1/s]*upper"`, parsed by a small grammar that checks units. `examples/models` has two.
+text such as `"0.02[1/s]*upper"`, parsed by a small grammar that checks units. See `examples/models`.
 
 ```python
 from chora import model
@@ -76,6 +76,45 @@ describes the world.
 | 10,000 runs of 200 ticks, 16 borrowers, signed and saved | Hardware | Limit |
 |---|---|---|
 | 1.74 s (median of 3) | Xeon W-1370, 3 threads | 5 s |
+
+## Pictures
+
+```sh
+chora render examples/models/hares_and_lynxes.json --preset phase:hares,lynxes --out cycle.png
+chora render examples/models/logistic_map.json --preset bifurcation:growth=2.8..4,share --out splits.png
+chora render "examples/models/lending_cascade.json#seed=12" --preset timeline:oracle,pool_eth --out run.png
+```
+
+Presets for solved fields are `slice`, `slice-x`, `slice-z=3`, and for graphs `graph` and `cluster=3`. Pictures
+come from Mesa's llvmpipe without a display. The pinned container compares every byte with
+[`tests/golden`](tests/golden); another Mesa or driver than llvmpipe is no source of reference pictures.
+
+## MCP server
+
+`chora serve --workspace DIR` answers on `127.0.0.1:8200/mcp` with six tools:
+
+| Tool | Answer |
+|---|---|
+| `chora_validate_model` | units, ledgers and whether the step is small enough |
+| `chora_run_sweep` | survival rate, worst margin, failing runs with digests, the cause of the first |
+| `chora_rewind_inspect` | values, derivatives and the largest changes before a tick |
+| `chora_layout_graph` | positions, clusters, and nodes and edges whose loss splits the graph |
+| `chora_solve_field` | heat or sound, with peaks against limits |
+| `chora_render_frame` | a PNG |
+
+An answer stays below 2,048 bytes. Tables, pictures and long answers go to `.praxis/artifacts` in the workspace,
+and the answer names them as `artifact://`. Every call runs in a process of its own that ends when the client
+cancels or after `--timeout` seconds (300). Paths cannot leave the workspace. `CHORA_SIGNING_KEY` names the key
+that signs receipts.
+
+Beyond localhost the server needs mutual TLS and a token file, and refuses to start without them:
+
+```sh
+chora serve --workspace /work --host 0.0.0.0 --tokens tokens.json --tls-cert server.crt --tls-key server.key --tls-client-ca ca.crt
+```
+
+`tokens.json` is `{"<32 characters or more>": {"client_id": "techne", "scopes": ["chora:use"]}}`, readable by its
+owner and group only. It is read again for every request, so a rotated token counts at once.
 
 ## Bridges
 

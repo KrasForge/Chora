@@ -1,0 +1,33 @@
+{
+  "schema": "chora.model-v2",
+  "name": "Logistic map",
+  "description": "A population whose growth slows as it fills its space. With more growth it settles, then swings between 2, 4 and 8 values, then never repeats. Draw it with the preset bifurcation:growth=2.8..4,share.",
+  "time_unit": "year",
+  "dt": 1,
+  "ticks": 200,
+  "parameters": {
+    "growth": {
+      "value": 3.2
+    }
+  },
+  "variables": {
+    "share": {
+      "initial": 0.3
+    }
+  },
+  "policies": [
+    {
+      "name": "season",
+      "set": {
+        "share": "growth*share*(1-share)"
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "name": "fits",
+      "value": "share",
+      "max": 1
+    }
+  ]
+}

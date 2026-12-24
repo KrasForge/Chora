@@ -44,6 +44,7 @@ const Egl& egl() {
         const char* mesa = "/usr/share/glvnd/egl_vendor.d/50_mesa.json";
         if (access(mesa, R_OK) == 0) setenv("__EGL_VENDOR_LIBRARY_FILENAMES", mesa, 1);
         setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1);
+        setenv("EGL_LOG_LEVEL", "fatal", 0); // or it reports the GPU that it is told not to use
         setenv("GALLIUM_DRIVER", "llvmpipe", 1);
         setenv("LP_NATIVE_VECTOR_WIDTH", "128", 1);
         setenv("GALLIUM_OVERRIDE_CPU_CAPS", "sse4.1", 1);
