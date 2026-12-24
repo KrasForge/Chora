@@ -9,6 +9,7 @@ okf_version: "0.3"
 # Directories
 
 - [architecture](architecture/)
+- [browser](browser/)
 - [fields](fields/)
 - [graphs](graphs/)
 - [integrations](integrations/)

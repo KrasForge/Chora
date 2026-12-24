@@ -5,7 +5,7 @@ description: The commands of chora and chora-cli with their exit codes, environm
 tags: [cli, commands, exit-codes, configuration, environment]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-24T00:49:59.503Z
+    at: 2026-12-24T02:50:59.361Z
 sources:
   - id: openwiki-source-61156e8f009f3e0ee41a611f
     resource: repo://python/chora/cli.py
@@ -17,7 +17,7 @@ sources:
     resource: repo://python/chora/sweep.py
   - id: openwiki-source-b20912e761ca974562bc4505
     resource: repo://src/cli/main.cpp
-generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
+generated: { by: "claude-code", at: "2026-12-24T02:50:59.361Z" }
 ---
 
 # Command line
@@ -49,6 +49,10 @@ Scripts should tell 1 and 2 apart. Code 1 is an answer; with code 2 there is non
 | `solve-field FIELD` | heat, sound, or a board with a STEP file | the status is not `OK` or a limit is passed |
 | `hunt-econ MARKET --out DIR` | looks for bad debt in a lending market | there is bad debt, reproduced or only in the model |
 | `check-workers WORKERS` | predicts failures of a worker pool | the pool fails in some run |
+| `read-sketch DRAWING` | turns a drawing into a model or field and lists the guesses | something had to be guessed |
+| `render SOURCE` | draws a run, model, field or graph as PNG | never |
+| `sim-card DIR --trusted FILE --out DIR` | verifies a sweep and writes a card for Modulo's inbox | never |
+| `serve` | starts the [MCP server](../integrations/mcp-server.md); with `--trusted` also the [gate](../integrations/gate-and-cards.md) | never |
 
 `chora COMMAND --help` lists the options. Some that matter:
 
@@ -65,6 +69,7 @@ Scripts should tell 1 and 2 apart. Code 1 is an answer; with code 2 there is non
 |---|---|---|
 | `CHORA_THREADS` | 3, or fewer on a smaller machine | threads, 1 to 256; `--threads` goes first |
 | `CHORA_MEMORY_MB` | 1024 | a sweep that would need more is refused before it starts |
+| `CHORA_SIGNING_KEY` | none | key with which `serve` signs receipts |
 | `CHORA_STEP_PYTHON` | this Python | interpreter that has the CAD kernel |
 
 The number of threads changes the time, never the result.
@@ -96,5 +101,6 @@ function, as the others do, so that the other commands start fast.
 ## Related pages
 
 - [Sweeps, causes and signed receipts](../simulation/sweeps-and-receipts.md)
+- [MCP server](../integrations/mcp-server.md)
 - [Graph kernel](../graphs/graph-kernel.md)
 - [Heat and sound fields](../fields/heat-and-sound.md)

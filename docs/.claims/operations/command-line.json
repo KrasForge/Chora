@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f20482b708bc869e94b6d1c3d83bdab89491a2369a09933648b84d5e88414be0",
+  "pageVersion": "sha256:e7b6fbb125b3ff2320b987fe5b08a2fa906ca60d3e8bf64a32e194f9671f99db",
   "claims": [
     {
       "id": "claim_0d05585f82904898982e217b1280011a",
@@ -11,7 +11,7 @@
           "version": "repo-lines-v1:sha256:caed90188727deafce97318c7a6223a11b8c8877649bd0e89e5d77adaa6c9422:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNjNjUyNzE2NmRlZGZlNmIwMDk0MWFjNDBhMDViNjQ3OTM0ZGM5NjlhMjBmZjUxMWNlYjBlOTBjZDU4MzAwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU3YjU5Zjk2NDIwNWY3YzZiNmQ1OGJlNDM4YTk2ZDkzYzNiMWY5ZjQ1ZTA5OTQwMmY4OGI0MDU5YjNlYjZiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVhNTM5MDBkMjhjZmU0YTM5NTUxZWE4YmQxZjU5NTEyNDdhNTlmYTI5YTZkNTE3MDA5OWJhZjNkMTc1MTRjZCJ9"
         },
         {
-          "resource": "repo://python/chora/cli.py#L195-L201",
+          "resource": "repo://python/chora/cli.py#L273-L279",
           "version": "repo-lines-v1:sha256:25538783a0034e3c98b20e3149d485619a7258e5318cceb36136bf0818800146:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ0MGFiZjRkMzc2ZWI0ZTNhZTFmM2JkNTdjYWFiOWExODU4YmUyMGM1N2U3NGY3ZjA0YTE4ZDU1MjhkZmYxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY4ZjhmZDhiODYzYmQ4YmE0MmVlODA0ZTE5MTkwODc2Nzg3MjFjYTI3NWQwZWMxNDY1OTI0Y2UwMDUwMjFmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODUyZGRmNjViYWQwN2I2OGIwMDY4MzY5NTM4ZWNkMjc0NWNmNGZmNmRlNjkxYzlmOWI4YTI3NTJlNTc2ODZjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
         }
       ]
@@ -31,11 +31,11 @@
       "statement": "CHORA_THREADS accepts 1 to 256 and defaults to at most 3; CHORA_MEMORY_MB defaults to 1024 and bounds a sweep before it starts.",
       "evidence": [
         {
-          "resource": "repo://python/chora/sweep.py#L115-L117",
+          "resource": "repo://python/chora/sweep.py#L124-L126",
           "version": "repo-lines-v1:sha256:8fc45ad8d773dd96a79f11c4ea8fe17cbac059e20172955d08b90576276d12d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRjOTY4NmY2MmM5NzAzY2NmYmNhMDA4MTMyYTQyMjU5MDMzZmQxMjUzMjU4M2Y5MGE0MjQ0MTU4ZWMwYzU4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQxNDEzMTRlMDMzODkwN2UyYjk2OWIwYjhjYTVlYmM3NmVhYzM4NjVlMjEyZTBlMmUxNTdkZmU4YjU5MGZlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGVhZGJhYzA1YzE1NjVkNmI5ODA5YzA0NDE4ODY3ZTQwOWQ5ZTA5NGMwMTVhZGE4NTRmZWIxMGNmODMyZGRmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ2YzVlMGJkNTQzNjJmZmZhNDA5OTg5NTA0N2MwOTJiMmZkMTgzZTI4ZjE0Y2NmMDBiMjI3YWI3MjU5ZjNlOCJ9"
         },
         {
-          "resource": "repo://python/chora/sweep.py#L29-L44",
+          "resource": "repo://python/chora/sweep.py#L30-L45",
           "version": "repo-lines-v1:sha256:34f76b568f46e7dcd2c99a0c61b116435613d5ef69a489d6a390e45a30457635:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4YTk4Zjc0NGFlZDRkZGJiMDc3MzlkNTg0Mzk3ZDE2M2Q1ODhhYzkyMTVjYTEwZTdlN2UxZGJlNGExODkyMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZWQ1MTM3MjkxNDdjNzRhZDc5ZDhhNDE5N2NmMzhhZTE1MTE5ZWQ0OWRjZjNkMDg5ZWZkZGY2ODIwNTRkZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxNmQ5YTVkNDk2ZjM1ZmFjMmJkZWVlNDk4ZDFhMzY3OGYyOWM0ODA2ZDYwZjQyM2E3YjhjOGE5NGQ3YjUwNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3MTA4MTBkMmViYzJhOTBhZDU3ODVjZDNkMmZlZGY1ZmI4ZmU5OWQ3MmUwYTA1NzVjNDlkN2FhMmIzMTE5MjIifQ"
         }
       ]
@@ -79,10 +79,30 @@
           "version": "repo-lines-v1:sha256:b93ce831ad50a8dfbacb5a3c1db404333427189eaaba8da52cde0fd7e0361a6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMWM1ZDc4YTBkMmQyNzQ5ZmFjY2RkNDQxMTgzMzMxMGZlZDRkYmYxYzA1YWRmNWVkMmQxMDhlM2QzNjkxMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5M2ExMzA2MmYxMGVlNGYxMjE4ZDkzZTM3YTZmODFkMzQ2ZmYxMWVjN2U1NWRkNTQyZTJkMmQyZWYwNzExZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhNzMxZWE4NjFjZjlhYTAxNzk5NjY4OTUwNGJlZjA3NDg4NjEyMWVmY2YzM2NkMjE3NzM3YmU5YzYzZDZlNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_d71292e380f244c79d9ac3bfddc72023",
+      "statement": "read-sketch ends with 1 when anything in the drawing had to be guessed.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/cli.py#L132-L139",
+          "version": "repo-lines-v1:sha256:77ce78b1993ec72b031e4fa912aa34b44e91417e764dd6f43c785fdd55dfa37f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWU2YTYyMjljZjI4NmIxNjI5OTkxMDlkMzI5Yzk4Y2Q2NTA2MGQzNGVjNDFhMzI5MjY1MGQ2ZWVjOTlhMThlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWM1YzFiMTBjYzU3MjFjNGZhODhhNjUyYmE5N2RlZjZiZWFhNDU0MDRlZWE4NjBjNjJkOTcyZTRiMDM0ODEzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzgzN2IzM2RlYzJhZWI1ZjNmZjIyMTI4MzA0YzlhOGE2YmExNmQ4ZDUzNjhjNDdlZGI0ZWM2MTFiNzhkOGNlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY5NWZmZWU1NWUyMGZkMDFlODYzYjMwOTg5MTYxZWIzZWJiNjExMjE2OTJjNWY4YzA3MjBkMGRhZDRjYmY1ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4ee2f6303a64d439c9ad58061ef7ce2",
+      "statement": "sim-card verifies the sweep, with a second run, before it writes a card.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/cli.py#L154-L162",
+          "version": "repo-lines-v1:sha256:4cf62ee14ff26e304c957d261f7640683d743432b0786f9287b002b7d4587641:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI5NmU4YjgwNWYwYjg5MGM1OThmODBlODY1MjhjNjhlM2Q5ZmNiNTNiNzZjYTllYmQ1Nzg1NGZmOTkxNTRlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYyMzNiM2ZmZWEzMmEyM2RmNTMwNjUzNDM0OGYyZGVlNzc2YTVhNmY3NGZiNTMzMTc1ZGRjNTM5YThmZTQ2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU3MjJiOGM0ZjI4MzFhMDhhNmZmMTY4ZDE2NTExNGI2ZmRiYWNmOTg0MjE1MzY2Mjc3NjkzYmRjYjNiZDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWViMGNmODIxNjMyMDAwNjJkMTU0YzZiZGE3NTU4YmE3ZTA5OWI5MGNhNGQ1ZmMyNjUyNjdiMDcxOGFkOTZiMCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-24T00:49:59.503Z"
+    "at": "2026-12-24T02:50:59.361Z"
   }
 }

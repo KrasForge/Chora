@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:819c9482f3e4a143160290ae7b65eb3faae1b3b089c9da58ae4699266fb174be",
+  "pageVersion": "sha256:299a70305a75b5b3693d6e383983d8f9963681b2a4d5bd04d885eed80e6dc63d",
   "claims": [
     {
       "id": "claim_82a7d9bd5c9f462da6bb59e4fd641b24",
@@ -17,7 +17,7 @@
       "statement": "An economic result becomes reproduced only when the generated Foundry test passes on the project's contracts; otherwise a breach stays a model_result.",
       "evidence": [
         {
-          "resource": "repo://python/chora/bridges/audit_econ.py#L262-L276",
+          "resource": "repo://python/chora/bridges/audit_econ.py#L266-L280",
           "version": "repo-lines-v1:sha256:809ec3d074626bb520267fb8b13bc92404dd2025797ea163ae80740b0fbb8535:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTg0OTAwMjE0ZjJjZDdhNDkzZjRkMmVmMGQxM2JjNjc0MjZiNGQ0YWU0ZmY1OTY3ZTM1NmMyYTYyZjNkYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNGJmZGI0ODgxMzI5YjYzOGVjODRjMjE2ZjZiMzVjOTYxMmQzNWY1MWVlMGNkODk3M2ZjZGJhN2E5OWFhMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1MmJkNTJlZmM0ZDcxNDc5YzMzNDc5MGRjYTdlYzM3MDQyMDlmZGZiZmIzYzIxYWFlMmVjMmRmZDc0MmRkYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyNzE4N2MyNzJjM2Q1N2MzMTNiNDAzNGZmOWU4ZTEwYWYzYjIxMTFhZTgxMTY2Mjk3ZGUyZTFjYTlkYWQ2ZjgifQ"
         },
         {
@@ -61,12 +61,12 @@
       "statement": "The worker pool verdict maps the broken invariant to OOM_CASCADE, RETRY_STORM or DEADLOCK and lists what prevented it in the counterfactual runs.",
       "evidence": [
         {
-          "resource": "repo://python/chora/bridges/praxis_queue.py#L15-L16",
-          "version": "repo-lines-v1:sha256:75125f139bb7a6471684dd0e7dca48729d0a467470fdead923d26e16c2b51d4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM3YzA5ZWNhZDNjZWVmNGI4YjhlYzU1NjBlOTA3MDk2ZjFiNjJlMDY0YjI1OWMyN2MyM2JkYTYyZmE5Y2ZlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM5ZmFmMTE3ODU5NDE4ODk0YWU4YzBkODliMWM5MTE4NmRkNjg0YzM5N2JhZmU4OTk1YTRkYjE0NDE2MTJlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmNmMmYxNTEzNTczM2MyYmNiZWZmMTE1OGNiNjQ2MjcyZWU0ZTE3NzMyMTM4MzYwNjg2MTM0MmVjZmQ1ZGM4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdiMjY2MDVkZTk3NDAxY2ZkNGI5ZTI1OTM2YmRlYWQxMTQ5OGRkNzJmMTYzODE3YWQ5NjNjMjg3M2Y4Yzk2NSJ9"
+          "resource": "repo://python/chora/bridges/praxis_queue.py#L16-L16",
+          "version": "repo-lines-v1:sha256:b39faf117859418894ae8c0d89b1c91186dd684c397bafe8995a4db1441612e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM5ZmFmMTE3ODU5NDE4ODk0YWU4YzBkODliMWM5MTE4NmRkNjg0YzM5N2JhZmU4OTk1YTRkYjE0NDE2MTJlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM5ZmFmMTE3ODU5NDE4ODk0YWU4YzBkODliMWM5MTE4NmRkNjg0YzM5N2JhZmU4OTk1YTRkYjE0NDE2MTJlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2Y4NmJmZjliZjRiNmUzYmRmNjQ3NDA0Y2FkZWVmNTNhODQyYmVmOTY0NTgwMGU2Zjg5NTk2YmQ3NWVjYmQwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdiMjY2MDVkZTk3NDAxY2ZkNGI5ZTI1OTM2YmRlYWQxMTQ5OGRkNzJmMTYzODE3YWQ5NjNjMjg3M2Y4Yzk2NSJ9"
         },
         {
-          "resource": "repo://python/chora/bridges/praxis_queue.py#L167-L180",
-          "version": "repo-lines-v1:sha256:03636f453f972836d0b51f1dea27ddc230944d74ef59651a57338165a94f2d81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NTg2OGFmN2RlN2UwMTEyYmUyOGFmOTE4OTAyMTNiMWZmZDFhYTJlZTBmNDAwMzAzOWMzMzUwZDNkZTkzMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0ZjI0ZWRlZDVmMDBiZTczN2NjOGZiYWRjZjdiYjY0M2E0YzhmOWU5ZTExODJlNTk0NmFjOWZlN2M4ZTgzYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://python/chora/bridges/praxis_queue.py#L171-L184",
+          "version": "repo-lines-v1:sha256:37456736c83af8b302273b1ac3648e7cbef9b066d473adbebb7458c400f0a36a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NTg2OGFmN2RlN2UwMTEyYmUyOGFmOTE4OTAyMTNiMWZmZDFhYTJlZTBmNDAwMzAzOWMzMzUwZDNkZTkzMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0ZjI0ZWRlZDVmMDBiZTczN2NjOGZiYWRjZjdiYjY0M2E0YzhmOWU5ZTExODJlNTk0NmFjOWZlN2M4ZTgzYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxNzE4YWIzNWY3NDhlODQzNDk5MmNlYmFmN2JhZGVkOTliMTU2NGJhODYwNjAxZTJiZmZlNzIwN2VhMjM3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -75,18 +75,32 @@
       "statement": "Both sweep bridges raise an error when the model's numbers cannot be trusted.",
       "evidence": [
         {
-          "resource": "repo://python/chora/bridges/audit_econ.py#L264-L265",
+          "resource": "repo://python/chora/bridges/audit_econ.py#L268-L269",
           "version": "repo-lines-v1:sha256:7d2c3919fa8b2845230336750d56330dbdbe3b3680c499dd2a2e14c6bb977481:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQ2ZjY4Yjg1ZjUzMWFkZWU2M2IyY2M1YTBlNTQ5YTM0MzM4YzZhNzU3N2VkNTEzN2U1Njk2N2YwY2YzOTYwMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZiMzRmMzIyZjgwZTVjZjFiYmRlMjFkNmQ2MGEzNTE4N2YyMDc3NDg4OWVkYTI4NTc0NjE1YmU2MWIyOTRhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNiZTc4ZWIyZTRhMWUzY2Q1NTc4YTA2OGMwMTQ1ZWRmNDIwOWQzYmI4OTI3ZTFiNWQ1MTczZThiYzhjODU4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzc5ODZlZDIzMzE0OTEzMDYxY2NjYmMyYTczZThiODJjMWIyMmY4MTkyNDEyNGIyYmJmNjNhY2VjMWIwN2EwOSJ9"
         },
         {
-          "resource": "repo://python/chora/bridges/praxis_queue.py#L171-L172",
+          "resource": "repo://python/chora/bridges/praxis_queue.py#L175-L176",
           "version": "repo-lines-v1:sha256:eb7102b8a97543371a6fb1c3c6bfe7433b1296fb92f03b7aca5fc948f3c5eab7:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIwZTk4OTEwNDYzZmY4ODc2MGZmMjRlNjg3ZTgyODk0ODg0ZTRhMjBlYTFlNWExOThiNzJiODUyNDU2YTM1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTc4NGFjZGZlODU4NGI0MWQ5OGViNjI4OTFmY2M5NWEyNDYwMTg0NTllZTY0YWM1YzQ4YTg0YjIyMzI3NTJkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQ0ZGNiMTJkYTEzYzdmMjczZGE0ZWRjNTBjYzgyNWNmZjczODk4Y2ZjODY5YjIzNjJkMWM0ZjAwYWMwYTcwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzVjMjZlMDYxMDI3OTc4MWYyNTk1MmZlMDNiZWJmNDQyZDI1YzhiNDQ0NDc5OGVhNGM0ZjY5ZjY5NjQ4NDJmYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_256b72c25a6d42fc8201a4773c103ee0",
+      "statement": "A worker pool and a lending market each bring a fixed sweep of their own, so that their author cannot choose a weaker one.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sources.py#L1-L4",
+          "version": "repo-lines-v1:sha256:cb204185986bb8d88176756ca96bac446db5c6e9564d2c59865846a8c15bea51:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDg5NWZlMjY4OGI0YzkxNzY3ZjAxMDdjMTdiNjQ2NzdhYzIyODMxZjRlMTIzZWY2NWRiZWE4YzM5MjI2NWNhMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQzNjBlNmY5OTY4Yzc2ZDUyYTJhNmVjOTJhYWRlMTE2ZGEzYTdlODc2NjM5NjVkNDNlY2IyMDhkMDgxMTdmMyJ9"
+        },
+        {
+          "resource": "repo://python/chora/sources.py#L34-L37",
+          "version": "repo-lines-v1:sha256:640ed91d2f16e01ba80c22c4d4050f4f65b4f3867567e8fdef433265482fd1d5:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI1ZDAwYzg1ZDliY2I5MTI2ZmY5YzI1MGNlY2NjY2ExNTZhNGQ0NjNiZGE1Y2JiNTIyNzUxNWM0MGI1ZTVlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWE3MDE2YjljOTVhMThjMTg1NjA4MzcxMDM4MDkxZTg0N2ZkYzY0NzE1MGZhOWM1MzBiYTMxZTkxY2YwMWE5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDEyYmZlYjJlOTFjMWVhYzZlNDc0MmY2ZDZhYWQxNTg5MGU3NTA4YTg0YzFjNzFlOTdhZjdhY2QwOTViMzBjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmUxNDBkNzRiZWU2MDYzODQyZWQ2YzVkMmRmZThmYWYwMDI1MTY3ZTBlZmE1NDg2ZTY1NDgyZWY5NmE2Njg2YiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-24T00:49:59.503Z"
+    "at": "2026-12-24T02:50:59.361Z"
   }
 }

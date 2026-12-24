@@ -5,10 +5,12 @@ description: What the C++ tests, the parity digests, the fuzz targets and the Py
 tags: [testing, parity, fuzzing, sanitizers, pytest, ctest]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-24T00:49:59.503Z
+    at: 2026-12-24T02:50:59.361Z
 sources:
   - id: openwiki-source-f64f0c505afea7c8a8c748a6
     resource: repo://deploy/Dockerfile
+  - id: openwiki-source-e57ffe25d8098a66be7ecac3
+    resource: repo://deploy/smoke.py
   - id: openwiki-source-6f06eae608790c2b7a2f6096
     resource: repo://python/tests/test_audit_econ.py
   - id: openwiki-source-904b69c2853305a64569cecc
@@ -23,7 +25,7 @@ sources:
     resource: repo://tests/fuzz/targets.cpp
   - id: openwiki-source-ea37567a0e0cd5efd951bfdb
     resource: repo://tests/unit/test_render.cpp
-generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
+generated: { by: "claude-code", at: "2026-12-24T02:50:59.361Z" }
 ---
 
 # Tests, parity and fuzzing
@@ -34,6 +36,8 @@ generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
 | Parity test | equal bits on every platform | part of `ctest`, also under WASM |
 | Link test | the core needs no display or GPU library | part of `ctest` on Linux |
 | Fuzz targets | hostile input ends in an error, not in undefined behaviour | separate build with Clang |
+| Browser tests | the WebAssembly module gives the digests of the native engine | `node --test web/test/*.test.js` |
+| Image test | the published image works offline within 1.5 GB | `deploy/smoke.sh IMAGE` |
 | Python tests | documents, receipts, bridges and commands work as a whole | `pytest` |
 
 ## C++ tests
@@ -68,6 +72,7 @@ between compilers.
 | `filter` | text of a filter over a small table |
 | `graph` | edges of a small graph: layout and all measures |
 | `mesh` | triangles for the voxelizer, then heat in the result |
+| `sketch` | text of a drawing |
 
 A `chora::Error` is the expected answer to bad input. Anything else is a finding: a crash, a sanitizer report, or one of the
 targets' own checks, such as an edge between two components.
@@ -88,7 +93,7 @@ rates, because they are slow and not wrong.
 
 ## Python tests
 
-Install the package with the extra `test`, then run `pytest`. **The CI does not run these tests yet.** Some parts are
+Install the package with the extra `test`, then run `pytest`. The CI runs them in the pinned container, without a network. Some parts are
 skipped when a tool is missing: Foundry for the generated economic tests, and the CAD kernel for the STEP assembly
 (set `CHORA_STEP_PYTHON`).
 
@@ -96,6 +101,9 @@ Tests worth reading first, because they state what the system promises:
 
 - `test_sweep.py`: changed files and signed false statements are noticed, and the named cause prevents the breach on replay.
 - `test_audit_econ.py`: a seeded bug is found and reproduced, and the repaired vault has no finding.
+- `test_gate.py`: forged, foreign and looser receipts do not pass.
+- `test_mcp.py`: a real server with cancelled calls, tokens and certificates. Its cancel tests look for Chora's job
+  processes on the whole machine, so do not run it beside other tests that start jobs.
 - `test_model.py`: schema and engine know the same fields.
 - `test_table.py`: buffers are used in place, and damaged files are refused.
 

@@ -5,7 +5,7 @@ description: What Chora is, how to build it and run a first simulation, and whic
 tags: [quickstart, overview, navigation, setup]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-24T00:49:59.503Z
+    at: 2026-12-24T02:50:59.361Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -13,7 +13,7 @@ sources:
     resource: repo://python/chora/cli.py
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
+generated: { by: "claude-code", at: "2026-12-24T02:50:59.361Z" }
 ---
 
 # Quickstart
@@ -22,8 +22,8 @@ Chora simulates dynamical systems so that every result can be repeated bit for b
 lending market, a worker pool, a graph or a heated circuit board. Chora runs it, checks its own balances, and answers with a
 verdict that others can verify.
 
-**Version 2 is being built.** Version 1 checked building layouts. It stays available as tag `v1.0.0` with a pinned image,
-and other projects use that image until version 2 replaces it. This wiki describes version 2.
+This wiki describes version 2. Version 1 checked building layouts. It stays available as tag `v1.0.0` with a pinned image
+for the projects that still use it and for old receipts.
 
 ## Build
 
@@ -75,6 +75,9 @@ Keep `key.pem` out of the repository.
 | lay out or measure a graph | [Graph kernel](graphs/graph-kernel.md) |
 | solve heat or sound, or check a board | [Heat and sound fields](fields/heat-and-sound.md) |
 | connect an audit, a worker pool or a board design | [Bridges to other systems](integrations/bridges.md) |
+| let an agent use Chora | [MCP server](integrations/mcp-server.md) |
+| stop a change whose simulation fails, or show a failure to a person | [Praxis gate and failure cards](integrations/gate-and-cards.md) |
+| run or draw something in a browser, or read a drawing | [Browser module, canvas and drawings](browser/canvas-and-drawings.md) |
 | look up a command, exit code or setting | [Command line](operations/command-line.md) |
 | build a package or image, or fix the CI | [Build, CI and container](operations/build-ci-and-deployment.md) |
 | add a test or a fuzz target | [Tests, parity and fuzzing](testing/tests-and-fuzzing.md) |
@@ -84,4 +87,4 @@ Keep `key.pem` out of the repository.
 - Results must not change by accident. If a digest in `tests/determinism/expected.txt` differs, find out why first.
 - The core opens no files and links no display or GPU library.
 - Refuse input that is incomplete, and name what is missing. Do not fill it in.
-- Run `ctest` and `pytest`. The CI runs only the first of the two.
+- Run `ctest` and `pytest`. The CI runs both in the pinned container.
