@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6c766c03acbb2b61765798f9009a6b9ca4ccebfd285abf6b558521a1c9c1a6a8",
+  "pageVersion": "sha256:f3b527530909e8a5dcaa706d114737ee0568a68a453a0c3218fa6d7f728c85f5",
   "claims": [
     {
       "id": "claim_a9f7f72be39944aa8b1f56b77f9829ca",
-      "statement": "Version 2 is under construction; version 1 remains available as tag v1.0.0 with a pinned image that other projects use until version 2 replaces it.",
+      "statement": "Version 1 checked building layouts and remains available as tag v1.0.0 with a pinned image, for the projects that still use it and for old receipts.",
       "evidence": [
         {
           "resource": "repo://README.md#L6-L10",
@@ -35,6 +35,6 @@
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-24T00:49:59.503Z"
+    "at": "2026-12-24T02:50:59.361Z"
   }
 }

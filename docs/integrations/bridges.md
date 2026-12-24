@@ -5,15 +5,17 @@ description: How lending markets, worker pools and circuit boards are translated
 tags: [integrations, audit, defi, foundry, praxis, worker-pool, morphe, thermal]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-24T00:49:59.503Z
+    at: 2026-12-24T02:50:59.361Z
 sources:
   - id: openwiki-source-3e9a3fcbcac2a380d12ee4d7
     resource: repo://python/chora/bridges/audit_econ.py
   - id: openwiki-source-07387d98e052a9bfe60cb04b
     resource: repo://python/chora/bridges/praxis_queue.py
+  - id: openwiki-source-ceca70cadfc0ca523d3cc215
+    resource: repo://python/chora/sources.py
   - id: openwiki-source-9e8cd6036844df5a031024a9
     resource: repo://schemas/chora.econ-finding-v1.json
-generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
+generated: { by: "claude-code", at: "2026-12-24T02:50:59.361Z" }
 ---
 
 # Bridges to other systems
@@ -80,6 +82,9 @@ retries with backoff, and restarts after running out of memory.
 `prevented_by` lists the settings that prevent the failure when they are held at their safe value. It comes from the
 [counterfactual runs](../simulation/sweeps-and-receipts.md) of the sweep.
 
+`sweep_of` gives the sweep that belongs to a pool. The [MCP server](mcp-server.md) and the
+[gate](gate-and-cards.md) use the same one, so nobody can pass with a weaker sweep. The market bridge has its own.
+
 One simplification to know: backoff counts attempts for the pool, not for each task. The numbers in `examples/workers` are
 assumptions, not measurements.
 
@@ -104,6 +109,7 @@ need Foundry are skipped without it. `test_praxis_queue.py` has a case for each 
 
 ## Related pages
 
+- [Praxis gate and failure cards](gate-and-cards.md)
 - [Models and the tick](../simulation/models.md)
 - [Sweeps, causes and signed receipts](../simulation/sweeps-and-receipts.md)
 - [Heat and sound fields](../fields/heat-and-sound.md)

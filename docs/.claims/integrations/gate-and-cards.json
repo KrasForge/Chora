@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1d31dd5ac90932e5ecd28104269ebecac28ee047816b59dedd271ac8e36b4ee2",
+  "claims": [
+    {
+      "id": "claim_f819560cf5644c3980243c181e9d1a95",
+      "statement": "The gate verifies the signature and files of a receipt and runs the sweep again before it accepts a change.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/gate.py#L90-L96",
+          "version": "repo-lines-v1:sha256:ae6c808eb6b2619f7ac31c7f81893f63ddc2513c7e073af225c5f89b908dd84b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjM4NDYxNWM0ZTdmNmEzZmFmZTA1YTJjZGQ4OTFjNGEzYzM3NmJhNzQ1MjFkYmFiZmVlNjY4YjI3YTRmZGZhMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWU4NjIwNDAwNTU5MDU4ODM0ZjViMGM5ZTQ1ODNlOWZlZmVkNWExNjhkN2YwNmFlYjRlYzZlNDUwZDg5YzdmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmE2NzlkMGY2ODU3NTg0NGZkOTE0ZGUzY2E1ZGE3ZDU0NGYyODc5ZjJiYTg0MjBlOTY2Mjk3ZDE3YWY0MTllYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhiYmY3Y2Y1ZjYzYzkyYWQ0NjEyM2NiZDY4YmJiODM4MmQwN2FhMGFhMjgwYTg3YzU2OTg4ZWIxZWI0NTUyNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffabcf1ad9464c19b60e281e865e7441",
+      "statement": "The gate refuses a receipt whose sweep is looser than the contract: limits, number of runs, allowed share of failures, or a grid without the model's own parameter value.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/gate.py#L70-L76",
+          "version": "repo-lines-v1:sha256:676334a33d4e866215dc600b96096159438b4e54cc59259a49701c44085b43e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWZjYTVmZjIxNTE4ZjBhZTUzYTc2ZjdlNjIwNTZlZmU2ZjYyOGY3NzhkYjEwOWRiZDI1OWI3ODA5NjIxNzUxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRmNTQ4MDhhMGUyN2U5ODAwZjcwZjMxZDliNDBlY2U2YmEyZTQ5YTJhYjNkMDhlNTQzNmNjNGUyMzhhMTkyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGM3YWU0ZDA0NTRjYjY2YmEwNjlkM2ZhZWQ0ZGY1MzIxNTdjZWVlMjUyMmU5YjgxZjk2NWNiZWZjMGExOTdlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWRmMDE5ZTU4MTJjZjljMTMwYjhhNTk3MTI3OTAwMzEzZDkzZDFjYzJhNGM4YzMwNjQ0MzYzMDRhMDNkNGExZiJ9"
+        },
+        {
+          "resource": "repo://python/chora/gate.py#L97-L109",
+          "version": "repo-lines-v1:sha256:fd5ba3335b1455b91a325c4149c7f22bdc49ea0a08e4f9802dc6ae33feea6bed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhN2MyNzU1Y2RjYWJmMTliNDkxMjc0M2Q5YTIwNDA2YTA5OTMyODAwOTJjMDI3NzA5NTczZmRmZGE1ZGE4NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZGQyNmMyNWMzYmY3ODE3YmY3ZGRkOTk0NTdiNzI0YWYwNWJlYmRiNTU4MjU4NTliYmY5NDY4YjAwOTM2OTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmMDg3OWYxMDk1MDYzNmIxMzg4ZjQ5MzQ1ZGJjMmY3NjgxM2NlMDEyYjI2ZDM5MGM2ODg0OThhMmMwYjdhMTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhOWM5NmM1MjhjYjRhZTkzYjNmZjI2MTM5NjA5OGIyYzVlMzIwMTE3Y2RmOWFjN2M0NTY2NzFjN2E3Y2RjMjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ce1a92a152f645b9b057ac4dc661f300",
+      "statement": "Errors about limits, keys, internal faults and the CAD kernel give no verdict instead of a fail.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/gate.py#L128-L133",
+          "version": "repo-lines-v1:sha256:9db531ee74749b245a9075cca394555dce2b91151b7b22a872dff867212ed3bf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZjNzhhNjYyMTM2ZjkwNjI5NWVkY2YwZmRhODcyNDU0YWRkYWM2OTkxNGZhZGE0MzNjNDJhNzg1NmI1NDM1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY0MDFlOWRhNzY3NjEzNTRhMDQ1YWU1NWE1ODlmOTZjODQyZGNiMzM4YmNhODI4ZTcxNTFiYzU1MzU4YjI4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWIyYjVlNGFmMmE1ZjExY2FjY2Y1ZWE1M2RlZDUwM2EyYjc5MmJkNzQyNDc0YTEzYmUzYTBjNzMzOTdjODgzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTYzZDI5YTNkM2Q5Mzc1MzI5ZTEwNDdiY2M3YjYyYjdmYzQwOTBlMjE0ZjgzMGE2NWY5NjI1NzA5YzIzODM0NCJ9"
+        },
+        {
+          "resource": "repo://python/chora/gate.py#L28-L29",
+          "version": "repo-lines-v1:sha256:5047595f9c99574de9e22eca6cfa6c406729fb854ea90bde1276e321bb6f2ee3:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U5YTI5ZTE2ZTA3NTEzZDU2NzNjZjg0ODViYmQ3NDhjZDRkZmRmNzZjMzAzODBhNmI2Yjk0Y2ZmMjE0N2FhNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZjY2RhYWEyNmEzNGJhMzAyMThiYmYyZGM5OWY4YWU3MzY4MTU0OTljZWEzNWQxMjQ1YzE2NTI0NTg4OGY5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQxOTIyMGY2MWQ1NmY4NDdlNDQ2NjUwNDc1NzZmYzRjZGUxNmYwMjJhMmQ0MzIxYzNhZWZmODc0YWViYzcwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWU4YTFiMTQxOTlhOGZlMDIxZjMwZjYzYmFkZDdkNWNkMzU0OGNhMTViYjFjZDljZjVjMDFjMzFhY2MzYTdlYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c359dfb201634f65b4f92ee5ffb08efa",
+      "statement": "A failed change is kept in .praxis/quarantine/<attempt> with its reason and, when its numbers were judged, a card.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/gate.py#L136-L150",
+          "version": "repo-lines-v1:sha256:7e2c2405a3ce49b1ee37b2bb6156ddedb1b8021967367f3b5ef188bd0101c3cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZjBiNWU0ZTBmN2FmOTcwOWE0YWViMTA4MmVmNWVjZWZhNDM5MDQ2NzZiOTZlNTU1OWI4OWIyZGFlOWE5YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ZjExMTlkYWVjOTA1NGIyYjg2NmMxNTYxYjYwYWRiZDExYzE0YmM1NjA4OWZlNjE1NDM5MWJmODQyMWU3YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxOWUxY2U4NDRjOTQxYTNiYzM1NmFkN2Q3YjVjMzk2ZTJkZjk1MTZhNzA4MGM4ZTM5ODlhYjA2OWJmOGJhMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_24135ca5f27e40f095c6266041461495",
+      "statement": "Making a card of a run repeats the run and fails when its state differs from the one the receipt names.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/card.py#L42-L45",
+          "version": "repo-lines-v1:sha256:c6fc9c984ef4d482e7cff53ed40b9808cc40e2248d155d452aec7cfb8c943f81:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA5MmQ3ZDA0YWQwMDU2YTA4MzE0MWNjYzY2NzQ5MjhmYTJmYWZhMzIxODY0NWY1NGY2OGM5ZTk2ZTdiNzVkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmI5OTNiZTMxOTdmZmE3OGFmOTRlNTI4MjRhYmNmZjU5ODQ2NThjMDc4ODM1MWVhZmJkYmU1MDQxN2VmOGM2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmFiYzFlMzBkYTRjOGJiNzI5MTAwMGZiZDhhOWYxNGRkNTY0ZmM4NDJkMTJkYmNjOTIwMTc3ZmQ2NDFlYTliZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjVhMmY4MjE0Yzc0ZWYxN2VmMThmOTllOWRmMWI4OThiZmNhZmMxNzAzZGVlMzFiMTEyYmMyOGYxMjczZjVkNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2e85f9ce1c9741a8961a882caeaf59cf",
+      "statement": "A card of a board without a steady state shows no temperatures and no picture.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/card.py#L76-L86",
+          "version": "repo-lines-v1:sha256:db9906185f6b3d803cef9cca571c25b1055d3135591e6181c0592cd549bed430:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZDM1ODQzZjAwYzEzOTg1N2Q2NjVkZTA4MjY3OTU5OGFmMTQ1MzkxM2JkMzEwYjc4ZTE4OGEyMzBmM2JiYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYzUwMjY5YTlmNzU0OTdjMWY0ZGRiZTU1MGJjYmRiYTYzMWU2NTAzMjFmNjAyYzRjOTMxZjE2MTU2NmJkY2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkODc0ZmIxMDRiMGY5MWQyODZmNjc3NDM0OTc0YWMyMTI4N2NkMTFhOGY1YWU0Mzc0MDU5ZjYzNjU2NmZjNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiMjE4YjA4ZGYzMDgzYjUzMzZmYmI3ZDc1ZWI4N2IzMzQ3ZDg0MzVjNWRhODkyZTU4ZGUwMjg0NjEwNDEwYmQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:50:59.361Z"
+  }
+}

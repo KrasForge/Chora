@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4b81ddf451ab1a27c251177c639c1255c5df9efc46d8500635eb90e4f46793bd",
+  "pageVersion": "sha256:0bedbd954dc322ae3c041ea78ce79f689431a2bfb25fc7dddb34ed2a4601ee54",
   "claims": [
     {
       "id": "claim_77856e8353e147fe8778cdae3ccdea67",
       "statement": "chora_core may link only the C and C++ runtime, and a test checks this with ldd on Linux.",
       "evidence": [
         {
-          "resource": "repo://CMakeLists.txt#L39-L68",
-          "version": "repo-lines-v1:sha256:2c286da3877e0e14b7c438471646d95bb665338914899a217378259f0a926a30:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNTlmOTgxNWIyMzkwZmU2NzIyYTg2NmYwNzdiYzljOTIwYmUzYTFjZjA0MTY0ZTQ4NDAxMWJhNTUxZTQwNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMzQwZmQ2OGRiYmU1MWQ2MDllM2Y4M2JjYWMyMjgzZjUxMmEyMWJkNjJmMzlmMTE1MmI0MmFiZDJlZTUwZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjMGNiMGEyN2M5NzlmYTI0ZGVlZjZmOTViNDdjY2IzZTg4ZWU1N2I1OTM0YzY0MGFlYmQ5MjdjZmRhOTFkN2MifQ"
+          "resource": "repo://CMakeLists.txt#L39-L69",
+          "version": "repo-lines-v1:sha256:081957132bdc3919f79b606284f2e1ae96f92f856fb2bfca40cff77f8fc5a287:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNTlmOTgxNWIyMzkwZmU2NzIyYTg2NmYwNzdiYzljOTIwYmUzYTFjZjA0MTY0ZTQ4NDAxMWJhNTUxZTQwNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMzQwZmQ2OGRiYmU1MWQ2MDllM2Y4M2JjYWMyMjgzZjUxMmEyMWJkNjJmMzlmMTE1MmI0MmFiZDJlZTUwZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjMGNiMGEyN2M5NzlmYTI0ZGVlZjZmOTViNDdjY2IzZTg4ZWU1N2I1OTM0YzY0MGFlYmQ5MjdjZmRhOTFkN2MifQ"
         },
         {
           "resource": "repo://tests/CMakeLists.txt#L35-L38",
@@ -67,8 +67,8 @@
       "statement": "The renderer is a separate library, chora_gl, that depends on the core; the core does not depend on it.",
       "evidence": [
         {
-          "resource": "repo://CMakeLists.txt#L72-L76",
-          "version": "repo-lines-v1:sha256:c2c580a06801530e9b04d9bc013a4d8e55904190fc8299ed7567fcef0896b557:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ2ODcyZDY0YjIwZTQ0MDA1ZjA2NGUyOTNhODY1YjQxOWMwNGYxNzQyMmMwYjVmZGYwNWIyMjY1OTZkOTQ5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWMwY2IwYTI3Yzk3OWZhMjRkZWVmNmY5NWI0N2NjYjNlODhlZTU3YjU5MzRjNjQwYWViZDkyN2NmZGE5MWQ3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzNDBiMmZiMDYxZDVhYTk0Y2QyNzU3ODVhZDZhNWQ2ZTdlZWQ1MjUwMDRlMWZhMzdkNTZjMjg4ZjE0MGJhNSJ9"
+          "resource": "repo://CMakeLists.txt#L73-L77",
+          "version": "repo-lines-v1:sha256:558cd5d86f797d1443aad2a6af78d7b52d2d221be7918c130fc9c006f747cf75:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ2ODcyZDY0YjIwZTQ0MDA1ZjA2NGUyOTNhODY1YjQxOWMwNGYxNzQyMmMwYjVmZGYwNWIyMjY1OTZkOTQ5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWMwY2IwYTI3Yzk3OWZhMjRkZWVmNmY5NWI0N2NjYjNlODhlZTU3YjU5MzRjNjQwYWViZDkyN2NmZGE5MWQ3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmIyZjFkNDZjOTUyZWI5NzhlZmQ4NjUxYTEwZGY1YmI4YzgwYTFkZGEwMGQ1OWIxMWUwMGFkMjJiMDU0Y2E3OSJ9"
         }
       ]
     },
@@ -81,10 +81,20 @@
           "version": "repo-lines-v1:sha256:f742185612c3ca275c9c47bfed0acfaaaa7d6eaee126bd9b1238510e20ad4b2e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxMmEzYzJhNDdhMjZhZmI4Y2NlODM0OGVlOGE2NGQ5ZDA1ZDY1ZTIxYWFmMWNjMmQ0NTc0NTIxYTRlZjJiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZjMGU4ODM0N2VjZDRkYWE2YWEzMDljY2MwMjNjMjE5NDYwYjA2OGI3NDc1M2U5ZjU5ZTU3YzE5MmJhNmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGNjYWE5MjBlYzVhZWU5NGMyNWYwZmU2NTBjMWU5Yjg1ZmE0OWY4ZmFiYjU4NjFjNGI1OTRlNDMxOTJkZDhiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg3MGNiNmViNTExZWJhMmYwY2RkNzc3YzNhZDdkY2U1ZDE4ZmI0OWI3OWQ4ZGIzMTRjMDVkN2E2ODg4MWQxNCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_fd3c5ab776f24b02897ae53252974933",
+      "statement": "The browser module chora_web links the same static core as the native programs.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L79-L85",
+          "version": "repo-lines-v1:sha256:7aa4d885c70a5c7907f667fcfff6f9ac6d7e0eaaea4a5142a356491632a897ad:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY2YmFiM2M4ZGVlODIzZDhiNGQ4NzRiZjE2YzE1ZjBlM2FjNGM3YTBkMzM2MmY1YzI1YzU1ZDAyNWE5ZWMzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk4NTdlMzM5MTkzZTgxNWUwYTY2ODU2ODcyOTU5MmJlOWVhOGYzZDE1MjkyMTljNmFmMWY1NGYxM2NiOTJmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzNDBiMmZiMDYxZDVhYTk0Y2QyNzU3ODVhZDZhNWQ2ZTdlZWQ1MjUwMDRlMWZhMzdkNTZjMjg4ZjE0MGJhNSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-24T00:49:59.503Z"
+    "at": "2026-12-24T02:50:59.361Z"
   }
 }

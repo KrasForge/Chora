@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:feeea5eff0188f788fbe7a98eae0adca850a618b4ae0045fa022751b23c0ece9",
+  "claims": [
+    {
+      "id": "claim_dff4bd84567a41df90fb69bc658a9766",
+      "statement": "Each tool call runs in a new process whose group is killed when the client cancels or the time limit passes.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/jobs.py#L20-L45",
+          "version": "repo-lines-v1:sha256:d61e23c4610cd22284259e6e616a0258ea4ebcc189620aa4eaf7778cc4f5d420:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNWJiMWVjN2FiOTdjZjgxY2Y1MjNhZjEzZDIwNjVhNTNmODAwOTI5M2YxYmIxNDQ0ZmY1OTFlN2U5NzM4MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NDgzNDhjOWFkMDE3N2M0MDA1ZDIwYzYwMjNmZTM1Y2UxMzk2NmZjMDcyYTc4NWY0NjNlZDllZTU0ZDBlZjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzOTljNmE3YmVhNDIyODdlNmQzNDFjNjY5MTQxZjIzZmI4MWY2YWU1YjllZDllOTg2ZGVjODlhYTVlNWIwMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMDBjMDM4YjBmOTU1MWVlOThjODcxYzg5NzU0YmU3ZDM3ZGNkNWNjNzhkZTZmNjU1NTNlYmM3ZmRiM2M5YmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_355265e49f354b519f8eb4b1797bb586",
+      "statement": "The number of jobs at once is one for each GiB of the memory limit, and at least one.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/mcp/server.py#L40-L46",
+          "version": "repo-lines-v1:sha256:5fe58d59f66df450436da7fa85724df87abf57a7c354590c81c7874915ff7f11:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmRiODZmOTBhNjJiNDU3MTA0ZGY4NmU1YmFlZmU3ZDkwNzhhZTcxMGNkNzBjMDk5ZWI2NTNkZjUxNDkyN2NkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWU0YWE5ODA0OGQwMTAwMTk0ZDJkN2UyOGI0ODc1YWZiYTIyMTM1YWZhOWFiNzEwOTc4MGY1NWZlYWEyZTRmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmY1NWY1YmZjNjZmZjk4Y2Q2NjJlZGZjZTgyNzBiNDljYmZmMDNlMTVmODI1YWExYzE5NjY0ZTkwOWQ4NWM5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNjZDEyNjNkZGQ2Njk1ZDcxM2UzZDk1MjFiYzVkZmEwNjgyYjdmNWMwN2FjODNlZGI2ODc1NTczZDM4MDllZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7eeb6d10e2d1403a928f7a200d7b2e42",
+      "statement": "An answer stays below 2,048 bytes; a longer one loses optional parts and names a file with the whole answer.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/workspace.py#L18-L18",
+          "version": "repo-lines-v1:sha256:9ee1b6b0a254b8b7567140fa1c1bb5af4728b180fc73c98ab755d98bb2fb6c04:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWVlMWI2YjBhMjU0YjhiNzU2NzE0MGZhMWMxYmI1YWY0NzI4YjE4MGZjNzNjOThhYjc1NWQ5OGJiMmZiNmMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWVlMWI2YjBhMjU0YjhiNzU2NzE0MGZhMWMxYmI1YWY0NzI4YjE4MGZjNzNjOThhYjc1NWQ5OGJiMmZiNmMwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdiZmJiZTg2YjcxZjNlMjdiNzk3ODE2ZmVhMjE4OWRlNjQxZGIxYWU4ODkxNmE5NzE4MmRkNDU1NWUwYzAwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZlZWU1YTM1OWFhMTczNTg0NGI2MjIyZmUzMmYxMmZjZWFhM2YwZjA4MDBhMTEzNjk3MGRkOWRjM2YzNWE5YiJ9"
+        },
+        {
+          "resource": "repo://python/chora/workspace.py#L95-L108",
+          "version": "repo-lines-v1:sha256:7b081098d2bde861b7fad28a599191d3967b48e9a61b424025cb0259586fb721:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0YWIxNDBjYzUzN2FiNjk2ZjEwYWVhNTdjM2ZlNTY4NjQyMGVlNDJlMTdkMWRkMzAzMWM5ZWNkM2Y3OTQ0ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyN2ZmNWQyOWQ1MWE2YmY1ODJmNjk5NDQ4MjMxZDAyZjQwMTAwNzkwYmU1ZTQ5ODU2NDFiN2I0YzIwYTlhNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4OWM1NWViMmU5Njg3ZDQ1OGRiY2I0OWViNWJlMDBmYzMzZWIyOTRmYjljYzEyMGYxODFkNjE2MWM2YWM2ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5MTM1MmVmMTU1NzBmOGNkMmUwOWQ2OTM5NDQyZjEzZWY0MDJlZTM2NjlmYTY4NDE4ODBiYWQwOGQ4YTgzYzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa423c0ac4c240bcb7d3fcc399e58f5e",
+      "statement": "A path is resolved through links and refused when it leaves the workspace, and a stored run is refused when its receipt no longer has the digest in its name.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/workspace.py#L29-L37",
+          "version": "repo-lines-v1:sha256:f2a8e548fda7033b99f7e18a07d7fab2d74f359595b94bfa42119f36430c0cab:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJiZTdlNmE0MmVjNmQ5MTgwNzliNDFlOTA3Y2RlMjUzYzk4MTEwMTg0Y2FjOThkMjY4ODhlNzhkMjUwYjA5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRmODE3NTEyZGJhNmU5NDA4YWY5ZTg1ZmZlYmZiMDhkY2M4YjhjYTM2YzcyYTk5Nzk1Yjk0NWZhMTI4YTU2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRmOTIxZTA1YmRlOGRjMTc0MDAwNTY1MTU1NDJkM2JmYTJmODAxMjYxNmI1ZGFhYmVjMjFkMWIyMWI1ZDBhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU4OTI5NmRlZjY5NGMwNTZkMTBkZDljZWU4NDcyNWFmMGUwM2FlYzM4NTcwYzMxZTFkNGNkMmIxNGFmNGVkZiJ9"
+        },
+        {
+          "resource": "repo://python/chora/workspace.py#L82-L93",
+          "version": "repo-lines-v1:sha256:63a62b001476bba0834222eaab0aed64fcb84e1914cbce5ccc87e3ccfad9ff47:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkYWY2ZWZiZmE3MjMxODRmNzVjZDA0MGJjZjE2YTk3MzJiYzc4NTUyOTRiNDMwMWNkMGQ1YjRiMDQ1NmE2MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkY2U2NzExNzYwODA2NWUzOTcwNTgxNWQ0MTZmOGY2YTc3ZGEzY2IwYmY5ZDNhNDAzYzhmZTA3YTEzMjk3YTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxNTg1NjU2Zjc2NjI2YjMwMTFiYzFmMzVkODExNjhiNzViZjllMTczYzQ4MTRhYmY3NTUyN2FmMzc0YmVmOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkN2NkNTdmYTI1OWQ5MzM1MzFjOTAxNDZmMjcyODg0NTAzYTY5NjVkNGJmYjUxYTZhYjhmNTVhNWJlMDA5MjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c2a4aad39cc4982ab8f2d67dddf1868",
+      "statement": "Beyond localhost the server starts only with a token file and mutual TLS.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/mcp/server.py#L147-L148",
+          "version": "repo-lines-v1:sha256:be45e6d5ba1e39cac48fd3f527a41edeee348481ff6ee995f8929cbacc1e9199:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTAyZDlhNTk5ZGFmYTc1YjU1ZjNjZjJkNTQzNjljZmEzZWU2YWI3YTU3Yjg4M2I5MmExM2MxZjZkZjg3MzBhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FiODY3MjMzN2Q0ZTdmNmIxMDIxYmJmZTc3ZjFjOTljZjAxM2U2NjQ1ODNiZjVmMzhiOWYwNTIwYzNkOTBkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjkwZWUxMDliYTU0YTFiOGVjNzdlYzM1YjExMGEyYzI1OGMyZjM5NjNmZGMwM2UxMzQ5ZWE4NjI0MzE2NjI1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjFkZGQ2MTk0YjgxZjg4NzAwMjEwNjI2NDMwZmUyNzVjY2FhOTY5MjFhYTc1NDU1YzhhMmI5NDA3MDNlMzNhZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_906f1af4465e4262aab0bd8ab3e7645d",
+      "statement": "A token needs scope chora:use for /mcp and chora:validate for /v1/validate, and the token file is read again for every request.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/mcp/access.py#L20-L23",
+          "version": "repo-lines-v1:sha256:0adae3c85a66ceb62e185b0b7c7297caf24738c27f7f4016edca2cb7d1246f02:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg0MTUyNGFkYzU1NDMwY2Y4OGFlOTRkN2E1YTkxYWFiYmM2YTM0ZTkzYjkwMzZmODBiZWY2YjNmZTYwOTllZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjYxMDJkZTdhMTY4NDc2MmU2NzQ2ODQzNDE5MDAyYjJjN2I5OTVmN2FlYjFkZTI0YjI5MmQ0YmFhM2ZmMGZlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWY4MWYwZjJkZDRlM2FhODZmOTMzYWJjOWUyMjI2MDgyYjIxNjU0ZjYyMDExYTI0ZTA2ZDQwOWI1N2YyMmE0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDYzYmVkYzkxZTljNDEwNWIwMzRiMDM2MDdhNDdmZWFiMjQ4N2E0MWI1ZmJiMjAxNTVjMWFmM2FmOTZlMTgzZiJ9"
+        },
+        {
+          "resource": "repo://python/chora/mcp/access.py#L58-L84",
+          "version": "repo-lines-v1:sha256:86e0c4fc9579e2ba267fb40198682991728d356f3f8638e81827fa1870e7df61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNDgzMWQxOTE0MGVjMGMxMGQxN2JlYTYzOGE2Mzg0NGFkOGU0ZjQyYTVkMWNjM2E5ZDdjOWMyOGFhZmY1MzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2NTFkZWMzYTAxMmY5Y2IzNWYwMzUzZGQyMTQzNDM4OTVlZmVhODU1N2NhOWIyNzU4OGNlMThmZTYyNGRhYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyZDY4ZDMwM2FlOGYwNWVhZTczYTA3YWExODg4ZmE1MTY3ZDY2YjJhNGQwOTRkMTlmYmIzNWM1MTE5ZmQ1OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNmNlZWRmYmFjYzA0OTcyNzNiMmVlYjU0ZDI5Nzc2M2ZlYzFhZGMzZDliMDhlMGIzY2QyZjljZWMyZmFjOTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9434d7408d9a49a1a6d88c4e014882d1",
+      "statement": "The changes argument is a JSON merge patch that leaves the file as it is and cannot change its schema.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sources.py#L13-L33",
+          "version": "repo-lines-v1:sha256:ed93ebda1de1e551b354e04960e782b5c3f1894e6aafb51f38105d66966bed46:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkYmRhN2VhMzgwZDBiMWNkNTAyZGEwNzM2OGJmOGU1NzNmM2I1MTNmOGIxZmU1YzVhZDA0Zjg0YjFlMGI4NjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNjk3NTAxMWFkMjZiOTA2OTI1MGI3ZjMxN2EyZTgyOWNjYTJmMGNhZjFhZmY3NjIwNTQ0NDgwYWYxMGE5M2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1NGY2NDMwYjgyNGVlM2MwOTgxMWE1ZTMzNGU3ZjI5M2NhODViNWFjMmEyOGIzMzA0OTU5YWFjODZlMTk5MGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ODFhOTM4ZTFjN2ZkMTJlZjVmYWUxYzU4NjAyYzRiMTMzZDgzNGY4MDkxY2FhNzA0MjA3MDk5Mzc0NDNlMTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:50:59.361Z"
+  }
+}

@@ -5,7 +5,7 @@ description: How to build the C++ targets, the Python package and the WASM32 ver
 tags: [build, cmake, python, wasm, ci, docker, deployment]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-24T00:49:59.503Z
+    at: 2026-12-24T02:50:59.361Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -17,7 +17,7 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-4b35f0436fbb2491328c7580
     resource: repo://python/chora/sweep.py
-generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
+generated: { by: "claude-code", at: "2026-12-24T02:50:59.361Z" }
 ---
 
 # Build, CI and container
@@ -43,6 +43,7 @@ stops the configuration, see [Determinism](../architecture/determinism.md).
 |---|---|
 | `chora_core` | the simulator as a shared library (not on Windows and WASM) |
 | `chora_core_static` | the same objects as a static library; everything else links this |
+| `chora_web` | the browser module `chora.wasm`; only with Emscripten, see [Browser module](../browser/canvas-and-drawings.md) |
 | `chora-cli` | small program with `version` and `selftest` |
 | `chora_tests` | all tests without the rest |
 
@@ -72,11 +73,13 @@ expected digests as the native builds. The build has no threads, so `parallel` r
 |---|---|
 | native | gcc and Clang 18 on Linux, Clang on macOS, MSVC on Windows: build and all tests |
 | wasm | the core in a pinned Emscripten container without a network |
-| fuzz | six targets under the address and undefined-behaviour sanitizers: 1,000,000 inputs each, 100,000 for `graph` |
-| container | the pinned image runs the tests offline; the headless image runs read-only without capabilities |
+| browser | builds `chora.wasm` offline and compares its digests with the native engine under Node |
+| fuzz | seven targets under the address and undefined-behaviour sanitizers: 1,000,000 inputs each, 100,000 for `graph` |
+| container | the pinned image runs `ctest` and `pytest` offline; the headless image runs read-only without capabilities |
+| image | after all others: builds the published image and runs `deploy/smoke.sh`; on `main` it also publishes and signs |
 
-**The Python tests do not run in the CI yet.** Run `pytest` on your machine before you change `python/chora`, the bindings
-or a schema.
+The Python tests run only in the container job. The STEP assembly and Foundry tests are skipped where their tools are
+missing.
 
 Pull requests with another base branch than `main` are built as well. A new push cancels the earlier run of a pull request.
 
@@ -88,14 +91,23 @@ Pull requests with another base branch than `main` are built as well. A new push
 |---|---|
 | `test` | the build and all tests; `CHORA_REQUIRE_EGL=1` turns a missing renderer from a skip into a failure |
 | `headless` | `chora-cli` alone on the bare base image |
+| `runtime` | the published image: `chora`, `chora-cli` and Mesa's software renderer, as user 10001 |
 
 ```sh
 docker build -f deploy/Dockerfile --target test -t chora-test . && docker run --rm --network none chora-test
 ```
 
+`deploy/smoke.sh IMAGE` starts the server in the image with 1.5 GB of memory, a read-only root and no network. It runs a
+sweep, a layout, a field and pictures, compares digests with other machines, and checks that a sweep that is too large is
+refused. It fails when the kernel killed any process for lack of memory.
+
+`deploy/compose.yml` runs the server on one host, on an internal network without a published port. The image must be given
+by digest. `CHORA_MEMORY_MB` is 1024 in the image; raise it and the limit of the container by the same amount.
+
 ## Releases
 
-There is no published image of version 2 yet. Users stay on the image of `v1.0.0`, which the README names by digest. The
+A push to `main` publishes `ghcr.io/krasforge/chora` through the workflow in KrasForge/Oikos, which signs the image and adds
+an SBOM. Users of version 1 stay on the image of `v1.0.0`, which the README names by digest. The
 version number stands in `CMakeLists.txt`, `pyproject.toml` and `python/chora/__init__.py`; keep the three equal. Receipts
 name the engine version, and a replay with another version is refused.
 

@@ -5,7 +5,7 @@ description: The layers of Chora v2, what each one owns, how a request runs from
 tags: [architecture, layers, invariants, error-handling]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-24T00:49:59.503Z
+    at: 2026-12-24T02:50:59.361Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -27,7 +27,7 @@ sources:
     resource: repo://tests/CMakeLists.txt
   - id: openwiki-source-6bfa77a80e9b3d39d6463642
     resource: repo://tests/links.sh
-generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
+generated: { by: "claude-code", at: "2026-12-24T02:50:59.361Z" }
 ---
 
 # Architecture overview
@@ -36,7 +36,8 @@ Chora takes a description of a system, simulates it, and answers with a verdict 
 engine is C++17. Python reads files, checks documents, signs receipts and offers the command line.
 
 ```text
-chora (command line)                         python/chora/cli.py
+chora (command line), chora serve (MCP)      python/chora/cli.py, python/chora/mcp/
+  gate, card, sources, service, pictures     python/chora/
   bridges: audit_econ, praxis_queue,         python/chora/bridges/
            morphe_thermal
   sweep, field, model, table, keys, schema   python/chora/
@@ -46,8 +47,10 @@ chora_core (C++17)                           include/chora/, src/
   graph      layout, structure, flows
   field      heat, sound, voxels
   io         Arrow, viewport
+  sketch     drawings into models and fields
   core       numbers, state, rewind, hashes
 chora_gl (separate)                          src/render_gl/
+chora.wasm and its views (separate)          src/wasm/, web/
 ```
 
 ## Who owns what
@@ -56,8 +59,10 @@ chora_gl (separate)                          src/render_gl/
 |---|---|---|
 | `chora_core` | all numerical work and its checks | open files, link display or GPU libraries |
 | `chora_gl` | pictures through surfaceless EGL | simulate |
+| `chora.wasm`, `web/` | the same core in a browser, and WebGL2 views | anything that needs a server |
 | `_engine` | passing data between C++ and Python | decide anything |
 | `python/chora` | files, schemas, canonical JSON, signatures, verdicts | numerical simulation |
+| MCP server, gate | who may ask, isolation of each call, the limits of a contract | trust a receipt without a second run |
 | bridges | translating a problem of another system into a model or field, and its answer back | new solvers |
 
 `chora_core` links only the C and C++ runtime (CHORA-INV-02). `tests/links.sh` checks this with `ldd` on Linux. That is
@@ -75,6 +80,8 @@ what lets `chora-cli` run on a bare base image without Mesa and Python.
 6. The command prints JSON and ends with 0, 1 or 2.
 
 Fields and boards take the same path with `field.solve` or `morphe_thermal.check_file` in place of the model. Graphs
+An agent asks for the same through the [MCP server](../integrations/mcp-server.md), and Praxis through the
+[gate](../integrations/gate-and-cards.md). Both run each question in a process of its own. Graphs
 start from a table instead of a document, see [Arrow tables and viewport buffers](data-and-buffers.md).
 
 ## Rules that hold everywhere
@@ -106,11 +113,14 @@ list too.
 
 ## State of version 2
 
-Version 2 is being built. Version 1 checked building layouts and stays available as tag `v1.0.0` with its pinned image.
-Other projects use that image until version 2 replaces it, and old receipts are verified with it.
+Version 1 checked building layouts and stays available as tag `v1.0.0` with its pinned image. A project that uses it stays
+on that image until it moves to version 2, and old receipts are verified with it.
 
 ## Related pages
 
 - [Determinism and state history](determinism.md)
 - [Arrow tables and viewport buffers](data-and-buffers.md)
+- [MCP server](../integrations/mcp-server.md)
+- [Praxis gate and failure cards](../integrations/gate-and-cards.md)
+- [Browser module, canvas and drawings](../browser/canvas-and-drawings.md)
 - [Command line](../operations/command-line.md)

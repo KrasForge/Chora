@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a74e967cefd03dc296d028016a82b5b953aae6975b6f57400f30b5dea82b2d8",
+  "pageVersion": "sha256:993bc7456d45ee46d9c946e89674a8585719f5a984285bd2f9db0dc48c5c7ea4",
   "claims": [
     {
       "id": "claim_f33e85362ba4482fbb5095f46f328227",
@@ -17,8 +17,12 @@
       "statement": "The Python module links chora_gl, which exists only when CHORA_BUILD_GL is on.",
       "evidence": [
         {
-          "resource": "repo://CMakeLists.txt#L72-L87",
-          "version": "repo-lines-v1:sha256:b697222da93001c634df6ba3152f1a44348dcedb846ae72b25dd0761a2308182:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0Njg3MmQ2NGIyMGU0NDAwNWYwNjRlMjkzYTg2NWI0MTljMDRmMTc0MjJjMGI1ZmRmMDViMjI2NTk2ZDk0OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjMGNiMGEyN2M5NzlmYTI0ZGVlZjZmOTViNDdjY2IzZTg4ZWU1N2I1OTM0YzY0MGFlYmQ5MjdjZmRhOTFkN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkNGQ1MGQxYjFjZDg5ZWZkNjlmNDYxNDQ1ZmE5NDc2NTE1OTE1MDc1ZGNiZTE1ODc2MTFlZGE0MTkyM2JjYmEifQ"
+          "resource": "repo://CMakeLists.txt#L73-L77",
+          "version": "repo-lines-v1:sha256:558cd5d86f797d1443aad2a6af78d7b52d2d221be7918c130fc9c006f747cf75:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ2ODcyZDY0YjIwZTQ0MDA1ZjA2NGUyOTNhODY1YjQxOWMwNGYxNzQyMmMwYjVmZGYwNWIyMjY1OTZkOTQ5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWMwY2IwYTI3Yzk3OWZhMjRkZWVmNmY5NWI0N2NjYjNlODhlZTU3YjU5MzRjNjQwYWViZDkyN2NmZGE5MWQ3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmIyZjFkNDZjOTUyZWI5NzhlZmQ4NjUxYTEwZGY1YmI4YzgwYTFkZGEwMGQ1OWIxMWUwMGFkMjJiMDU0Y2E3OSJ9"
+        },
+        {
+          "resource": "repo://CMakeLists.txt#L92-L93",
+          "version": "repo-lines-v1:sha256:c39920a3f13d66ea0bbda39740848438892c59943f8105c1d2ddf62e0a5c1006:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU1NGJhMzA5NDg4ZmZjMDhiMmUwZGU3NmY5ZmVlMmQzYjAyMDA3MzNhMmZkNGEwNDEyY2M2ODBlMGRmYWU2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODczNjFiYTdkNGVlYTM1OTFkYzY0M2YwZWI4YjY2Y2FlOGI0NWE2NDZkOTE0OTE0YjU0ZDllNWZmZWJlODUxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyYWU4ZjkwYTgwNTJiMzcwODQ3OTliZWY2MmIwMWIxMTBjY2FjNWFkMGU1OTRhNDcxNzUzYjMxYjYwMmNlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQ0OTdjNGQ5NTc2ZjI5NjQ3ZDU2MDQyZGJiZGUxYjEyMmU4NWM2MDI1MzlhODYwMGVkYzUwNWJhNzM5MjhjMiJ9"
         }
       ]
     },
@@ -34,25 +38,11 @@
     },
     {
       "id": "claim_9b3d98f44a6e440f8fec36a15be2eb41",
-      "statement": "CI tests gcc, Clang on Linux and macOS, MSVC, WASM32, six fuzz targets and the pinned container without a network.",
+      "statement": "CI tests gcc, Clang on Linux and macOS, MSVC, WASM32, the browser module, seven fuzz targets and the pinned container without a network.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L19-L84",
-          "version": "repo-lines-v1:sha256:ac8623c5c4f23653d868009e14cfbc8f2d86bd61aefe55010bd19051c24559bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNTNmYmJlZjZhYWY4MTE2NjBkYmYzOGYxYWE4YTlhYTk4MzcwNDdiZDdlZjZjZjc1NDAxYjk5YmQzNTAzYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNWIxZGZhZjUyOWU2YmM5ZDU2ODk2ODExNzc5YmYxOGIyZmJmMTk4YTNmOGNjZGM1MTdjOGU5NGU1ZmU4OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3M2EyMmFmYjViODg3MjNmNjUwZDE3YWFjNTc1MTQ2NmZmOTNmY2Q3MDFhZDhlOTBiOGE1Yjc3YzQyN2I3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_e83a1d372f8b49bfa5956d5487878f23",
-      "statement": "No CI job runs the Python tests; the native and container jobs run ctest only.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/ci.yml#L33-L37",
-          "version": "repo-lines-v1:sha256:03193ca1fdad3fe35559b5c4edef23fd3a2721374b5fd602e29f54af36838ca0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg5OTkxMTAzZjZiYTg4OGUzZGU3NjUxYzVhMzA1Yzc3ZTU1NDc2NzczYWJhODM5NTkxZWNjNWJkMGYyYWIxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNjNWQ5ODBkM2ZlYTkyNTc0ZTI1NDBhOTJjNDkwZTEyY2YzNDdjNWQ5YjI2OTE3NTQ4MTdiN2NlMGE4MzIwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2ZhZDExYzQxNmM2NjVkMGIyM2NmOWFhZDBkMzEzYWU4YTg4ZTJjZDYzY2ZkYzA4MzVjZjBiYTQzM2ZhM2I3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFmMDNjNmUzNWY1YjU0ZWNmOWM5OGY1NjVmNGE0NmEyNGVjMGQ1MmJmY2I0MDE3ZDhmM2RhYjA5ZjdmMTVjNiJ9"
-        },
-        {
-          "resource": "repo://deploy/Dockerfile#L22-L28",
-          "version": "repo-lines-v1:sha256:d258f9956295324a47bf358093bb9d699070ecd2e9c1ce19f4eeb7c621e4cbdf:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVlMDc5ZmRjYmJmODM4YmRlNWMxZDc3NWI4NDU1NGZhYjFkNjZhZmZkNGUyZjZmYTMxMTMzZTQ3NDE0N2YzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDMyYWJhOWNlZmJmMmFjZjUxZjkwYzM3NDBjZDIxOGQxYmI5MjllYzYyNTIzZmUxNGJjNTA1ZGMwODhkMzMyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTViMGM0ZDczOTA0MWZjMmJiYzVlMzAyZmEzMGIxMDY2MzRjNzk4NjBhZjczYzk3MzIxN2U4NWM2YmMzODRmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTYzMWZlMjBhZjYzZDQzMjZhZDQ3YzUxNTBkOWRlNTFlZjJjMGEyN2Q1ZWJjNGM2MTQzZTNmYjllYzdkNzViMCJ9"
+          "resource": "repo://.github/workflows/ci.yml#L18-L99",
+          "version": "repo-lines-v1:sha256:214d18cc2855bc3127521eb05ac8ef67685cde6f6a4c6e28d73706828743a773:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNTNmYmJlZjZhYWY4MTE2NjBkYmYzOGYxYWE4YTlhYTk4MzcwNDdiZDdlZjZjZjc1NDAxYjk5YmQzNTAzYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNWIxZGZhZjUyOWU2YmM5ZDU2ODk2ODExNzc5YmYxOGIyZmJmMTk4YTNmOGNjZGM1MTdjOGU5NGU1ZmU4OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3M2EyMmFmYjViODg3MjNmNjUwZDE3YWFjNTc1MTQ2NmZmOTNmY2Q3MDFhZDhlOTBiOGE1Yjc3YzQyN2I3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMWU1MDNhN2ZiODI0MGVhZTA5OWQ5NWJkOGVjZjA2MThmMGNiMzBhZDJjNDk5OWRjYTc5OTQ1MzdiM2ZhMTEifQ"
         }
       ]
     },
@@ -61,8 +51,8 @@
       "statement": "The Dockerfile pins the base image by digest and Debian packages by snapshot date.",
       "evidence": [
         {
-          "resource": "repo://deploy/Dockerfile#L1-L14",
-          "version": "repo-lines-v1:sha256:abaa2af1e49caf25c845b89c456378814ca002eed376a808bb66f63c9202786d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjQ4YmQ3NThhMDRiMjU4MGM2MDIxYTg2ZGZiY2UyMTFmMDE1YTFkZDVjYzRmMzljMTNiNmVjZmUxNTcyOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZGZlOTE1ZTJjZWRhYzQxOTU2ZDNlZTExNzE0OTc1N2M3MjZjMGQxNGJhNDk1N2VlOTA4ZjIzYWZmMWVjYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiYTA4Y2EzNzdlMDcxOWJiZDAyYjY3NDczN2RhZDMxNDFkODg4YzczNjE3YjM1YjgyOTkzOGI5YjhkZTFmMzUifQ"
+          "resource": "repo://deploy/Dockerfile#L1-L17",
+          "version": "repo-lines-v1:sha256:09dff3531c46ea3ace7978b293a6eefdfd5393045e3d06c1e84d6041c219ce6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjQ4YmQ3NThhMDRiMjU4MGM2MDIxYTg2ZGZiY2UyMTFmMDE1YTFkZDVjYzRmMzljMTNiNmVjZmUxNTcyOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYTA1ZDJlZDY3MTk0ZmZlZjJhYjM0YTAyMzM1YWU3NjRmMzg4MWYyZmRjMTBmOTVhNmMwMmQzODExODEzZGIifQ"
         }
       ]
     },
@@ -71,7 +61,7 @@
       "statement": "The headless image contains only chora-cli on the base image and runs as an unprivileged user.",
       "evidence": [
         {
-          "resource": "repo://deploy/Dockerfile#L30-L35",
+          "resource": "repo://deploy/Dockerfile#L39-L44",
           "version": "repo-lines-v1:sha256:d9265becf4ec22ef3b3d91171293bbcfff70c9ae23d1027d8b2adaa42edc3272:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEwZmQ3MDcwOTU2MmNhNGIwNzkwZDI0ZTFkMzA5Yjk3ZTAxNWQ3N2ViYWZlMWZlMDkwMWU3NzQ5NjQ1ZTBlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U4OTc0OWM0ZmJlMTJkZjkzOTUwNTI1Mzg0Zjg4Nzk4MWE3ZmMwN2M4NjgzYmJlZmNmN2YyNjVlMjUwOGE0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFiNmEyNjQyMGU2ZTBmMDViMWIzMzI2ODU5MzA0MGY3ZmUxYjgxNGRiOGIzMDRhZmVhZDQxMDhmNDU4MzhkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -81,14 +71,48 @@
       "statement": "Replaying a receipt with another engine version is refused.",
       "evidence": [
         {
-          "resource": "repo://python/chora/sweep.py#L200-L202",
+          "resource": "repo://python/chora/sweep.py#L216-L218",
           "version": "repo-lines-v1:sha256:f1d3d94471f48ef2261c07df00a248af1719f786523a93a5ae39aadc946f07d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNmM2JkMjBlYTNiNzU0ZmNkNzYyYzk0M2QyMGZmZTYwNDRjOTQ3YzU4NzZiZmQ4NDYzN2U4MTEyOTYzYzQ4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBhZTZiNmZkNTlmZTdkNDFlZjI5MjIyMTQ4YmMxOWIzMmQwNDc2ZGE1NjgzMmE5YWVjNjBiNGJhMjRkMGVlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjU1NTIzODUxYjBmYTlhMDc5MWY5NmViZGUwMzM4YzI4NzE1ZTM5NTJlZWZhNTNmMTg4Y2M5NDcxZGMwYjYyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRlZjk4MWJjMmMxNjViZjRlYjg3ZDIxM2RiZmVmMzBkNGQ1YjNlMDY4YTQ2NDZjYzg4YzQyZGE4MWRjYjk2NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_54a4bc8be62046bc815a1b83cd1ea938",
+      "statement": "The container job runs ctest and the Python tests offline.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L88-L95",
+          "version": "repo-lines-v1:sha256:17375a8df71eca3662135d55c5bdab0bacb1b0bdc87499954aa77c886bb16b1a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODExYzJkMDU0MDBjY2EwODMzMTYyYTY1MWRiMjIxODM3MDY1MTQ4ODI0ZTViYWE2MDcxZGY1MDkzYTNhZTViNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzE1NjE2MzE3ZDU5MTkzYzRmM2YzZDExYjRjZDEyMjljYjNjOGQ4MzYzYmYxYzcxY2QyYzEzYmQyODE5NzgxZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDA3ODM0ZjQ3N2Q0MWZhOTllMzg0M2I4NzdlNjM2MDMwNGVlOGUyZDdiZmViMDlmNzE5MzE4NDc4YzllNjg5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGYzNDZlM2EyMzY2OTBmNjY3NThiODEyM2I3OThiYmNhMjQ3OTY5NWU1MzkyMmJkNjk0MWU0Yjk2YTMwZjhlZiJ9"
+        },
+        {
+          "resource": "repo://deploy/Dockerfile#L31-L37",
+          "version": "repo-lines-v1:sha256:2dbc9d17deb1887373fe10c965104085111af57a8d2fa43f90505687c541f3e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY3ODlmMGY0ZDRmY2RlMDljN2E5OTgxNmRkZDRkYmMzYTE3ZWUzZTk2Zjk3NzBjY2IxMmI4ODM1Y2ViZmVjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE4ZjYxMzg0ZjhkMmIwYTE4MGNiYWI2NGVkMDcxODhiZWY2YWJhYjU5ODJiOGUwMGIyZjJjYmUxNzQyMmVmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzNhYTMxMDlmYTJiYWUxNDEwZjg0YTQ3YWY3NDA3ZmZkY2I1YTU5OTEwNGI4MWRkY2YwYmM4NjkwNjBjNDExYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTYzMWZlMjBhZjYzZDQzMjZhZDQ3YzUxNTBkOWRlNTFlZjJjMGEyN2Q1ZWJjNGM2MTQzZTNmYjllYzdkNzViMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec21ae62f91a4919928a48b1749be192",
+      "statement": "The image job runs after all others, tests the image with deploy/smoke.sh and uses the publishing workflow of KrasForge/Oikos.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L101-L114",
+          "version": "repo-lines-v1:sha256:44ef617ea56440532eb4edc9909a33215d8a7275583d9879767106447ed89a64:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczY2ZhZWU0YjM1MGY0MDIzMjc5YzFhNDZjMzM3Y2ZhNWQzZWU4ZmVlYWM3MDg3MTFiNDBhYjljNjkxNWFmMmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MWFjZDlhNjUyYjMxMDcyMWM2ZDkwY2I5NDFjMDdmNjJlZjMzZGEzMzZlM2Q3ODZjZTFmMjI1YjJiYzA3M2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlM2Y5ODI4ZGQ5MzRjNWJlZjRmNmYyMDY2Y2FkNjE1OTBlOWRiZDA5OWUwZTI4MzNhMTdhODEwOGZjMzkwMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d883f5dd4e7f4c25b2c06388c763e81f",
+      "statement": "The runtime image runs as user 10001 with CHORA_MEMORY_MB set to 1024.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/Dockerfile#L46-L60",
+          "version": "repo-lines-v1:sha256:fe02473fdd6a2b8f3b575b93591b5bf595b6acab96f3d6c12b1b655718568408:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2YzdhNjJjMmY4ZmNlYzU1ODBkOGY1N2QyZDgzYWVmODU5NzY2NWE5MDhmYTRmNDdkODlmOTRiYjZkNzkyYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NDc2MGQwOTE0NmY2MWJkMzdhNjcxOGVhZWFhYWU4NWFkY2E1M2IxMGZjZjNkMjdhY2I0M2FlYTM0NGU4MzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYzYxOTQ5YmU3MjFjMjAyNWFmZWVjYTE0ZWE1MjIzMTYyNzc3MTQ0NGZlNjU4OWJkYmQ5MjQxYmJkYTU5ZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-24T00:49:59.503Z"
+    "at": "2026-12-24T02:50:59.361Z"
   }
 }

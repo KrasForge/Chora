@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1f7163404add3ae937810245abafb929a88f568e18eed878f261d2317ac99a6b",
+  "claims": [
+    {
+      "id": "claim_8732723421724e269fb2ab884d60b48a",
+      "statement": "The browser module is standalone WebAssembly without generated JavaScript and may use at most 2 GB of memory.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L79-L85",
+          "version": "repo-lines-v1:sha256:7aa4d885c70a5c7907f667fcfff6f9ac6d7e0eaaea4a5142a356491632a897ad:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY2YmFiM2M4ZGVlODIzZDhiNGQ4NzRiZjE2YzE1ZjBlM2FjNGM3YTBkMzM2MmY1YzI1YzU1ZDAyNWE5ZWMzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk4NTdlMzM5MTkzZTgxNWUwYTY2ODU2ODcyOTU5MmJlOWVhOGYzZDE1MjkyMTljNmFmMWY1NGYxM2NiOTJmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzNDBiMmZiMDYxZDVhYTk0Y2QyNzU3ODVhZDZhNWQ2ZTdlZWQ1MjUwMDRlMWZhMzdkNTZjMjg4ZjE0MGJhNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_224dd49b676b42d2a3d3be52016e27c1",
+      "statement": "The worker hands arrays over as shared memory only when the page is cross-origin isolated and moves the buffers otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://web/worker.js#L1-L32",
+          "version": "repo-lines-v1:sha256:8e6bf62d9e28b770f8cc1e70a90a05d84defa53678228359b0a68aebbebdb1f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczZjRmYjZhMDc1OTFkZjUzNTdmMTE2MzM1MDMzYWYxNjliODZlMmE0ZGMxY2ZmYzlkZDA1NTk0MTEyZTMzNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwY2VmY2VkN2ZmN2MyZmVlZTY2ZGJjYmE2MTNiNzE2MTU3ZDYyYzk1YTIwODNhYjRjOTFmNTEyZjIzNjZkNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzODQzY2VkOGMyYWQ1OTJlY2JmMGM1NjNlMTk2MmMwYzhjNDZhNTg2ODRjYTI0MGViOThkMjA2NzU4YzU1MjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8792f19cbb6d40e3a4dceca5608dad8a",
+      "statement": "The browser module and the native renderer take their shaders from the same header.",
+      "evidence": [
+        {
+          "resource": "repo://src/render_gl/egl.cpp#L2-L2",
+          "version": "repo-lines-v1:sha256:084c1ea3752b3bd9ca31d2990f4e7d8c5aa062c1762c82ea77bc359e6d95e01e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg0YzFlYTM3NTJiM2JkOWNhMzFkMjk5MGY0ZTdkOGM1YWEwNjJjMTc2MmM4MmVhNzdiYzM1OWU2ZDk1ZTAxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg0YzFlYTM3NTJiM2JkOWNhMzFkMjk5MGY0ZTdkOGM1YWEwNjJjMTc2MmM4MmVhNzdiYzM1OWU2ZDk1ZTAxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg0ZTQ5NzA4M2RkNzEwOGQ2NGQxZjE3OGY3ZGViYTBkNmUxODlmYzhjMTFjZWRhZjZmNzA4Y2U5ZGI3MWIxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWU3NjM1NDE5ZWI2OTBmYjAwNTI3OTdkMzc2NjgwOTdiMWUxYTA2YjA0ZGRjYmFiYzk4NzMwODVlNzdmMmNlOSJ9"
+        },
+        {
+          "resource": "repo://src/wasm/module.cpp#L10-L10",
+          "version": "repo-lines-v1:sha256:084c1ea3752b3bd9ca31d2990f4e7d8c5aa062c1762c82ea77bc359e6d95e01e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg0YzFlYTM3NTJiM2JkOWNhMzFkMjk5MGY0ZTdkOGM1YWEwNjJjMTc2MmM4MmVhNzdiYzM1OWU2ZDk1ZTAxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDg0YzFlYTM3NTJiM2JkOWNhMzFkMjk5MGY0ZTdkOGM1YWEwNjJjMTc2MmM4MmVhNzdiYzM1OWU2ZDk1ZTAxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTI0NWE1ODU0YWY3YzJjYjU3ZTI4MWI0ZjkxYzU4OTZlN2M3ODk1YzY2NGJhZmQ5MDUzMGI0MGNiNmQ1ODY0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQ1YjFmN2M5MmIzYzE1NTNmZGYzZTBiOTk4MmE0MzQ5Y2EzNzJjZmVjNzk0YzEwZTI0MTczMTgwMTA0MmUwYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_083cbd5ab33145dea93c84df2a6270eb",
+      "statement": "Reading a drawing gives the document together with what each element became and what was guessed; a drawing that holds nothing to run is refused.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sketch.py#L17-L28",
+          "version": "repo-lines-v1:sha256:1ee97762f971e9f4c061276e5b6eda2f4129f8ffddbd39968938243f82a2227c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZDYxOTNkYjgzNGI4M2FiNzdiNmM0MzRkNDMzZjc4ZDBhMTdkZWQ1NDVjZmFjMTUxNjIxMGM0ZjliOGRmNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhOGNmM2JmZjgzNDk2Y2I1NzhjYjdlMDNlY2FkMTM1NjM0OTA4MmZkZmMxNGRiMzg2Yjc4NTFlZmE2ZWJiNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyNDM1ZGRjZWRjNWY0NmZhMmNlNmUzMGNmMzMxODEzMjkxNzU3ODk3MjNjNmVjMTg4MDcxYzBlMzRiZTcyZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/sketch/sketch.cpp#L225-L226",
+          "version": "repo-lines-v1:sha256:a64be4956f35e21701bc45bf4e9d8256e03ada4461f9adcdeaf08b1c390d5136:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjIyZmZiNjE2MTdlNWVjMmExMjQwMjAwZTg2N2VhMWU2MWZlN2E5Zjk4MTE4OWVkOWQ1N2UyMzg1Y2JhZTEzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDczNDBiNDg3MjdjYjExNTY0Njg2ZWQzMTgxY2Y0M2RjN2EzN2JmODU0NjgxYjAxNTk2ZWJlMjNjYTIxZGQ4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc2N2FhZGViYzdlYjE3NjYwMGUxZDJkMzk5Yjg5MTMxZDUyMzc1M2ZjYzU5MTc5N2Q4MTI0NGFjNmQ3MDRmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA1N2IxNDAwYjJmZTc5OTdlYjNiZjU5MGVlYWRlNTZkMjRiZmUwMTI5YmZkNmZkYmEyYmNlODQyMDljNjk3YSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T02:50:59.361Z"
+  }
+}
