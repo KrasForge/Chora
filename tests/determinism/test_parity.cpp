@@ -4,8 +4,12 @@
 #include "chora/core/rewind.h"
 #include "chora/core/rng.h"
 #include "chora/dynamics/session.h"
+#include "chora/graph/flow.h"
+#include "chora/graph/layout.h"
+#include "chora/graph/structure.h"
 #include "check.h"
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -66,6 +70,39 @@ std::string modelDigest(const std::string& path, std::uint64_t seed) {
     return std::string(dynamics::name(s.simulator().outcome().status)) + " " + std::to_string(last) + " " + hex64(chain);
 }
 
+// Layout, clusters, ranks and flows of a graph with 5,000 nodes in groups of 50.
+void graphs(std::ostream& out) {
+    graph::Csr g;
+    const std::uint32_t n = 5000;
+    for (std::uint32_t v = 0; v < n; ++v) {
+        std::vector<std::uint32_t> to;
+        for (std::uint32_t k = 0; k < 4; ++k) {
+            Rng r(1, streamId("parity.graph"), v, k);
+            to.push_back(k < 3 ? v / 50 * 50 + r.next() % 50 : r.next() % n);
+        }
+        std::sort(to.begin(), to.end());
+        for (std::uint32_t t : to) {
+            g.rows.push_back(g.edges());
+            g.targets.push_back(t);
+            g.weights.push_back(1.0 + 0.1 * (t % 7));
+        }
+        g.offsets.push_back(g.edges());
+    }
+    const auto put = [&](const char* name, const auto& v) { out << "graph " << name << " " << hex64(xxh64(v.data(), v.size() * sizeof v[0])) << "\n"; };
+    for (int d : {2, 3}) {
+        graph::LayoutOptions o;
+        o.dimensions = d;
+        put(d == 2 ? "layout2" : "layout3", graph::layoutGraph(g, o).positions);
+    }
+    put("communities", graph::communities(g).of);
+    put("pagerank", graph::pagerank(g));
+    put("betweenness", graph::betweenness(g, 100, 1));
+    put("epidemic", graph::epidemic(g, {0, 77}, 0.2, 0.3, 40, 5).infected);
+    std::vector<double> amount(n);
+    amount[0] = 1.0;
+    put("spread", graph::spread(g, amount, 0.4, 100).amount);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -118,6 +155,7 @@ int main(int argc, char** argv) {
         for (const char* name : {"coupled_tanks", "lending_cascade"})
             for (std::uint64_t seed : {1, 2, 3}) out << name << " " << seed << " " << modelDigest(std::string(argv[2]) + "/" + name + ".json", seed) << "\n";
 
+    graphs(out);
     std::printf("%s", out.str().c_str());
     if (argc > 1) {
         std::ifstream file(argv[1]);

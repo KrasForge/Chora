@@ -2,8 +2,12 @@
 
 #include "chora/dynamics/session.h"
 #include "chora/graph/csr.h"
+#include "chora/graph/edit.h"
+#include "chora/graph/layout.h"
+#include "chora/graph/structure.h"
 #include "chora/io/viewport.h"
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <stdexcept>
@@ -103,6 +107,54 @@ void modelTarget(const std::uint8_t* data, std::size_t size) {
     if (s.simulator().tick() > 0) s.rewind(s.simulator().tick() - 1);
 }
 
+// Rows of source, target and time, made from the bytes.
+arrow::Table edgeTable(const std::uint8_t* data, std::size_t size, std::size_t rows) {
+    auto a = std::make_shared<std::vector<std::int64_t>>(), b = std::make_shared<std::vector<std::int64_t>>();
+    auto w = std::make_shared<std::vector<double>>();
+    for (std::size_t i = 0; i < rows; ++i) {
+        a->push_back(data[3 * i % size] % 16);
+        b->push_back(data[(3 * i + 1) % size] % 16);
+        w->push_back(data[(3 * i + 2) % size]);
+    }
+    ArrowArrayStream s{};
+    arrow::exportStream({arrow::output("source", std::shared_ptr<const std::vector<std::int64_t>>(a)), arrow::output("target", std::shared_ptr<const std::vector<std::int64_t>>(b)),
+                         arrow::output("time", std::shared_ptr<const std::vector<double>>(w))}, &s);
+    return arrow::importStream(&s);
+}
+
+// The text of a filter, over a small table.
+void filterTarget(const std::uint8_t* data, std::size_t size) {
+    static const std::uint8_t bytes[] = {1, 2, 0, 3, 3, 90, 2, 1, 41, 0, 15, 255};
+    static const arrow::Table t = edgeTable(bytes, sizeof bytes, 4);
+    static const graph::Csr all = graph::buildCsr(t, "source", "target", "time");
+    const auto keep = graph::matching(t, std::string(reinterpret_cast<const char*>(data), size));
+    std::size_t kept = 0;
+    for (std::uint8_t k : keep) kept += k;
+    if (keep.size() != 4 || graph::filtered(all, keep).edges() != kept) throw std::logic_error("a filter lost an edge");
+}
+
+// A small graph: its layout and all measures of it.
+void graphTarget(const std::uint8_t* data, std::size_t size) {
+    if (size == 0) return;
+    const graph::Csr g = graph::buildCsr(edgeTable(data, size, std::min<std::size_t>(size / 3, 40)), "source", "target", "time");
+    graph::LayoutOptions o;
+    o.dimensions = 2 + data[0] / 16 % 2;
+    o.iterations = 60;
+    for (float x : graph::layoutGraph(g, o).positions)
+        if (!(x > -1e6f && x < 1e6f)) throw std::logic_error("a node left the layout");
+    const auto parts = graph::components(g);
+    graph::cuts(g);
+    graph::pagerank(g);
+    graph::betweenness(g);
+    const auto of = graph::communities(g).of;
+    for (std::uint32_t v = 0; v < g.nodes(); ++v)
+        for (std::uint32_t e = g.offsets[v]; e < g.offsets[v + 1]; ++e)
+            if (parts[v] != parts[g.targets[e]]) throw std::logic_error("an edge between two components");
+    for (std::uint32_t v = 1; v < g.nodes(); ++v)
+        if (of[v] == of[0] && parts[v] != parts[0]) throw std::logic_error("a cluster in two components");
+    if (g.nodes() > 1) graph::minCut(g, 0, g.nodes() - 1);
+}
+
 } // namespace
 
 void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t size) {
@@ -110,12 +162,14 @@ void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t si
         if (target == "viewport") viewportTarget(data, size);
         else if (target == "arrow") arrowTarget(data, size);
         else if (target == "model") modelTarget(data, size);
+        else if (target == "filter") filterTarget(data, size);
+        else if (target == "graph") graphTarget(data, size);
         else throw std::logic_error("no such target");
     } catch (const Error&) {
     }
 }
 
-std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model"}; }
+std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model", "filter", "graph"}; }
 
 std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "viewport") {
@@ -130,6 +184,8 @@ std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "model")
         return {R"J({"schema":"chora.model-v2","name":"t","units":["usd"],"dt":0.1,"ticks":9,"pools":{"p":{"count":3}},"parameters":{"k":{"value":2,"unit":"1/s","safe":1}},"stocks":{"a":{"unit":"usd","initial":5},"b":{"pool":"p","unit":"usd","initial":"i*1[usd]","debt":true}},"variables":{"x":{"initial":"uniform()","rate":"-k*x","momentum":true}},"shocks":{"o":{"kind":"ornstein_uhlenbeck","mean":0,"reversion":1,"volatility":1},"h":{"kind":"impulse","at":2,"size":1}},"formulas":{"f":{"unit":"usd","is":"sum(max(0,b))+a"}},"flows":{"g":{"from":"a","to":"b","rate":"0.01[1/s]*a*(1+h)"}},"policies":[{"name":"q","pool":"p","every":2,"when":"b<f and not o>9","transfers":[{"from":"b","to":"a","amount":"b/2^2"}],"set":{"x":"if(x>1,0.5,x)"}}],"ledgers":{"l":{"stocks":["a","b"]}},"invariants":[{"name":"n","value":"most(b)","max":"9[usd]"}]})J",
                 R"J({"schema":"chora.model-v2","name":"t","dt":1,"ticks":5,"integrator":"dopri5","substeps":2,"variables":{"x":{"initial":3,"rate":"backoff(1,2[s],x*1[s])/1[s]^2+dutch_price(3,1,time,9[s])/1[s]"}},"shocks":{"w":{"kind":"gbm","initial":1,"volatility":"0.1[s^-0.5]"}},"invariants":[{"name":"n","value":"x*w-count(p)","min":0,"from":2}],"pools":{"p":{"count":1}}})J"};
+    if (target == "graph") return {std::string("\x01\x02\x05\x02\x03\x05\x03\x01\x05\x04\x05\x01", 12), std::string("\x11\x01\x00\x01\x01\x09\x02\x01\xff\x07\x02\x03\x02\x07\x03", 15)};
+    if (target == "filter") return {"time > 40 and (source != 3 or target^2 <= time)", "abs(time - 60) < min(50, source*9) or not source == target"};
     std::string plain(2000, '\0');
     for (std::size_t i = 0; i < plain.size(); ++i) plain[i] = static_cast<char>(i * 7 % 40);
     return {std::string(600, '\0'), plain};

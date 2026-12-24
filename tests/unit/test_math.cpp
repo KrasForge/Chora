@@ -41,9 +41,15 @@ int main() {
         const double x = i * 0.0123;
         most = std::max({most, std::fabs(math::sin(x) - std::sin(x)), std::fabs(math::cos(x) - std::cos(x))});
     }
+    for (int i = -200000; i <= 200000; ++i) {
+        const double x = i * 4.9999;
+        most = std::max({most, std::fabs(math::sin(x) - std::sin(x)), std::fabs(math::cos(x) - std::cos(x))});
+    }
     CHECK(most < 1e-15);
 
     const double inf = INFINITY;
+    for (double x : {1.1e6, -1.1e6, 1.2e20, 1e300, inf, -inf, std::nan("")}) CHECK(std::isnan(math::sin(x)) && std::isnan(math::cos(x)));
+    CHECK(!std::isnan(math::sin(1e6)) && !std::isnan(math::cos(-1e6)));
     CHECK(math::exp(0) == 1 && math::exp(-800) == 0 && math::exp(800) == inf && math::exp(-740) > 0);
     CHECK(ulps(math::exp(709.7), std::exp(709.7)) < 2 && math::exp(-inf) == 0);
     CHECK(math::log(1) == 0 && math::log(0) == -inf && math::log(-1) != math::log(-1) && math::log(inf) == inf);

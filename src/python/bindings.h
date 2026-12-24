@@ -4,6 +4,7 @@
 
 #include "chora/core/error.h"
 #include "chora/core/version.h"
+#include "chora/graph/csr.h"
 #include "chora/io/arrow.h"
 
 #include <nanobind/ndarray.h>
@@ -24,5 +25,9 @@ chora::arrow::Table tableOf(nanobind::handle object);
 
 using ClampTuple = std::tuple<std::string, std::uint64_t, std::uint64_t>; // name, first tick, last tick
 
+nanobind::object arrayOf(const chora::arrow::Output& column); // a NumPy array on the engine's buffer
+Columns columnsOf(const std::shared_ptr<const chora::graph::Csr>& graph);
+
+void bindGraphs(nanobind::module_& m);
 void bindTables(nanobind::module_& m);
 void bindDynamics(nanobind::module_& m);

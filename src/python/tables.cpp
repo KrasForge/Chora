@@ -12,6 +12,8 @@ namespace {
 
 constexpr const char* kStream = "arrow_array_stream";
 
+} // namespace
+
 nb::object arrayOf(const arrow::Output& c) {
     const auto view = [&](auto zero) {
         using T = decltype(zero);
@@ -41,12 +43,14 @@ Columns columnsOf(const std::shared_ptr<const graph::Csr>& g) {
     return {{part("target", g->targets), part("row", g->rows), part("weight", g->weights)}};
 }
 
+namespace {
+
 std::uintptr_t addressOf(const arrow::Table& t, const std::string& name) {
     const arrow::Column& c = t.at(name);
     return c.chunks.empty() ? 0 : reinterpret_cast<std::uintptr_t>(c.chunks[0].data);
 }
 
-using AnyArray = nb::ndarray<nb::c_contig, nb::device::cpu>;
+using AnyArray = nb::ndarray<nb::ro, nb::c_contig, nb::device::cpu>;
 
 } // namespace
 
@@ -81,24 +85,6 @@ void bindTables(nb::module_& m) {
             throw Error("arrow.column", "there is no column '" + name + "'");
         })
         .def("__len__", [](const Columns& c) { return c.list.empty() ? 0 : c.list[0].length; });
-
-    struct Graph {
-        std::shared_ptr<const graph::Csr> csr;
-    };
-    nb::class_<Graph>(m, "Graph")
-        .def("__init__", [](Graph* self, nb::handle edges, const std::string& s, const std::string& t, const std::string& w) {
-            const arrow::Table table = tableOf(edges);
-            nb::gil_scoped_release free;
-            new (self) Graph{std::make_shared<const graph::Csr>(graph::buildCsr(table, s, t, w))};
-        }, nb::arg("edges"), nb::arg("source") = "source", nb::arg("target") = "target", nb::arg("weight") = "")
-        .def_prop_ro("node_count", [](const Graph& g) { return g.csr->nodes(); })
-        .def_prop_ro("edge_count", [](const Graph& g) { return g.csr->edges(); })
-        .def("offsets", [](const Graph& g) { return arrayOf(arrow::output("offset", std::shared_ptr<const std::vector<std::uint32_t>>(g.csr, &g.csr->offsets))); })
-        .def("edges", [](const Graph& g) { return columnsOf(g.csr); })
-        .def("node_ids", [](const Graph& g) -> nb::object {
-            if (!g.csr->names.empty()) return nb::cast(g.csr->names);
-            return arrayOf(arrow::output("id", std::shared_ptr<const std::vector<std::int64_t>>(g.csr, &g.csr->ids)));
-        });
 
     m.def("column_address", [](nb::handle table, const std::string& name) { return addressOf(tableOf(table), name); }, "Where the engine sees the first value of a column. For the test that nothing is copied.");
     m.def("write_viewport", [](const std::string& kind, std::uint64_t tick, const std::string& digest, const std::vector<std::pair<std::string, AnyArray>>& sections) {

@@ -8,3 +8,10 @@ coupled_tanks 3 OK 600 d911361c31be726b
 lending_cascade 1 OK 200 d03be0ea11c05b39
 lending_cascade 2 OK 200 12cbd297d1360f68
 lending_cascade 3 OK 200 925fdfe1ce93ce83
+graph layout2 6bfb70b6047afc64
+graph layout3 22bbae1e207ee7c5
+graph communities 09d21da529c78788
+graph pagerank 2eca0c4aafc10748
+graph betweenness 6715aae4d719dfe6
+graph epidemic 24c24ad68441cb13
+graph spread 8ff90318392284c5
