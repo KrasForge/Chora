@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5a74e967cefd03dc296d028016a82b5b953aae6975b6f57400f30b5dea82b2d8",
+  "claims": [
+    {
+      "id": "claim_f33e85362ba4482fbb5095f46f328227",
+      "statement": "Tests and the EGL renderer are built by default; the Python module and the fuzzers are off by default.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L19-L22",
+          "version": "repo-lines-v1:sha256:1c92d6784c6486349891b7d772a8e47a29888d8278168c0a4bfb1bcc0bcfa802:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQ3YjU4ZDExZWRkYzQ5M2NkMmNiOTIxZWQ1NDNmMmRlMTg5NTFlOGJjNjIwMTY3NGM0YWE1MmNiODQ3OTgyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY5MDBmYzI4YzA4OWIxZWRmYzA1ZGY3YTdlN2Y2OWM4NTk2YmQyYTI3ZGRhNDY2MmNlYzczZjQ3MGQ4YzUxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY4Y2UzMmM5MDM3YzEyNmFhZjYzZDYyNmY1ZTliMDdmYWY4YWYxZjk2NTI1NmUxYmI5Mjg4MDZmNzk5MjlhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzM0ZTRjNjVmMmFlMDNmNTQwOGRkMDM0NjliOTg4YjY3YjE0ODlhN2Q2NGI1ZTM4ZjgyYjM2NzQ5MzhlZWI2MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8eb6a5863b79452ebea958ca1ec2b1f6",
+      "statement": "The Python module links chora_gl, which exists only when CHORA_BUILD_GL is on.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L72-L87",
+          "version": "repo-lines-v1:sha256:b697222da93001c634df6ba3152f1a44348dcedb846ae72b25dd0761a2308182:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0Njg3MmQ2NGIyMGU0NDAwNWYwNjRlMjkzYTg2NWI0MTljMDRmMTc0MjJjMGI1ZmRmMDViMjI2NTk2ZDk0OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjMGNiMGEyN2M5NzlmYTI0ZGVlZjZmOTViNDdjY2IzZTg4ZWU1N2I1OTM0YzY0MGFlYmQ5MjdjZmRhOTFkN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkNGQ1MGQxYjFjZDg5ZWZkNjlmNDYxNDQ1ZmE5NDc2NTE1OTE1MDc1ZGNiZTE1ODc2MTFlZGE0MTkyM2JjYmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffb9e21c19be464b8c391848d5bad1e2",
+      "statement": "The wheel is built with pinned versions of scikit-build-core and nanobind and requires Python 3.12 or later.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L1-L10",
+          "version": "repo-lines-v1:sha256:09076fc4a037366b1e3d4303bcb9ac5e4f55d97ab2248cfaa4a966091cfe920d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0NTY5OTQ2YWM5YmJlN2NiMmNkZWMzZjhiZWNmMzQzNzUwYzU4YjliMzIxZWMyMTk1YmZiYWFiMmFhOGM0YmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YTM3Nzg1ZTcyNmZmNTYwZTcwMDBhYTcwMGE0ZTkyZmI5NThkZjkzYTNkZTQ0NWM1MTE0YTJkOTU3NzMwZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNjJhNzkxNGJkZWI0YTNlMDI4NzBlYWE0MDI1ZDk4YzdiZGJjYmI4NzZlZDlhZmIyMmYzM2ZkYmJmYTc3ODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b3d98f44a6e440f8fec36a15be2eb41",
+      "statement": "CI tests gcc, Clang on Linux and macOS, MSVC, WASM32, six fuzz targets and the pinned container without a network.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L19-L84",
+          "version": "repo-lines-v1:sha256:ac8623c5c4f23653d868009e14cfbc8f2d86bd61aefe55010bd19051c24559bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNTNmYmJlZjZhYWY4MTE2NjBkYmYzOGYxYWE4YTlhYTk4MzcwNDdiZDdlZjZjZjc1NDAxYjk5YmQzNTAzYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNWIxZGZhZjUyOWU2YmM5ZDU2ODk2ODExNzc5YmYxOGIyZmJmMTk4YTNmOGNjZGM1MTdjOGU5NGU1ZmU4OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3M2EyMmFmYjViODg3MjNmNjUwZDE3YWFjNTc1MTQ2NmZmOTNmY2Q3MDFhZDhlOTBiOGE1Yjc3YzQyN2I3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e83a1d372f8b49bfa5956d5487878f23",
+      "statement": "No CI job runs the Python tests; the native and container jobs run ctest only.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L33-L37",
+          "version": "repo-lines-v1:sha256:03193ca1fdad3fe35559b5c4edef23fd3a2721374b5fd602e29f54af36838ca0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg5OTkxMTAzZjZiYTg4OGUzZGU3NjUxYzVhMzA1Yzc3ZTU1NDc2NzczYWJhODM5NTkxZWNjNWJkMGYyYWIxZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNjNWQ5ODBkM2ZlYTkyNTc0ZTI1NDBhOTJjNDkwZTEyY2YzNDdjNWQ5YjI2OTE3NTQ4MTdiN2NlMGE4MzIwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2ZhZDExYzQxNmM2NjVkMGIyM2NmOWFhZDBkMzEzYWU4YTg4ZTJjZDYzY2ZkYzA4MzVjZjBiYTQzM2ZhM2I3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFmMDNjNmUzNWY1YjU0ZWNmOWM5OGY1NjVmNGE0NmEyNGVjMGQ1MmJmY2I0MDE3ZDhmM2RhYjA5ZjdmMTVjNiJ9"
+        },
+        {
+          "resource": "repo://deploy/Dockerfile#L22-L28",
+          "version": "repo-lines-v1:sha256:d258f9956295324a47bf358093bb9d699070ecd2e9c1ce19f4eeb7c621e4cbdf:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVlMDc5ZmRjYmJmODM4YmRlNWMxZDc3NWI4NDU1NGZhYjFkNjZhZmZkNGUyZjZmYTMxMTMzZTQ3NDE0N2YzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDMyYWJhOWNlZmJmMmFjZjUxZjkwYzM3NDBjZDIxOGQxYmI5MjllYzYyNTIzZmUxNGJjNTA1ZGMwODhkMzMyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTViMGM0ZDczOTA0MWZjMmJiYzVlMzAyZmEzMGIxMDY2MzRjNzk4NjBhZjczYzk3MzIxN2U4NWM2YmMzODRmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTYzMWZlMjBhZjYzZDQzMjZhZDQ3YzUxNTBkOWRlNTFlZjJjMGEyN2Q1ZWJjNGM2MTQzZTNmYjllYzdkNzViMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_46136e07d35048d7be22ec0373a45936",
+      "statement": "The Dockerfile pins the base image by digest and Debian packages by snapshot date.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/Dockerfile#L1-L14",
+          "version": "repo-lines-v1:sha256:abaa2af1e49caf25c845b89c456378814ca002eed376a808bb66f63c9202786d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjQ4YmQ3NThhMDRiMjU4MGM2MDIxYTg2ZGZiY2UyMTFmMDE1YTFkZDVjYzRmMzljMTNiNmVjZmUxNTcyOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZGZlOTE1ZTJjZWRhYzQxOTU2ZDNlZTExNzE0OTc1N2M3MjZjMGQxNGJhNDk1N2VlOTA4ZjIzYWZmMWVjYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiYTA4Y2EzNzdlMDcxOWJiZDAyYjY3NDczN2RhZDMxNDFkODg4YzczNjE3YjM1YjgyOTkzOGI5YjhkZTFmMzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd1185c744164f608070df7ded0bb206",
+      "statement": "The headless image contains only chora-cli on the base image and runs as an unprivileged user.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/Dockerfile#L30-L35",
+          "version": "repo-lines-v1:sha256:d9265becf4ec22ef3b3d91171293bbcfff70c9ae23d1027d8b2adaa42edc3272:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEwZmQ3MDcwOTU2MmNhNGIwNzkwZDI0ZTFkMzA5Yjk3ZTAxNWQ3N2ViYWZlMWZlMDkwMWU3NzQ5NjQ1ZTBlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U4OTc0OWM0ZmJlMTJkZjkzOTUwNTI1Mzg0Zjg4Nzk4MWE3ZmMwN2M4NjgzYmJlZmNmN2YyNjVlMjUwOGE0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFiNmEyNjQyMGU2ZTBmMDViMWIzMzI2ODU5MzA0MGY3ZmUxYjgxNGRiOGIzMDRhZmVhZDQxMDhmNDU4MzhkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f1144a878d1447bb3c978ab53d2a6af",
+      "statement": "Replaying a receipt with another engine version is refused.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sweep.py#L200-L202",
+          "version": "repo-lines-v1:sha256:f1d3d94471f48ef2261c07df00a248af1719f786523a93a5ae39aadc946f07d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNmM2JkMjBlYTNiNzU0ZmNkNzYyYzk0M2QyMGZmZTYwNDRjOTQ3YzU4NzZiZmQ4NDYzN2U4MTEyOTYzYzQ4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBhZTZiNmZkNTlmZTdkNDFlZjI5MjIyMTQ4YmMxOWIzMmQwNDc2ZGE1NjgzMmE5YWVjNjBiNGJhMjRkMGVlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjU1NTIzODUxYjBmYTlhMDc5MWY5NmViZGUwMzM4YzI4NzE1ZTM5NTJlZWZhNTNmMTg4Y2M5NDcxZGMwYjYyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRlZjk4MWJjMmMxNjViZjRlYjg3ZDIxM2RiZmVmMzBkNGQ1YjNlMDY4YTQ2NDZjYzg4YzQyZGE4MWRjYjk2NyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

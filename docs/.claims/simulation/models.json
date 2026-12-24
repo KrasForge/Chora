@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:de4443917b520d3cd5bb38a5849ac3686169b0f243ab41df311db98bda96873f",
+  "claims": [
+    {
+      "id": "claim_4c8b2268860742c29671aadfdc82d31c",
+      "statement": "In one tick parameters are set, shocks are drawn, policies run, rates are integrated and then the state is checked.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/dynamics/model.h#L11-L15",
+          "version": "repo-lines-v1:sha256:e972f4aa56bdbd0901b10f452ca2e8c392e93bdfe3b03a0007cb80f16ee358c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjhlOGIwNDU3NDQ0NmMxMzYzMjhjMDk2M2U3NGFlMWIwNDU0N2U0OTk1YjlhZTViMTZmYjA2NmMwN2JiMjEyOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ4NjY4NjU5ODBjNzMxZDI5MmRiMzJiMjJlY2FiOTQyMDVlZTU4ZTVkNmU3NTkxY2JiNTc1N2IwMWM5YjE0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWVjNDYwZDFjNWNjYTMxNWMyYTJmYmVhOGM5N2JiM2EzYzBlZTg3Njg0NGUzMmZlY2MzODJmYjdlN2MwODI5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3YTI2M2E2NTgyMjUzNWI0Njg3ODQ0ZGQ4MTE3MjNiMGU1MTgyMGY5MTEwNTdkODIzMDc2MDZkZWY2YTNhYiJ9"
+        },
+        {
+          "resource": "repo://src/dynamics/simulator.cpp#L388-L400",
+          "version": "repo-lines-v1:sha256:63277176fd0547012a2e3348c610f09f82d6944dcd5c5fa9689c7f8ccb1119d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlYWM3OTlmNDgwZTQ2MDdmMDFmMzk4MjlkODFiM2VjOTBjODAzNzEwODM5NTA2MDgwYTFiYzNjNGMwNjNmMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExYmQwODA0NDhlMzU4NGE5ODM2OWQ2YzE5M2JlYjUxM2VkNThkMWM4MTZkYmE4OWNkZmViMmQ5NmFjYmRmYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzYzNmNWRiYTIxYjhlNjE4YWQ5NjhiYzI0MmY3NTkyMDI0NTYyNjM5ZTg4NzVjOWZhNzEzOWE5MjA5ZjQ5NTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f45dd562f44f423fad596a7b6ab87fc5",
+      "statement": "Policies run in listed order with entities ascending, and all amounts of an entity are fixed before the first one moves.",
+      "evidence": [
+        {
+          "resource": "repo://src/dynamics/simulator.cpp#L216-L244",
+          "version": "repo-lines-v1:sha256:d41b9726221478761f0f49bcec138a613efd3af2f6a4bbfb51657f6680c65768:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjYzRiYTI5MzM4MzUxNDRiMDdhYTVmNjRiM2NlOGFjODUxYzY4M2Y4ZTZjYWE0MDMwNjRkMWU3YzVhMDE1ZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExYmQwODA0NDhlMzU4NGE5ODM2OWQ2YzE5M2JlYjUxM2VkNThkMWM4MTZkYmE4OWNkZmViMmQ5NmFjYmRmYzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjNmRlNjlkOTA5MTIzOTIxMTg0OTkyNDg4ZTEyZDI3ZGJkM2VkNzhmNzM1MmJkNzAyZWRlNTFhYWExMWYyMmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e90a135214cb4c6b9de9361788391d98",
+      "statement": "After integration the checks run in the order finite numbers, step error, ledgers, invariants, and the first broken invariant in the model's order is named.",
+      "evidence": [
+        {
+          "resource": "repo://src/dynamics/simulator.cpp#L337-L386",
+          "version": "repo-lines-v1:sha256:7b1e8b2c4864be5517769eb43ab36f20d4e0ac340b7bedfc26e451b4601dbee2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZmFiNDhlNjU0MmIwMDFmY2YxOTg1NzhmYmRjM2ZjZmRmNmYxYTk4MjM1ODRkNWRlM2IyNTRhYThhZmQ2MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkNmI4YWE2NDRhMzQwNDJmMzJlMjNmODFiNmVhNWUzMjljZGU5OWUyMDRjOGMxYTUzOGQxYzRjOWNiMTYyZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZDY0NGZmZWJhNjM4OGZiN2Q1OTZlN2U2MmM2NjBhZTBiYzdiNjJiMThjOWMzMGRjNmM5MmEwMDgwYzE2NTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_44ed592885df4e898f67c2499c0843e3",
+      "statement": "A run ends as BREACH, NUMERICAL_INSTABILITY or MODEL_ERROR, and further steps then change nothing.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/dynamics/simulator.h#L12-L27",
+          "version": "repo-lines-v1:sha256:af97c981680b13059e0abba247117d19ee29cdbbb7b7ff0490a41738348a2af6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MjNmZWJhMTZjNWE1NTg1NjFmM2U1NmJhZGU0M2JkMWU5NjI0OTIxNTc5MzliMjQ3OTVmNTQ2Zjk1ZjgzNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4OTFlYTU1MmQxYzJhYTA3MWQ0ZjZlYzEwNGExZjk3ZTQwNDkwZTJjMDgzZjJiM2I2ZTg0YzQwNzUxZDQ3MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZDJjZGQ0ODFiYWM5MTBmMDNmYTlmZjhmOTdjYzFmOWUyYmEyMjc4YTk3Mjg5OGI2NTMyOWNlM2U3NGNjMTkifQ"
+        },
+        {
+          "resource": "repo://include/chora/dynamics/simulator.h#L50-L51",
+          "version": "repo-lines-v1:sha256:05c3fa6c163e71ff3b784e9883f3fc7cd09b8dc5da829b5c6eb0fb6eca72f1d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQzMjc1MWU4N2JhMGE1OTEzZDE3OTNiODdkYmNjMGUyYjg1YWNiZmJmYjliMTcwMjk4MjVkZjFhYzJjNWUzNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODJiOTQ5MzRhNGQ1ZDc5ZGMyMzI0MmM4M2U0ZmViYTI0YWU4MzZmMTM2YmExZTg5NDJlMGFjYzQ5YTRlNzY5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDhhYTk3MjBmNTVlMTNlNWRmYTdhNzg3Yjc3ZjMwMjM4ZjE5OGE5ZjMzOTA3MDM3NTVmZmZkMzk0NmEyMGMzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFlOTY3ZTFlM2FhNDNjYWE1YWI2OWI4ZGYxNmQwZTNmMzU1N2Y2Njc3MDg5ZjMwZWZlOTQ4ZDQzYmIwY2QwMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bcb38b591f3544629f164fb8e3eb423a",
+      "statement": "A ledger's residual is compared with a relative tolerance of 1e-9 by default, using a compensated sum.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/dynamics/model.h#L64-L69",
+          "version": "repo-lines-v1:sha256:2ac520caa55967810641558a2e590351f18ee772a032faaffdb4cfdfa4bba907:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFkMDFlZjgwMzZiNzFiN2FjZmMwNDhmNGMwNTcyN2E2ZjdmOTliODZmOTA0MDc5MWJiNzU4NWFiOWRiZWY4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWExZDFhNjMzOTAyMjljNzk4MzQ3ZTgzYTA0MDU0NDFjOTQwMDAzNTI4NGFkMTY4YzFiZjZjZGYxZDcwYTM3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGJhZDAyZWM0MDY2MmU5MzY5ODRiMmE1YTlmMjkxZTFkMmNlNmE0ZjAwYTlmYTc2ZjlmZWU0ZjBiZGY5YWExYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDU1ZDA2Mzc0OTk1NjZiNmQxNzdhNDAwYWJkM2FkZjg5MjNiNWJmN2M2OTlkMDA2Y2ZlY2JhYmYyMjNmYmY4NSJ9"
+        },
+        {
+          "resource": "repo://src/dynamics/simulator.cpp#L312-L323",
+          "version": "repo-lines-v1:sha256:6a2067103a209abaf6670c2785f5b33d98dd4956611795e5020dd73b4110b250:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1ZGI3YmRkNmQ1YTA4NTNiMGViZGM0ZWQwZjM1MDljMTYyYjQwYTM2YTczMmY5OGNiMTUwZGU1MzAxZDc1MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjMTE2MTMyZTg2ZmM1YWU2MDNhNjdjMzAzYTkzYjE3YzM5MzNjYmYwYzk5NDU0ZDFlNWEzMTdmOGRjYTE5ZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwOWVjZWI0MWYwOGU5N2ExMDA3MjJhMzEzMWQ1MTI1N2JkMzdkNjJjMTBjMGZlYjcyNWUwMjY5MjY1ZmMyZmIifQ"
+        },
+        {
+          "resource": "repo://src/dynamics/simulator.cpp#L355-L362",
+          "version": "repo-lines-v1:sha256:dfa5279268f958b587a53636b47c24f9d4faec17588bc7e2caad3918f7a8b97a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk5NzA5MGE2Mzg2MTdkNTA2ZWEyMWMyN2NkODUyN2QyZTMxMDJkNmIwZmI4MzA1ZmIyZWY4MTVlY2NmOWM0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjFlM2Q3MjgyMTRlMzkwYzFjZDZkMGY3MDNjNjYzNDgyMzg0NjU5OWVmMWU1Y2ExOTgwZDA4ZTEwZDU4MTg5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODg5ZGIzZmNhN2E0YmExYTMxYTY4Nzc1OWI1NGIxMmU4ODkwNmM2MmI2YzJlNDJkYmRmZmVmM2Q5ZTE4ODRkNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a33cba377bdf4b14b1f783ea575cbea1",
+      "statement": "Formulas are parsed once into a fixed instruction set with units checked; units have at most eight base units, time included.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/dynamics/expr.h#L11-L52",
+          "version": "repo-lines-v1:sha256:5002ded75fd504b5474e4d69c997ed6b8716998aff8190356f1d6150e4a4aa44:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkOGQ5Y2QwMWIyZWExN2ZkYmY3M2Q4YTFiNGU5MDhhMTNjNzgxMTM5YWZhYjRlNzBmNTdmOTNiM2I4MjU0ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYzQ2MGQxYzVjY2EzMTVjMmEyZmJlYThjOTdiYjNhM2MwZWU4NzY4NDRlMzJmZWNjMzgyZmI3ZTdjMDgyOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyNWZhMGI4OTkwZDZlNzhkMmQyNmY3Nzg2MTdjMjdmODMzOTFjMTU2NjIwNWZkYzljMzAxY2FlYmZmNDE1ZDQifQ"
+        },
+        {
+          "resource": "repo://src/dynamics/expr.cpp#L29-L29",
+          "version": "repo-lines-v1:sha256:2c4b29ed25578c22ad0b6b5ca82a53a0214794dbdffa6a23bdc275a73d78ff53:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM0YjI5ZWQyNTU3OGMyMmFkMGI2YjVjYTgyYTUzYTAyMTQ3OTRkYmRmZmE2YTIzYmRjMjc1YTczZDc4ZmY1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM0YjI5ZWQyNTU3OGMyMmFkMGI2YjVjYTgyYTUzYTAyMTQ3OTRkYmRmZmE2YTIzYmRjMjc1YTczZDc4ZmY1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWIwNmI1ZjZhOTYwYzI4MGFlZjdkYWUyN2ZiMmNmMmI0MTg4ZWQ3YWE4NTU5YTA0Yjc2ZWEwNzFhNjA4ZTA1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg5MTg3YTk4Zjk5MzI5ZjhhZTU3OWM5ZTYyNjRjNzQzMzBiNDczNDhjOWE5YmI1NGEwYzczZWVmY2ZiZTVmMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9b14670586b491f9b2f6b76922aea02",
+      "statement": "uniform() and normal() are refused outside policies and starting values.",
+      "evidence": [
+        {
+          "resource": "repo://src/dynamics/expr.cpp#L381-L381",
+          "version": "repo-lines-v1:sha256:79078e9bf7b183ab07592011f97d730a7d2430ef2cde741ff9cafe3cb50967d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzkwNzhlOWJmN2IxODNhYjA3NTkyMDExZjk3ZDczMGE3ZDI0MzBlZjJjZGU3NDFmZjljYWZlM2NiNTA5NjdkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzkwNzhlOWJmN2IxODNhYjA3NTkyMDExZjk3ZDczMGE3ZDI0MzBlZjJjZGU3NDFmZjljYWZlM2NiNTA5NjdkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDcwZmZmNDEyZDJlOWZkYzUyZTY2MTdlOWY3MWQ3ZDc0Y2ZiMzRjMTUyNTZhODBkYzFkOTczN2M5YTI3Y2U4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTFlNDU3NmU0OTRlOWI3MTc1NDkwYTFjODYwMmVlNDk2MGUyZDY0YzZhZjcwY2I4YzRkM2I4NTQ2NWViMGNmOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c2a21c8a8d11481589f57a553bb09b7e",
+      "statement": "The step warning estimates the fastest rate at the start only and compares it with the stability limit of the integrator.",
+      "evidence": [
+        {
+          "resource": "repo://src/dynamics/simulator.cpp#L438-L476",
+          "version": "repo-lines-v1:sha256:89c95409638f128b8a60b0bffc53cb8ac67f4ce65c83b6bd58c31caacf298731:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYmQyYzhmZWMwNDg2YzdiMzI0ODdiNjJmZWM1NDQwNGU4NGYwZGNhY2NkYmRmNWRkM2ZlMTk4ZGVlYjg2YzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5ODU3M2FmMTdiNjgzMDAyYzgwZWJlNGU4MTBkMDgxYmY2MGZhOTY3YzdlZDQ3NDU2OTc4YmI4MmRhZmQ3MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5YWQ4MjRiZTJjYjA0OWJmYTdkNzA4YWY3MWI4YTU0MWY1NzYyMWYyMTM3MDgyNmFhZjNlYzAxYTI5Y2MyYTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_de49478e6d7840f7a84ee1b0ce3d4967",
+      "statement": "A model has at most 4 MiB, 10 million ticks and pools of up to a million entities.",
+      "evidence": [
+        {
+          "resource": "repo://src/dynamics/model.cpp#L13-L14",
+          "version": "repo-lines-v1:sha256:f71ee6c89ca7da1767884ec742460b771b75ca7115d8829a0cfadf44f70b5360:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg4MTk2MjE5NjBlMmU5OGU4YzZmMWEyMTA3YzJiMjQ0ODE5MWRhMzY3NWIxNjMyZjU0ZWM5OTFhOGRhMTdkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGRmN2RiNzU0YzAwZDFiNmM0YzZmOTQzNDg3YTFmNjJlMWYxZjJlZDM2ZGU2Mzg0OWRhNDFhM2VlNDVhYjY0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjMxNGIyMGI2MjMyZDU0M2ZmZGQ2YjhkODVlNGJiOTdkNjRlODk5NTc0ZGUxMWViYzU4Mzg0NGUxYzNlZTNlZiJ9"
+        },
+        {
+          "resource": "repo://src/dynamics/model.cpp#L188-L188",
+          "version": "repo-lines-v1:sha256:31396de452b6ee116793fab5a6de1ca22e8f6357e30231fb9b00fce78e8aaf08:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEzOTZkZTQ1MmI2ZWUxMTY3OTNmYWI1YTZkZTFjYTIyZThmNjM1N2UzMDIzMWZiOWIwMGZjZTc4ZThhYWYwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEzOTZkZTQ1MmI2ZWUxMTY3OTNmYWI1YTZkZTFjYTIyZThmNjM1N2UzMDIzMWZiOWIwMGZjZTc4ZThhYWYwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZlOTQ1MmM2ODlkNmU4YmNhYjJhZGU5ZjczNzg5OGQzZTIzZTI1MGU2M2RkNzY4Y2ZkOTMwZmQ0MTQ5MjdlZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTI4ZDRkNDZmOGRkNDM1ZTk3ZTA2MTEzYTg5NDM1NmE5ZGZmNmYxYjY2NzVjODYxYjI2NzBlYTcxMmIxMzA2YSJ9"
+        },
+        {
+          "resource": "repo://src/dynamics/model.cpp#L472-L472",
+          "version": "repo-lines-v1:sha256:34ffa6278ff9367f4c57139bbc75a4334f01cd3523f8c6455dd02baa2ee80c55:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRmZmE2Mjc4ZmY5MzY3ZjRjNTcxMzliYmM3NWE0MzM0ZjAxY2QzNTIzZjhjNjQ1NWRkMDJiYWEyZWU4MGM1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRmZmE2Mjc4ZmY5MzY3ZjRjNTcxMzliYmM3NWE0MzM0ZjAxY2QzNTIzZjhjNjQ1NWRkMDJiYWEyZWU4MGM1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDBiNDQ1MjJhY2VkNDlkNjQzNTgzNzEyMzhmMzIzYzMwM2IxNTZhZmZjNTc2ZWNlYjQ1NTFmY2VmMTM4NmE3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWVlNzNmYzkzNGRhZTEyNmVhMTNiNWViYjU2NDE4NWMyM2ZlOWY0OGMyNzhhNjhlNTMyOGZkYjhmNjBmZTAyYiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

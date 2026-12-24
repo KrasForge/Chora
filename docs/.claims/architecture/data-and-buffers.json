@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:de6eb8158d774744f7a4674532cd71f12e21eddb34d64442fae2e60b09c89365",
+  "claims": [
+    {
+      "id": "claim_be31b514f9034714a44995cf141e1a42",
+      "statement": "chora.table.read recognises files by their first bytes, accepts only Parquet and Arrow files, refuses tables over 200 million rows or 2 GiB, and fully validates a table before the engine reads it.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/table.py#L16-L42",
+          "version": "repo-lines-v1:sha256:89aaf0b69c518af96eae1ab0cc49c7b55cf5c0ddbe8a9eaff08f36279ef5cfb8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiYjAyNmVhMTA4ODFhODI4OGQ1MDQ5ZDJiZTA1YWEyZWUxNjc2Y2ZiZTE0MmVkYTFmMmM5YjcxNGE2MjMxMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YzJmMzQ5Y2ExNGY4NDU5ZGE2YTFhYzliMGViMzI2OTYzMmYzMGJiOTY1YWMwNWM1YzNhYThlYzVjN2Y4N2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmODFmMGYyZGQ0ZTNhYTg2ZjkzM2FiYzllMjIyNjA4MmIyMTY1NGY2MjAxMWEyNGUwNmQ0MDliNTdmMjJhNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViMGU3Mzg0ZWFiMjI4ZjYzYTg4MTYwMWY0ZDY5Nzk2YmE1MzY0MmQ5MDgyMmZlYWU0MjBjODVlMWU2YTczOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1469bde4f0da466c92b45ebbcd2dbe81",
+      "statement": "Parquet files are read one row group at a time and the decoded size is added up against the limit, because sizes stated by the file are not trusted.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/table.py#L54-L69",
+          "version": "repo-lines-v1:sha256:c56a32ce30ff916c53bf46985b3bba1bd177d94eb17a55692d02dfa263e73ea6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMzg3ZjA4OGFkYjk2NzBkYWRhNTMyNzZjZGZmN2JlZGI2OWY5NTQxYjk5OTM1OTQzZGYwMGZiMWY4ZmU3NzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMzI5MzU1YTZiNzA3NjY3NTJlNTMxZGQ1YTdhYmM1MWI3YjI4OTllMTY2OGQzMzFhNTg5N2M2MTJkZmQ1ODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkOTNkMDA5ZjMwYjU0YmQ2MWUwZGM2OTVmOTdmZGYxMTkwMTcxYTcwZmI2MTVjMjExMmQ0MDBmMzAxMjlmMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExYmQwMmU1YmYyYThiODM4NTQ2NmJlMjE4ZmQ2ZjJiZDcxYjc5NzVkOTEzZGNlYzY1YmYyMDQ5NDg1OTY1NDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a47b42ca38bd43b9ad8a7996df6d059d",
+      "statement": "The Arrow C interface does not carry buffer sizes, so the engine relies on the file reader's validation for data from files.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/io/arrow.h#L93-L97",
+          "version": "repo-lines-v1:sha256:30f5d41d664ca70b69b766c0aa5fa492340b9cf59b8ff744a06d46622dbd03d1:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRjNTkyMzI2OGIwZDdmYWJlNWE5NjBmMDI0MjNkYjc5NDQ5YzU4YzU4MDJjMDMyNTQ3N2ZiYzk5ZmViYmYxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWVhNWE3ODYwZTk5ZWJlYWFmMDQ1NmNlYTY5MTM4ZGFmZGE1ZGZjMTc3OWY0ZDU1ZDM4YWQyMDNkYjlhZGJkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIyYzkxZGUzNzhkZTFkNTE3NWY3NGZhOGEwYjNlZjI1ZmU5ZGI0NGI2OWQ4ODk2ZTA0YzRjN2MxODY5OTJlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQxMjY0NGQ0MWI5YjYyMDliYmI1MTg0MmM0NjM4MGZkMjkzYmRkMTY3MmU2NGYyNmE1OWI4NTYyYWFiNzQwMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b9d66b825a8b46839fd291169afbd2dd",
+      "statement": "Imported chunks point into the producer's memory and keep it alive through a shared owner.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/io/arrow.h#L58-L66",
+          "version": "repo-lines-v1:sha256:bd25c247952dee64cd5ddc0c3fd4169067bdfd1f4c1d39422996855ea1f6b1e6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M1YjRlYTQ5NjJkZjFlZDAzNjZjYTI3Yjc4ZjVlZTFiYjJhNTdmNDcwNTU4NWRiODg5ZmYyNGFmN2JkZmY5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWUzZTQyODAwNmJlZDVkZmZmMDE3NGZjNTIzM2FlM2YyODQ0NDUzN2ZhNGQ2MjcyOTU3YTlhYTc1YTcxYWZjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGJiZTVhYzlmYzljOGYzYWQ5NTRiZGI2NWZiM2UwYTRhOTdiNzA5MWM1NTk1YzlkNDRiNTBiNDQ0ODIzNTg4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODU0YWIzYjE0NjFiMTgwMjM2MmU3NTJkNWU4NmQwZjRkYmQ0MTA3MzlhZWEzMzQ5ZmI1MjFjMjQwYmQ1NmZlZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7f09259f72a4ec99a95d1d1e581705c",
+      "statement": "A viewport buffer starts with CHORAVP1, a little-endian header length and four zero bytes, followed by a JSON header and sections at multiples of 64 bytes.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/io/viewport.h#L9-L17",
+          "version": "repo-lines-v1:sha256:49f1c77b16aabc293cc1833bf61c88c2534db6d6170fedaa420ab1d9a4b100ef:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU4OWNkOTcyZWJmODUyZmM3MjBiZWE2MTYyN2M4OWU2MzU0M2E4NjM3NzJiYjJjOWE2MWMxY2ZhMmM3MDgyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQ0ODMyMDJkMWJlNTNmOTY1YTA0OTM5MGE4NjI4MzgyZTgyYThlZDY2YTUxNzJhMDQ4OTU0OGY1MDdmNWNlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWVjNDYwZDFjNWNjYTMxNWMyYTJmYmVhOGM5N2JiM2EzYzBlZTg3Njg0NGUzMmZlY2MzODJmYjdlN2MwODI5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQ1YWRhN2JhMGRmZDUzNGQxZWZkMTQ1ZGYyYTVkZTI2ZDI5OWFmYmMwMzcwNWUyNDMzMTcxZDNiYTMzNDNmMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a69c695687d4f97ad881249c49cbcf9",
+      "statement": "Reading and writing a viewport frame both run the same check of kinds, section types, finite numbers, node counts and edge targets.",
+      "evidence": [
+        {
+          "resource": "repo://src/io/viewport.cpp#L143-L144",
+          "version": "repo-lines-v1:sha256:c76739e293802445f3191186a234d74a0cd1eca2179e72d06432d07ac870bcf7:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M5NmY4ZmNiMmIyMGNkMzQwNDVmZDQ2YzgxYzliNGQxYTkyZWMxMGZjOTk4OTcwYzQ1NzRmMzQ3NTJiOGU2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDExMjQxMDkwNmRhMzQ0YjliZTc2ZmQzZGJhMWQ3YTdiMGU0YTNhODk3YmJlMmI1MTM3YjE5MDQzYjZmODdlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjM2OWVkNTQwNGYxNGJmYmI5YTQzN2JjZjEyNmVmYzNkY2Q5MGRlN2QxYzA0ZGFmZjJjZGI0ZGZkOWY2MjkwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDY5OTNlMWM0YWQ3NTNhMWU4MWI2MDA5MTdjZWQ0ZDNjMzc4NDU2MzE4MWNkNjJmMWI3ODI0ZGViYTczYmY2YyJ9"
+        },
+        {
+          "resource": "repo://src/io/viewport.cpp#L35-L72",
+          "version": "repo-lines-v1:sha256:5035c563452b090bbcb5da19130505e67e77a80a52ad814a538725b702200383:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjYWIwOWYyYWU2YzgzZGFiYTg4YTg1MGM5ZTM2OGM0Y2EzMzIzOWExMjM5NzQ0ODhhNjRlNTc0ZjhlNjg1OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyOGZhMTU5ZWIwYjRjYWI0ZDkzNDFhYzVmYmJiOTAxN2Y0MGYzODIzMTczNTc1MjhlM2YyOWI4NzQ2Y2UxMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhNTc3Y2JjNmE4ZDY3MzE2ZmVmOWEwZDdmNTVkMzMxNzliOGY2ODg5ZDQxYWRlNzk5YmFjOGFjNzg0NjllZDUifQ"
+        },
+        {
+          "resource": "repo://src/io/viewport.cpp#L82-L83",
+          "version": "repo-lines-v1:sha256:aeadd6565eba6b4378ad59de8e91f899ace0f02b63033f5daeb0c4880ab8e30a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQzNTQwOThmNTU0Y2QyMGY2NjJkMTViYmI4NDUxNzU2ZDY5OTVhMWU2YTNiNmQwMGY3YjZjMWRmODY5N2I5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M5NmY4ZmNiMmIyMGNkMzQwNDVmZDQ2YzgxYzliNGQxYTkyZWMxMGZjOTk4OTcwYzQ1NzRmMzQ3NTJiOGU2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWU0NGUyNjFjNTcxNWJlNjZiNDU1NTQ2OWQzYmIxNjQzNGM0NjU1NDAzNzgzMTM5Nzk3NGVmNWJlZWZkOGZiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc2YWI5MjZhYTAwOTVmMzk2OTY5YTZkMjM3OTQ3ODhmYmVlYzFjMTIwY2FkOTg2ODNjMmEwZDZiMGMxN2ZjZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_61a6dafcb5574b3a9c423652de41adf8",
+      "statement": "The viewport reader limits the header to 64 KiB and 32 sections and requires each section to follow the one before it.",
+      "evidence": [
+        {
+          "resource": "repo://src/io/viewport.cpp#L112-L140",
+          "version": "repo-lines-v1:sha256:af90f22eebf78a5d7242b126847ce2c29cdbdc3990d25d0f14c3cfca8696e856:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ZmRiZTBmNDI2MzA1MmNhY2E3YmM0OTAwODg5NzBkZTFlZjNmMTUxMDJlYzI1NzU1ZmU1YTIwYzUyNTg0YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5OWUxYzJkMDY2YjJhNzM2MjlkZTlkYmE5MmM1MDRkNjc4NjM0Y2U2OTc4YTQwMWNjMTRjZTQyNDMxM2JkYmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlODQ5OWYyNjc1YzIyM2YwYzQ3NjAyZjUyMzcyY2ZmYTBjNjlkNTEwZTY4ZDY2YmMwMTAzNTFiODU3MmQ0ODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiYmNiNmJmOThmNThmZDg0YTM5MjdiOTIzODg4ZDc2ZThjZTE5OTMyZTg3ZGMxMTFkZTRmYTViZTY3ZWE0NjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5d3958a1d6ca4a2b9120daa7bc37a0e5",
+      "statement": "The renderer accepts only Mesa's llvmpipe and raises an error instead of falling back to another driver or an empty picture.",
+      "evidence": [
+        {
+          "resource": "repo://src/render_gl/egl.cpp#L156-L170",
+          "version": "repo-lines-v1:sha256:5be36765144b5371d8dd778ef9995e3fb5ad2b23d012e2d8728db51d83afb021:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlNzI5N2ExMGQ1MjQ4YWZhNjgwNGRmMGRmOTcyZWYzM2JjNzFlYWViOTcwZjM1MDBlODdmZmZjZTExYjcwMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2NjhlY2Y3ZTcxODVlOWZlMDUyZDc2MzVhYWQ4YjQxODdmODk3YWU5ZDM3NjZjZGQ4NmM1NTM3OWY5ZGFjNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwOWJlYWVkZjhkMjU0MjY0OWE1ZWJhYmU2MzRiMDJhOGNmZWE1Y2RkYzFhMmQxMzBlM2NmNTFmZjUzMWZlOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5OTcyZmJmN2Y1ZjFiZmY3OGI1YzljMmJjZmM2ZDNlOGI3OWNjMDE2ZGM0MDc4ZjE4YmFjMjExNjM1NTNjMzUifQ"
+        },
+        {
+          "resource": "repo://src/render_gl/frame.h#L31-L33",
+          "version": "repo-lines-v1:sha256:561d17e877d242d50c2999e89ee6f5f0a70da9158f0ea38880de8b786dc25c11:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDhhNGRhMGUyNjUxNWQxZWRiOTJhODg3YjllMzllZGQ0NmIzNzQxNWViNDllNzJkMTI3OGE3NTIxOTJhY2EwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWEwYTUzODRmY2E4ODUxNWEwY2JjYTRmOTI2MjVmNzZjNTMwYjBhNDY3MmExNmE5MDcwYTlkZGI2ZjU4ZjhhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjc3MjA4N2YyOTM1ZDBkN2IxYmI5MTM1NDI4NzgzY2EwZWJhNTE3Njg2YTI3ZTM4ZDg2ZTJkZjg2ZmYwYjVkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjI4MjQxNWFmN2FhZTkxMjg1ZWMwMWU3ZjlhYThkZmVlZGI0MjE2OTA3NzA1MTk5MTI2NjllMzU4MTlmOGMxMSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6c766c03acbb2b61765798f9009a6b9ca4ccebfd285abf6b558521a1c9c1a6a8",
+  "claims": [
+    {
+      "id": "claim_a9f7f72be39944aa8b1f56b77f9829ca",
+      "statement": "Version 2 is under construction; version 1 remains available as tag v1.0.0 with a pinned image that other projects use until version 2 replaces it.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L6-L10",
+          "version": "repo-lines-v1:sha256:f742185612c3ca275c9c47bfed0acfaaaa7d6eaee126bd9b1238510e20ad4b2e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxMmEzYzJhNDdhMjZhZmI4Y2NlODM0OGVlOGE2NGQ5ZDA1ZDY1ZTIxYWFmMWNjMmQ0NTc0NTIxYTRlZjJiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZjMGU4ODM0N2VjZDRkYWE2YWEzMDljY2MwMjNjMjE5NDYwYjA2OGI3NDc1M2U5ZjU5ZTU3YzE5MmJhNmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGNjYWE5MjBlYzVhZWU5NGMyNWYwZmU2NTBjMWU5Yjg1ZmE0OWY4ZmFiYjU4NjFjNGI1OTRlNDMxOTJkZDhiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg3MGNiNmViNTExZWJhMmYwY2RkNzc3YzNhZDdkY2U1ZDE4ZmI0OWI3OWQ4ZGIzMTRjMDVkN2E2ODg4MWQxNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6675d5fc26a042bda64061374ad948e9",
+      "statement": "The command chora comes from the Python package, which requires Python 3.12 or later.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L5-L25",
+          "version": "repo-lines-v1:sha256:a51a8bfffbe67f0f01f4f26e3c531d9ed4bccecd0c037c905619c9a6e2236448:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhMWM4M2I4ZmU3MTg5MThkYmNlMzAxOGU3YjJkNzBkMTZjYmMyNmVlNWY4MTNlYTNkOGQ1ZTg3NDYyMmU3ZjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljY2RjMTc1ZTNhNjk0NjkyNTY4YWU2Nzk2NGNmYmY3ODllYzVmZDUyMDI1ZWQ1Y2I4MDI0YTQ4YzgxZjc1ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmYjhkODBlMTFiZjM4NzEzN2E4NzAzOTY4ZjMyYWQxMTQ3NWQxMDE5ODZiYWVkNWM0MWFiMmUxNjM5YjU0MDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2601162476e7445eae62da283bf6e834",
+      "statement": "chora ends with 1 when a result is not approved and with 2 when the input is refused.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/cli.py#L1-L2",
+          "version": "repo-lines-v1:sha256:caed90188727deafce97318c7a6223a11b8c8877649bd0e89e5d77adaa6c9422:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNjNjUyNzE2NmRlZGZlNmIwMDk0MWFjNDBhMDViNjQ3OTM0ZGM5NjlhMjBmZjUxMWNlYjBlOTBjZDU4MzAwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU3YjU5Zjk2NDIwNWY3YzZiNmQ1OGJlNDM4YTk2ZDkzYzNiMWY5ZjQ1ZTA5OTQwMmY4OGI0MDU5YjNlYjZiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVhNTM5MDBkMjhjZmU0YTM5NTUxZWE4YmQxZjU5NTEyNDdhNTlmYTI5YTZkNTE3MDA5OWJhZjNkMTc1MTRjZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

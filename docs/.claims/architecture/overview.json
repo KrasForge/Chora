@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:4b81ddf451ab1a27c251177c639c1255c5df9efc46d8500635eb90e4f46793bd",
+  "claims": [
+    {
+      "id": "claim_77856e8353e147fe8778cdae3ccdea67",
+      "statement": "chora_core may link only the C and C++ runtime, and a test checks this with ldd on Linux.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L39-L68",
+          "version": "repo-lines-v1:sha256:2c286da3877e0e14b7c438471646d95bb665338914899a217378259f0a926a30:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNTlmOTgxNWIyMzkwZmU2NzIyYTg2NmYwNzdiYzljOTIwYmUzYTFjZjA0MTY0ZTQ4NDAxMWJhNTUxZTQwNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMzQwZmQ2OGRiYmU1MWQ2MDllM2Y4M2JjYWMyMjgzZjUxMmEyMWJkNjJmMzlmMTE1MmI0MmFiZDJlZTUwZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjMGNiMGEyN2M5NzlmYTI0ZGVlZjZmOTViNDdjY2IzZTg4ZWU1N2I1OTM0YzY0MGFlYmQ5MjdjZmRhOTFkN2MifQ"
+        },
+        {
+          "resource": "repo://tests/CMakeLists.txt#L35-L38",
+          "version": "repo-lines-v1:sha256:64e4bdd60d7fbf60cd455b92ccfda30aaec13a8b568e93f258838ac99b2763c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM2ZWNjMTgxMzExOTY3YjM3MGY1ODZlOTNmYTg5YmY5MzIwN2I3MjJiY2RiOTFkYWU2ZDY3ZjI5MzMxMmI3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODA0OTNjZmViNzYxYzVkYjgzYzRiMzJkMTJkYzgxYmViZWIzZDJiNGNjNzIyZTFjMzJhYjIyOTY5OTBkMmIyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc2OTRkYmFjMTZiNTcxYzlkODg0Yjc3MDQyNWEyMGNiMTk0OTc4NmQwNjc1ODRkMGJkZTJiYzA1N2ExYmViMiJ9"
+        },
+        {
+          "resource": "repo://tests/links.sh#L1-L13",
+          "version": "repo-lines-v1:sha256:8c9829b81837d445f50db07da634e67e58c40aa50521b184a0965ff287c1585d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMTdmYTAwNmJhOTIwODUwMGIyOTMwY2U2OWNiZGU0MzZjNjQ3YWZhOTE3Y2I3Mzk2YTliYzkxMTFhNDZkZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f71100bb5d9a48b18d6547f1c1871b0a",
+      "statement": "Documents are read up to 4 MiB as JSON or TOML, and duplicate keys and non-finite numbers are refused.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/canonical.py#L17-L68",
+          "version": "repo-lines-v1:sha256:0a84baf0255b6b79be1dd6ec8917a1958adbf3180888a4caeb4e876f01ebca37:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNjdjYmE1NjY3OGQxNWYzY2MyODMzZTAyZTY1OTZlNDc1MmNhODI4NWM0MDZiMGQ2NmZiMjZlNmE2NzE5M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkMmJkOTU4Yzg5OGFjMzYyMGIxYzJlOTkxODJhODJlNjZmMGIzYWUwOWMyOGFiOTFkMjI3NmQwNGNkNDAxYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3NmNhNjYyZWNkYmE0ZGQ1YzgyMmFmOTAwYjgwNTE0YTA0NTgxZGNiODljZWI4ZTAxZjlkMTMxYTAyZTY4YWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://python/chora/files.py#L10-L41",
+          "version": "repo-lines-v1:sha256:b93ce831ad50a8dfbacb5a3c1db404333427189eaaba8da52cde0fd7e0361a6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMWM1ZDc4YTBkMmQyNzQ5ZmFjY2RkNDQxMTgzMzMxMGZlZDRkYmYxYzA1YWRmNWVkMmQxMDhlM2QzNjkxMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5M2ExMzA2MmYxMGVlNGYxMjE4ZDkzZTM3YTZmODFkMzQ2ZmYxMWVjN2U1NWRkNTQyZTJkMmQyZWYwNzExZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhNzMxZWE4NjFjZjlhYTAxNzk5NjY4OTUwNGJlZjA3NDg4NjEyMWVmY2YzM2NkMjE3NzM3YmU5YzYzZDZlNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b1ac960485e4447ac7012a935ba15a2",
+      "statement": "A model is checked against its JSON Schema first and then parsed by the engine, which checks names, units and cycles.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/model.py#L10-L14",
+          "version": "repo-lines-v1:sha256:17dcc8cfdd3d66101e2375eee94521615de029c927e11481526f932e14ed10f8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM0M2RhZDBmOTU0MTA4NGQ1YTY4MmFiYmJiOGU5YzM5YmMyYjc4NDk1OTExM2VmNjI4ZjFlYjdhYTZhOGMzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGI2ZTM2NTk4MTlhZTQ3NDljOWQ1N2RlMDk0MDU3ODhlNzA1MzA3NDY5MjM5NmJiNTk4ZWFhMzJiM2JlYjRjMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTcxOTVkNGQ2MjJhZWJmNDVjNjgzYzdlZDE3ZTZlOTM5YTcyOGU2MmI3Y2M2M2U0YWI3MDRjNmY1ZjNkNGQ5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODNlODk1Yzg0MzRmZjY0MGFlMzNkZjc1NWMyZmMyNGEwNmY5MjFlMDVlMTllZWRmZDlkYjk3ZWFlNTBiNjRkYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_93812e55bdac4fa3a415e2b454d4428c",
+      "statement": "chora::Error carries a stable code and a detail; the Python module maps it to EngineError and engine_errors() maps that to ChoraError with the same code.",
+      "evidence": [
+        {
+          "resource": "repo://include/chora/core/error.h#L8-L18",
+          "version": "repo-lines-v1:sha256:561e02da2e7888384354f3f474252019dffaf5fd5f1d47923c4ffa838234e533:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxOTViMWJlNTU4NmYxOGM2MTYzOWNmZThlMTg4ZGY5MjNmNWY3MzRhYWZiYTYyMWNmYjhmZmYwNGNkZWY0YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmMzFhN2EzYjgyODk0MDA2NWJlZDhmODMxMThmMDdhOWRkYThiMjhiZGM0MzQzYWFhZTdlM2FjMTY0YjJhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkMDkwYTFiNTFkYTEyZWIyNGY3MmJlNDMyZWExZmYwZTc0N2NlZmVkMDVmMzlmYzZkNDEzNzIyN2JiZWYwYjkifQ"
+        },
+        {
+          "resource": "repo://python/chora/errors.py#L14-L22",
+          "version": "repo-lines-v1:sha256:3adc19f21bdad257b6ae62037a553111214f35c5fb812488374c3a4d9470ab9c:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYxZjMzYzEzMjU2OWE3NDk0NmIyZmNmNTQ2Y2EzYzQ0MjVkYTBjYTVjZjZiNjg2YzI2MDkwZmFhOWQxMTJiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUxZmFiMjE4ZjA0MWYyZWNhNGU4ZWJhMDg4ODMzYjJlNDY2ODIxODBjZDJjZWFiOWQxNDAyOTg0MzNhYTAxZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTllODU0N2Y2YzFhNTc4MWIzOTNlN2YzNjk3YTFhZjdkZjgxNjRjNTFlYTQ2MjIwODA0NmVkOTg0ZmJmYzIxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://src/python/module.cpp#L11-L20",
+          "version": "repo-lines-v1:sha256:6cbfab38e6a74609de8fb255bd26cd62ad0d9912b77f840bf8b31c87842c3676:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMDA1Njc2OTU0OGU0ZGNlNzZlMWRkMzY4N2I1NzRiYTdiNTI0NTFiY2VlYjA5YzU4YjlhOWU0NGJlNzAyODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMmYyMzQwNjc5YjE1MWM5Mjc3Y2JjMTUwNmFmMzk4MjAyYTMyZmViNTgxMzUyYjI3NGY5ZmIxNDg2ZGU0NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYzBkMDFiZjhiNzhiNGFlY2FjMmFkNzk5ZjE4ZmQ3NzZiYTgyM2FmZmZiOGExYmU3YzhhMmE1NmNlMDBkODcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_428500ab24a543639839a7e524395b1a",
+      "statement": "The renderer is a separate library, chora_gl, that depends on the core; the core does not depend on it.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L72-L76",
+          "version": "repo-lines-v1:sha256:c2c580a06801530e9b04d9bc013a4d8e55904190fc8299ed7567fcef0896b557:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQ2ODcyZDY0YjIwZTQ0MDA1ZjA2NGUyOTNhODY1YjQxOWMwNGYxNzQyMmMwYjVmZGYwNWIyMjY1OTZkOTQ5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWMwY2IwYTI3Yzk3OWZhMjRkZWVmNmY5NWI0N2NjYjNlODhlZTU3YjU5MzRjNjQwYWViZDkyN2NmZGE5MWQ3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzNDBiMmZiMDYxZDVhYTk0Y2QyNzU3ODVhZDZhNWQ2ZTdlZWQ1MjUwMDRlMWZhMzdkNTZjMjg4ZjE0MGJhNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_531b9a89c4e4485ab16cf8f73c4343e3",
+      "statement": "Version 1 checked building layouts and stays in use as a pinned image until version 2 replaces it.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L6-L10",
+          "version": "repo-lines-v1:sha256:f742185612c3ca275c9c47bfed0acfaaaa7d6eaee126bd9b1238510e20ad4b2e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxMmEzYzJhNDdhMjZhZmI4Y2NlODM0OGVlOGE2NGQ5ZDA1ZDY1ZTIxYWFmMWNjMmQ0NTc0NTIxYTRlZjJiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZjMGU4ODM0N2VjZDRkYWE2YWEzMDljY2MwMjNjMjE5NDYwYjA2OGI3NDc1M2U5ZjU5ZTU3YzE5MmJhNmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGNjYWE5MjBlYzVhZWU5NGMyNWYwZmU2NTBjMWU5Yjg1ZmE0OWY4ZmFiYjU4NjFjNGI1OTRlNDMxOTJkZDhiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg3MGNiNmViNTExZWJhMmYwY2RkNzc3YzNhZDdkY2U1ZDE4ZmI0OWI3OWQ4ZGIzMTRjMDVkN2E2ODg4MWQxNCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}

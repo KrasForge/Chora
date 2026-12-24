@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f20482b708bc869e94b6d1c3d83bdab89491a2369a09933648b84d5e88414be0",
+  "claims": [
+    {
+      "id": "claim_0d05585f82904898982e217b1280011a",
+      "statement": "chora ends with 0 when done and approved, 1 when not approved and 2 when refused, and prints refusals as JSON on standard error.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/cli.py#L1-L2",
+          "version": "repo-lines-v1:sha256:caed90188727deafce97318c7a6223a11b8c8877649bd0e89e5d77adaa6c9422:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNjNjUyNzE2NmRlZGZlNmIwMDk0MWFjNDBhMDViNjQ3OTM0ZGM5NjlhMjBmZjUxMWNlYjBlOTBjZDU4MzAwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU3YjU5Zjk2NDIwNWY3YzZiNmQ1OGJlNDM4YTk2ZDkzYzNiMWY5ZjQ1ZTA5OTQwMmY4OGI0MDU5YjNlYjZiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVhNTM5MDBkMjhjZmU0YTM5NTUxZWE4YmQxZjU5NTEyNDdhNTlmYTI5YTZkNTE3MDA5OWJhZjNkMTc1MTRjZCJ9"
+        },
+        {
+          "resource": "repo://python/chora/cli.py#L195-L201",
+          "version": "repo-lines-v1:sha256:25538783a0034e3c98b20e3149d485619a7258e5318cceb36136bf0818800146:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ0MGFiZjRkMzc2ZWI0ZTNhZTFmM2JkNTdjYWFiOWExODU4YmUyMGM1N2U3NGY3ZjA0YTE4ZDU1MjhkZmYxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY4ZjhmZDhiODYzYmQ4YmE0MmVlODA0ZTE5MTkwODc2Nzg3MjFjYTI3NWQwZWMxNDY1OTI0Y2UwMDUwMjFmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODUyZGRmNjViYWQwN2I2OGIwMDY4MzY5NTM4ZWNkMjc0NWNmNGZmNmRlNjkxYzlmOWI4YTI3NTJlNTc2ODZjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a7481f820ed41499c87f8495083fe8e",
+      "statement": "chora-cli knows only the commands version and selftest.",
+      "evidence": [
+        {
+          "resource": "repo://src/cli/main.cpp#L13-L35",
+          "version": "repo-lines-v1:sha256:6bb7f947f5ef7e58e8c7745ee587c847784bdf5db5604269dc6438d204b50569:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczYjEzNTEyZDc3NDUzOTVmYWExNTRkZWY5NzM0NmU0ZjRmYjQ0ODcwMWNjYWVlNDEwMjM5MGFhZGU0NWYxOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYThmOGIxNTVkMWJhNDhmZDlhNDI3ZTcxZjdkMmFiMTBmMmUwMGJkMGU2OWMwM2ZhNzZhZTVmNzlmMmMzMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiMmUzNGI0NDZmODQ5Y2UwMzY3NGFhYTE3YTMzNmEyNjY1ZjQyY2JiNGRhN2JkMDE1YjRhZjA5NzBjZmJhZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MmNkMDEzNmQ3ZjFhYTlmYjY5MjE0ZmM5YmM5YTU3ZjY1OGJkZDZjZWYyMDhmMDg1OGY0ZWRkYTE3YjUzNmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f6ee2c903cbf4f21a3cb47c98c7b85a0",
+      "statement": "CHORA_THREADS accepts 1 to 256 and defaults to at most 3; CHORA_MEMORY_MB defaults to 1024 and bounds a sweep before it starts.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/sweep.py#L115-L117",
+          "version": "repo-lines-v1:sha256:8fc45ad8d773dd96a79f11c4ea8fe17cbac059e20172955d08b90576276d12d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRjOTY4NmY2MmM5NzAzY2NmYmNhMDA4MTMyYTQyMjU5MDMzZmQxMjUzMjU4M2Y5MGE0MjQ0MTU4ZWMwYzU4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDQxNDEzMTRlMDMzODkwN2UyYjk2OWIwYjhjYTVlYmM3NmVhYzM4NjVlMjEyZTBlMmUxNTdkZmU4YjU5MGZlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGVhZGJhYzA1YzE1NjVkNmI5ODA5YzA0NDE4ODY3ZTQwOWQ5ZTA5NGMwMTVhZGE4NTRmZWIxMGNmODMyZGRmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ2YzVlMGJkNTQzNjJmZmZhNDA5OTg5NTA0N2MwOTJiMmZkMTgzZTI4ZjE0Y2NmMDBiMjI3YWI3MjU5ZjNlOCJ9"
+        },
+        {
+          "resource": "repo://python/chora/sweep.py#L29-L44",
+          "version": "repo-lines-v1:sha256:34f76b568f46e7dcd2c99a0c61b116435613d5ef69a489d6a390e45a30457635:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4YTk4Zjc0NGFlZDRkZGJiMDc3MzlkNTg0Mzk3ZDE2M2Q1ODhhYzkyMTVjYTEwZTdlN2UxZGJlNGExODkyMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZWQ1MTM3MjkxNDdjNzRhZDc5ZDhhNDE5N2NmMzhhZTE1MTE5ZWQ0OWRjZjNkMDg5ZWZkZGY2ODIwNTRkZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxNmQ5YTVkNDk2ZjM1ZmFjMmJkZWVlNDk4ZDFhMzY3OGYyOWM0ODA2ZDYwZjQyM2E3YjhjOGE5NGQ3YjUwNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3MTA4MTBkMmViYzJhOTBhZDU3ODVjZDNkMmZlZGY1ZmI4ZmU5OWQ3MmUwYTA1NzVjNDlkN2FhMmIzMTE5MjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dfd63eabfe9946abb37d0805c93b6e38",
+      "statement": "hunt-econ ends with 0 only when the finding status is none, so a model_result also ends with 1.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/cli.py#L54-L61",
+          "version": "repo-lines-v1:sha256:f65f7f8cdfd6031330eb862dd4d22b48e50d0167f34090a423c3980957b056aa:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUwNzFiZTU2ZjYwNmQwMmU0ZDcwMmI3MDJkMmFlNGJhNjQ0YmZmYzMyYzk3MTk1ZDhjMWNiY2E3NDI5ODM1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjdjMjljNWM3MGYyMTVhMWVmZjQ1NDI4MjYyYjk1MDVlMmU5YTU0ZTdmNjAzZDc5NzM2YmNjN2UxODBkOGNiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU3MjJiOGM0ZjI4MzFhMDhhNmZmMTY4ZDE2NTExNGI2ZmRiYWNmOTg0MjE1MzY2Mjc3NjkzYmRjYjNiZDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2UyZDU3M2ZjNDg5ZWRmM2JjNTU5NzcxMWYyMjJmZjY5OWQ5NGZkNGJjOWQ2NTI4MDhmYzA3ZGM3N2RmZjY0YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dd405b17c45418cb5d0d219b1052186",
+      "statement": "solve-field writes its output file only when the status is OK.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/cli.py#L121-L129",
+          "version": "repo-lines-v1:sha256:6a1b49728683a1e3f4be3be6ae652ed6cbe4a4f7a4bcd962b1dbb0f042ac8216:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTIxNDM0MDgzMGRjZjQyOWZlYzQ3NGU5YWMzNGNlOTJlYWU4Yzc3ZDlmYWViOTUzZDZmZjE2NTBiNDBmZmY4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc2NWVmZTRhMTBmNTIzOWE1MDA4M2M0MDcwOGM0ZWY0MmExMTAzYzFiN2ZkNmZhNWQ3NGUxYjgzMDM4MWIxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ZmMGIwMWJjMDZiNDlmMTYzNzZjN2Q1YWY1OGRjNjZkNjNkMDg1MzMwMzkxN2Y4ZDEyZWUxNmZkZDFiOWQzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTgxOWIyMmQ4NmIwMjQ3MTA5MjIzZmY2ZjRkZjExZTE2ZDU3OTJiMjY2OWMyN2JjODBhNmMzZDE0NzhkYThjMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3c639a4546ca4a00b1ba2424c537c52f",
+      "statement": "keygen refuses to overwrite an existing file and creates an unencrypted private key readable by its owner only.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/keys.py#L21-L30",
+          "version": "repo-lines-v1:sha256:bd2ded7e97731e495a6234df2fe38067206bd2df0a6bea62413350d9be2a0bb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMGU3MTI2NmI2YzI2Njc5YjExNjI3ZGI2ODFkMWY2MWY5OWU1NjJkMzQ1MDE0MjkzNWM2NmQxMzIzYWU5YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNjgwNTgwNDk4ZWYyODA3ZDkzMmU5YmU1NzlhMGExNWU1NjAzZWZmNmMzMjMyZjM3NGM2ZTg2YjMzNjNjZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxOGNkZDIwMGFjMzI2ODhiODRhMTQ4MGE0OWI1MWVhNGVkNzFjYjljZDBmNDk1MjY2MTcwMDdhZTc5NjY0ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MmFiYjViNmI1YWIwYTY2YTY4NzNiN2ZhODBkNWQ5NmFiYjc3MzdlZTE4OTgzNGJmN2QwNjI0YmE2MTUwZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed8a2071796745e38fcb61e366e52d18",
+      "statement": "Documents may be JSON or TOML with the same digest and have at most 4 MiB.",
+      "evidence": [
+        {
+          "resource": "repo://python/chora/files.py#L10-L41",
+          "version": "repo-lines-v1:sha256:b93ce831ad50a8dfbacb5a3c1db404333427189eaaba8da52cde0fd7e0361a6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMWM1ZDc4YTBkMmQyNzQ5ZmFjY2RkNDQxMTgzMzMxMGZlZDRkYmYxYzA1YWRmNWVkMmQxMDhlM2QzNjkxMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5M2ExMzA2MmYxMGVlNGYxMjE4ZDkzZTM3YTZmODFkMzQ2ZmYxMWVjN2U1NWRkNTQyZTJkMmQyZWYwNzExZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhNzMxZWE4NjFjZjlhYTAxNzk5NjY4OTUwNGJlZjA3NDg4NjEyMWVmY2YzM2NkMjE3NzM3YmU5YzYzZDZlNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:49:59.503Z"
+  }
+}
