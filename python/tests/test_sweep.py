@@ -1,10 +1,11 @@
 import json
 from pathlib import Path
 
+import pyarrow as pa
 import pytest
 
 from chora import cli, keys, sweep
-from chora.canonical import dumps, loads
+from chora.canonical import dumps, loads, sha256
 from chora.errors import ChoraError
 
 ROOT = Path(__file__).parents[2] / "examples"
@@ -63,6 +64,7 @@ def test_the_named_cause_prevents_the_breach_on_replay(signed):
         ("model.json", lambda d: d | {"ticks": 199}, "receipt.artifact"),
         ("sweep.json", lambda d: d | {"allowed_breach_share": 1}, "receipt.artifact"),
         ("trace.arrow", None, "receipt.artifact"),
+        ("results.arrow", None, "receipt.artifact"),
     ],
 )
 def test_changed_files_are_noticed(signed, tmp_path, file, change, code):
@@ -82,6 +84,21 @@ def test_a_lie_signed_with_a_trusted_key_fails_on_replay(signed, tmp_path):
     (tmp_path / "receipt.json").write_text(dumps(keys.sign(lie, keys.load_key(tmp / "key.pem"))))
     with pytest.raises(ChoraError, match=r"replay\.differs"):
         sweep.verify_run(tmp_path, trusted)
+
+
+@pytest.mark.parametrize("name", ["results", "trace"])
+def test_a_forged_table_signed_with_a_trusted_key_fails_on_replay(signed, tmp_path, name):
+    tmp, run, trusted = signed
+    run.save(tmp_path)
+    path = tmp_path / f"{name}.arrow"
+    table = pa.ipc.open_file(path.read_bytes()).read_all()
+    forged = sweep.arrow_bytes(table.set_column(0, table.column_names[0], pa.array([7] * len(table), table.schema[0].type)))
+    path.write_bytes(forged)
+    lie = {k: v for k, v in run.receipt.items() if k != "signature"} | {name: {"uri": f"artifact://{sha256(forged)}.arrow", "sha256": sha256(forged)}}
+    (tmp_path / "receipt.json").write_text(dumps(keys.sign(lie, keys.load_key(tmp / "key.pem"))))
+    with pytest.raises(ChoraError, match=rf"replay\.differs.*{name}"):
+        sweep.verify_run(tmp_path, trusted)
+    assert sweep.verify_run(tmp_path, trusted, replay=False)
 
 
 def test_grid_limits_and_invariants():
