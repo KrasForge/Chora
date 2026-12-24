@@ -51,18 +51,20 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | Non
         return text if len(text.encode()) < LIMIT else failure("internal", "the answer was too long")
 
     @server.tool(structured_output=False)
-    async def chora_validate_model(model_uri: str | dict[str, Any]) -> str:
+    async def chora_validate_model(model_uri: str | dict[str, Any], changes: dict[str, Any] | None = None) -> str:
         """Check a model before running it: units, names, ledgers that conserve, and whether the step dt is small
         enough. model_uri is a chora.model-v2, a drawing (chora.sketch-v1), a worker pool (chora.workers-v1) or a
-        lending market (chora.market-v1), as a URI or the object itself."""
-        return await call("validate_model", model_uri=model_uri)
+        lending market (chora.market-v1), as a URI or the object itself. changes is merged into it, such as
+        {"parameters": {"leak": {"value": 0.2}}}; null removes a key. The file stays as it is."""
+        return await call("validate_model", model_uri=model_uri, changes=changes)
 
     @server.tool(structured_output=False)
-    async def chora_run_sweep(model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None) -> str:
+    async def chora_run_sweep(model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, changes: dict[str, Any] | None = None) -> str:
         """Run a model for many seeds and parameter values. sweep_spec is the path of a chora.sweep-v2 file or
         the object itself; leave it out for a worker pool or a market. Returns the survival rate, the worst margin,
-        failing runs and why the first one failed. A failure also leaves a card for a person."""
-        return await call("run_sweep", model_uri=model_uri, sweep_spec=sweep_spec, key=signing_key())
+        failing runs and why the first one failed. A failure also leaves a card for a person. changes
+        is as in chora_validate_model."""
+        return await call("run_sweep", model_uri=model_uri, sweep_spec=sweep_spec, changes=changes, key=signing_key())
 
     @server.tool(structured_output=False)
     async def chora_rewind_inspect(trace_uri: str, target_tick: int, window: int = 20, watch_vars: list[str] | None = None) -> str:

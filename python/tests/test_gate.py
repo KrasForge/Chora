@@ -71,7 +71,7 @@ def test_a_model_passes_or_leaves_a_card_that_can_be_rewound(tmp_path, signer):
     run = card["run"]
     again = model.session(run["model"], seed=run["seed"], parameters=run["parameters"])
     again.forward(run["tick"])
-    assert again.state_sha256 == run["state_sha256"] and card["summary"][1]["value"].startswith("not full")
+    assert again.state_sha256 == run["state_sha256"] and card["summary"][1]["value"] == "'not full' does not hold"
     again.rewind(run["window_start"])
     assert again.value("water") <= 11
 

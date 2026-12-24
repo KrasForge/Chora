@@ -31,9 +31,9 @@ def _short(value: Any) -> Any:
     return [_short(v) for v in value] if isinstance(value, (list, tuple)) else value
 
 
-def validate_model(ws: Workspace, model_uri: str | dict[str, Any]) -> str:
+def validate_model(ws: Workspace, model_uri: str | dict[str, Any], changes: dict[str, Any] | None = None) -> str:
     given = ws.document(model_uri)
-    _, document, _ = sources.to_model(given)
+    _, document, _ = sources.to_model(given, changes)
     report = model.validate(document)
     fine = report["start"]["status"] == "OK" and not any(w["code"] == "STEP_TOO_LARGE" for w in report["warnings"])
     start = {k: v for k, v in report.pop("start").items() if v not in ("", None)}
@@ -49,8 +49,8 @@ def _uri(base: str, seed: int, parameters: dict[str, float]) -> str:
     return f"{base}#seed={seed}" + "".join(f"&{k}={v!r}" for k, v in parameters.items())
 
 
-def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, key: str | None = None) -> str:
-    kind, document, spec = sources.to_model(ws.document(model_uri))
+def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, changes: dict[str, Any] | None = None, key: str | None = None) -> str:
+    kind, document, spec = sources.to_model(ws.document(model_uri), changes)
     if spec and sweep_spec is not None:
         raise ChoraError("sweep.fixed", f"a {kind} file has a fixed sweep; leave sweep_spec out")
     if spec is None:

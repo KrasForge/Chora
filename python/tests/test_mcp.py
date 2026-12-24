@@ -135,8 +135,8 @@ def test_drawings_worker_pools_and_markets_are_models_too(server, root):
         assert drawn["ok"] and drawn["read_as"]["water"] == "stock" and (await call(TOOLS[0], model_uri=drawn["model"]))["ok"]
         few = {"schema": "chora.sweep-v2", "seeds": {"count": 2}}
         assert (await call(TOOLS[1], model_uri="sketches/bathtub.json", sweep_spec=few))["error"] == "sweep.invariant"
-        limited = json.loads(stored(root, drawn["model"]).read_text()) | {"invariants": [{"name": "no flood", "value": "water", "max": 35}]}
-        flood = await call(TOOLS[1], model_uri=limited, sweep_spec=few)
+        limit = {"invariants": [{"name": "no flood", "value": "water", "max": 35}]}
+        flood = await call(TOOLS[1], model_uri="sketches/bathtub.json", sweep_spec=few, changes=limit)
         assert not flood["approved"] and card_of(flood)["run"]["model"]["invariants"][0]["max"] == 35
         assert (await call(TOOLS[1], model_uri="sketches/bathtub.json"))["error"] == "request.invalid"
         assert (await call(TOOLS[1], model_uri="sketches/chip_on_board.json", sweep_spec=SPEC))["error"] == "sketch.kind"
@@ -144,12 +144,12 @@ def test_drawings_worker_pools_and_markets_are_models_too(server, root):
 
         fine = await call(TOOLS[1], model_uri="workers/metron_compact.json")
         assert fine["approved"] and "card" not in fine
-        pool = json.loads((root / "workers/metron_compact.json").read_text())
-        (root / "workers/crowded.json").write_text(json.dumps(pool | {"workers": 2}))
-        crowded = await call(TOOLS[1], model_uri="workers/crowded.json")
+        crowded = await call(TOOLS[1], model_uri="workers/metron_compact.json", changes={"workers": 2})
         assert not crowded["approved"] and crowded["finding"]["where"] == "no OOM cascade"
         assert card_of(crowded)["kind"] == "workers" and card_of(crowded)["run"]["tick"] == crowded["finding"]["tick"]
-        assert (await call(TOOLS[1], model_uri="workers/crowded.json", sweep_spec=SPEC))["error"] == "sweep.fixed"
+        assert (await call(TOOLS[1], model_uri="workers/metron_compact.json", sweep_spec=SPEC))["error"] == "sweep.fixed"
+        assert (await call(TOOLS[0], model_uri="workers/metron_compact.json", changes={"schema": "chora.model-v2"}))["error"] == "request.invalid"
+        assert (await call(TOOLS[1], model_uri="workers/metron_compact.json", changes={"workers": None}))["error"] == "schema.invalid"
         market = await call(TOOLS[1], model_uri="markets/lagging_vault.json")
         assert not market["approved"] and card_of(market)["kind"] == "market"
 

@@ -47,7 +47,7 @@ def of_run(folder: Path, kind: str, reason: str) -> tuple[dict[str, Any], dict[s
     if found:
         cause = found["counterfactual"]
         summary += [
-            ("First failure", f"{found['where']}: {found['reason']}"),
+            ("First failure", f"'{found['where']}' does not hold" if found["reason"] == "INVARIANT" else f"{found['where']}: {found['reason']}"),
             ("Measured", f"{_number(found['measured'])}, limit {_number(found['limit'])}"),
             ("When", f"tick {found['tick']}, {_number(found['tick'] * model['dt'])} {model.get('time_unit', 's')}"),
             ("Which run", ", ".join([f"seed {seed}", *(f"{k} = {_number(v)}" for k, v in parameters.items())])),
