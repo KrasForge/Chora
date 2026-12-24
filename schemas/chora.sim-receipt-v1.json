@@ -17,6 +17,7 @@
     "allowed_breach_share",
     "approved",
     "finding",
+    "results",
     "trace"
   ],
   "properties": {
@@ -236,6 +237,25 @@
           }
         }
       ]
+    },
+    "results": {
+      "description": "results.arrow, one row for each run",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uri",
+        "sha256"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "pattern": "^artifact://[0-9a-f]{64}\\.arrow$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
     },
     "trace": {
       "oneOf": [
