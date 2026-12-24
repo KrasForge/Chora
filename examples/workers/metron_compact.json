@@ -1,0 +1,36 @@
+{
+  "schema": "chora.workers-v1",
+  "name": "Metron, compact profile",
+  "workers": 1,
+  "memory_limit_mb": 3500,
+  "base_memory_mb": 400,
+  "task": {
+    "memory_mb": 2560,
+    "memory_spread": 0.05,
+    "seconds": 20,
+    "failure_share": 0.02,
+    "subtask_share": 0,
+    "lock_share": 0
+  },
+  "spill": {
+    "starts_at": 0.8,
+    "slowdown": 1
+  },
+  "arrivals": {
+    "for_each_second": 0.02,
+    "burst_tasks": 10,
+    "burst_at_second": 120
+  },
+  "retries": {
+    "most": 3,
+    "base_delay_seconds": 5,
+    "longest_delay_seconds": 60
+  },
+  "restart_seconds": 15,
+  "horizon_seconds": 3600,
+  "limits": {
+    "oom_kills": 2,
+    "retry_share": 0.5,
+    "stall_seconds": 600
+  }
+}

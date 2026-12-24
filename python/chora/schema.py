@@ -12,9 +12,14 @@ _SOURCE = Path(__file__).resolve().parents[2] / "schemas"
 
 
 @lru_cache
-def _validator(name: str) -> jsonschema.Draft202012Validator:
+def document(name: str) -> dict[str, Any]:
     folder = _INSTALLED if _INSTALLED.is_dir() else _SOURCE
-    return jsonschema.Draft202012Validator(json.loads((folder / f"{name}.json").read_text(encoding="utf-8")))
+    return json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+
+
+@lru_cache
+def _validator(name: str) -> jsonschema.Draft202012Validator:
+    return jsonschema.Draft202012Validator(document(name))
 
 
 def check(name: str, document: Any) -> None:
