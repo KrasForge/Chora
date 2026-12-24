@@ -1,0 +1,94 @@
+{
+  "schema": "chora.field-v1",
+  "name": "Two chips in a closed housing",
+  "solver": "pcg_heat",
+  "size": [
+    32,
+    22,
+    16
+  ],
+  "cell": [
+    0.002,
+    0.002,
+    0.0008
+  ],
+  "materials": {
+    "board": {
+      "conductivity": 25,
+      "through": 0.35,
+      "capacity": 2000000.0
+    },
+    "package": {
+      "conductivity": 15,
+      "capacity": 1800000.0
+    },
+    "aluminium": {
+      "conductivity": 200,
+      "capacity": 2400000.0
+    }
+  },
+  "shapes": [
+    {
+      "from": [
+        0.002,
+        0.002,
+        0.004
+      ],
+      "to": [
+        0.062,
+        0.042,
+        0.0056
+      ],
+      "material": "board"
+    },
+    {
+      "from": [
+        0.02,
+        0.014,
+        0.0056
+      ],
+      "to": [
+        0.032,
+        0.026,
+        0.0072
+      ],
+      "material": "package",
+      "part": "U1"
+    },
+    {
+      "from": [
+        0.044,
+        0.018,
+        0.0056
+      ],
+      "to": [
+        0.052,
+        0.026,
+        0.0072
+      ],
+      "material": "package",
+      "part": "U3"
+    }
+  ],
+  "parts": {
+    "U1": {
+      "watts": 4.5,
+      "leakage": {
+        "watts": 0.35,
+        "at": 25,
+        "doubles_every": 20
+      },
+      "junction_resistance": 3,
+      "limit": 85
+    },
+    "U3": {
+      "watts": 1.8,
+      "junction_resistance": 5,
+      "limit": 85
+    }
+  },
+  "air": {
+    "temperature": 30,
+    "film": 8
+  }
+}

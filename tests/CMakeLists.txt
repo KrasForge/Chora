@@ -23,6 +23,9 @@ chora_test(viewport)
 chora_test(dynamics)
 chora_test(graph)
 chora_test(sweep)
+chora_test(heat)
+chora_test(wave)
+chora_test(voxel)
 chora_test(parity SOURCES determinism/test_parity.cpp ARGS ${CMAKE_CURRENT_SOURCE_DIR}/determinism/expected.txt ${CMAKE_SOURCE_DIR}/examples/models)
 if(TARGET chora_gl)
     chora_test(render LIBS chora_gl)
@@ -36,7 +39,7 @@ endif()
 
 # Each target reads one kind of untrusted data. An Error is the expected answer to bad input; anything else
 # is a finding. `test_fuzz_corpus` replays the seeds in every build.
-set(CHORA_FUZZ_TARGETS viewport arrow model filter graph)
+set(CHORA_FUZZ_TARGETS viewport arrow model filter graph mesh)
 chora_test(fuzz_corpus SOURCES fuzz/corpus.cpp fuzz/targets.cpp)
 if(CHORA_BUILD_FUZZERS)
     foreach(t ${CHORA_FUZZ_TARGETS})

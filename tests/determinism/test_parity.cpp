@@ -4,12 +4,15 @@
 #include "chora/core/rewind.h"
 #include "chora/core/rng.h"
 #include "chora/dynamics/session.h"
+#include "chora/field/heat.h"
+#include "chora/field/wave.h"
 #include "chora/graph/flow.h"
 #include "chora/graph/layout.h"
 #include "chora/graph/structure.h"
 #include "check.h"
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -68,6 +71,45 @@ std::string modelDigest(const std::string& path, std::uint64_t seed) {
     s.forward(last);
     CHECK(stateSha256(s.simulator().state()) == end);
     return std::string(dynamics::name(s.simulator().outcome().status)) + " " + std::to_string(last) + " " + hex64(chain);
+}
+
+// A chip with leakage on a cooled plate, and a click in a box with absorbing sides.
+void fields(std::ostream& out) {
+    const auto hash = [](const std::vector<double>& v) { return hex64(xxh64(v.data(), v.size() * sizeof(double))); };
+    field::HeatProblem h;
+    h.grid = {20, 16, 6, 0.002, 0.002, 0.001};
+    h.material.assign(h.grid.cells(), 1);
+    h.part.assign(h.grid.cells(), 0);
+    for (std::uint32_t y = 0; y < 16; ++y)
+        for (std::uint32_t x = 0; x < 20; ++x)
+            for (std::uint32_t z = 3; z < 6; ++z) {
+                const bool chip = x >= 5 && x < 11 && y >= 4 && y < 9;
+                h.material[h.grid.at(x, y, z)] = chip ? 2 : 0;
+                h.part[h.grid.at(x, y, z)] = chip;
+            }
+    h.solids = {{20, 2e6}, {120, 1.6e6}};
+    h.sides[field::kBottom] = {field::Surface::Convection, 25, 100};
+    h.air = {field::Surface::Convection, 25, 30};
+    h.parts = {{1.5, 0.1, 25, 12}};
+    field::HeatResult steady = field::steadyHeat(h), later = field::stepHeat(h, 25, 0.5, 60);
+    CHECK(steady.status == field::HeatStatus::Ok && later.status == field::HeatStatus::Ok);
+    for (auto* r : {&steady, &later})
+        for (double& t : r->temperature)
+            if (std::isnan(t)) t = 0; // a NaN has no one bit pattern
+    out << "field heat " << hash(steady.temperature) << "\nfield heat steps " << hash(later.temperature) << '\n';
+    field::WaveProblem w;
+    w.grid = {36, 32, 30, 0.01, 0.01, 0.012};
+    w.material.assign(w.grid.cells(), 1);
+    for (std::uint32_t y = 12; y < 20; ++y) w.material[w.grid.at(24, y, 15)] = 0;
+    w.media = {{1.2, 343}};
+    w.absorbing.fill(true);
+    w.layer = 8;
+    w.sources = {{w.grid.at(14, 14, 14), {0.001, 0.002, 0.001, -0.001, -0.002, -0.001}}};
+    w.receivers = {w.grid.at(22, 16, 15)};
+    w.steps = 200;
+    const field::WaveResult r = field::runWave(w);
+    CHECK(r.status == field::WaveStatus::Ok);
+    out << "field wave " << hash(r.pressure) << ' ' << hash(r.received[0]) << '\n';
 }
 
 // Layout, clusters, ranks and flows of a graph with 5,000 nodes in groups of 50.
@@ -156,6 +198,7 @@ int main(int argc, char** argv) {
             for (std::uint64_t seed : {1, 2, 3}) out << name << " " << seed << " " << modelDigest(std::string(argv[2]) + "/" + name + ".json", seed) << "\n";
 
     graphs(out);
+    fields(out);
     std::printf("%s", out.str().c_str());
     if (argc > 1) {
         std::ifstream file(argv[1]);

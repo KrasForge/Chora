@@ -95,6 +95,38 @@ is a constant-product pool that arbitrage keeps at the market price.
 `RETRY_STORM` or `DEADLOCK`, with the settings that prevent it. The task sizes, times and arrival rates in
 `examples/workers` are assumptions, not measurements. Replace them with your own.
 
+## Fields
+
+```sh
+chora solve-field examples/fields/sealed_board.json        # THERMAL_RUNAWAY
+chora solve-field examples/fields/cooled_board.json --out layer.viewport
+chora solve-field examples/fields/pipe.json --out sound.arrow
+chora solve-field examples/boards/two_chips.toml           # a STEP assembly; needs the CAD kernel, see below
+```
+
+[`chora.field-v1`](schemas/chora.field-v1.json) describes heat in solids or sound in fluids on a box of equal cells.
+
+- `pcg_heat` solves conduction with convection or fixed temperatures at the surface, steady or in steps. Parts can have
+  leakage power that grows with their temperature. If no stable state exists, the result is `THERMAL_RUNAWAY`.
+- `fdtd_wave` steps sound, with rigid or absorbing sides. It refuses steps beyond the stable limit.
+
+Both compare what goes in, comes out and stays, and stop with `CONSERVATION_RESIDUAL_EXCEEDED` when it does not add up.
+
+| Against closed-form solutions | Largest error | Limit |
+|---|---|---|
+| Rod with heat inside, steady, 32 cells | 0.1% | 0.5% |
+| Rod that cools down, 64 cells, 1,500 steps | 0.13% | 0.5% |
+| Modes of a rectangular cavity, 40 cells on the long side | 0.06% | 0.5% |
+
+[`chora.board-v1`](schemas/chora.board-v1.json) takes a STEP assembly and the power of each component. STEP files do not
+hold the power, so you state it. The grid gives the temperature of a component's *body*. With the thermal resistance
+from the data sheet, the report adds the junction temperature and checks the limit against that; without it, the limit applies to
+the hottest cell of the body. Radiation, air flow and the resistance of solder joints are not modelled, except as far as you put
+them into the film coefficient.
+
+The CAD kernel is optional: `pip install cadquery-ocp-novtk==8.0.1.1.0`, or name a Python that has it in
+`CHORA_STEP_PYTHON`. It runs in a process of its own with limits on time and memory.
+
 ## Tables, graphs and buffers
 
 `chora.table.read` opens Parquet and Arrow files and checks them. From there on the engine works in

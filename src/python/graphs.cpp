@@ -14,22 +14,6 @@ namespace {
 struct Graph {
     std::shared_ptr<const Csr> csr;
 };
-template <typename T>
-nb::object array(std::vector<T> v, std::size_t columns = 0) {
-    auto* keep = new std::vector<T>(std::move(v));
-    nb::capsule owner(keep, [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
-    if (columns) {
-        const std::size_t shape[2] = {keep->size() / columns, columns};
-        return nb::cast(nb::ndarray<nb::numpy, const T, nb::c_contig>(keep->data(), 2, shape, owner));
-    }
-    const std::size_t shape[1] = {keep->size()};
-    return nb::cast(nb::ndarray<nb::numpy, const T, nb::c_contig>(keep->data(), 1, shape, owner));
-}
-template <typename F>
-auto freely(F f) { // without Python's lock
-    nb::gil_scoped_release free;
-    return f();
-}
 using Nodes = std::vector<std::uint32_t>;
 
 } // namespace

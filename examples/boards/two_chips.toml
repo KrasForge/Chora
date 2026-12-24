@@ -1,0 +1,28 @@
+schema = "chora.board-v1"
+name = "Two chips on a board of 60 x 40 mm"
+step = "two_chips.step"
+cell = [0.001, 0.001, 0.0004]
+
+# Copper planes conduct along the board, glass fibre insulates through it. Values for a four-layer board.
+[materials]
+board = { conductivity = 25, through = 0.35 }
+package = { conductivity = 15 }
+
+[solids]
+PCB = "board"
+"U*" = "package"
+
+[power.U1]
+watts = 1.2
+leakage = { watts = 0.05, at = 25, doubles_every = 20 }
+junction_resistance = 3
+limit = 85
+
+[power.U3]
+watts = 0.5
+junction_resistance = 5
+limit = 85
+
+[air]
+temperature = 30
+film = 12
