@@ -11,7 +11,7 @@ function packed(value, shared, moved) {
       out.set(value);
       return out;
     }
-    moved.push(value.buffer);
+    moved.add(value.buffer); // sections of one buffer move together
     return value;
   }
   if (value && typeof value === 'object' && !Array.isArray(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, packed(v, shared, moved)]));
@@ -25,9 +25,9 @@ self.onmessage = async ({ data: { id, method, args } }) => {
       self.postMessage({ id, value: kernel.version() });
       return;
     }
-    const moved = [];
+    const moved = new Set();
     const value = packed(kernel[method](...args), self.crossOriginIsolated === true, moved);
-    self.postMessage({ id, value }, moved);
+    self.postMessage({ id, value }, [...moved]);
   } catch (error) {
     self.postMessage({ id, error: { code: error.code ?? 'internal', detail: error.detail ?? String(error.message ?? error) } });
   }

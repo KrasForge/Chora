@@ -71,9 +71,9 @@ export function fromPraxis(entries) {
   return timeline('praxis', list.length, {
     events: list.map(({ event }, at) => {
       const state = [event.payload?.state, event.payload?.status, event.payload?.outcome].filter((s) => typeof s === 'string').join(' ');
-      return { at, lane: event.process_id, label: `${event.type}${state ? `: ${state}` : ''}`, detail: event.timestamp, bad: FAILED.test(`${event.type} ${state}`) };
+      return { at, lane: event.process_id, label: `${event.type}${state ? `: ${state}` : ''}`, detail: event.timestamp ?? '', bad: FAILED.test(`${event.type} ${state}`) };
     }),
-    where: (i) => `event ${list[i].cursor}, ${list[i].event.timestamp}`,
+    where: (i) => [`event ${list[i].cursor}`, list[i].event.timestamp].filter(Boolean).join(', '),
   });
 }
 

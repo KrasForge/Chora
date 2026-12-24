@@ -1,6 +1,6 @@
 import { ChoraError } from './kernel.js';
 
-const METHODS = ['version', 'shaders', 'openGraph', 'layout', 'clusters', 'near', 'closeGraph', 'openRun', 'about', 'go', 'oldest', 'digest', 'value', 'past', 'closeRun', 'readSketch'];
+const METHODS = ['version', 'shaders', 'viewport', 'openGraph', 'layout', 'clusters', 'near', 'closeGraph', 'openRun', 'about', 'go', 'oldest', 'digest', 'value', 'past', 'closeRun', 'readSketch'];
 
 /** The kernel in a worker: the methods of `Kernel`, each giving a promise. */
 export async function connect(worker, wasmUrl) {

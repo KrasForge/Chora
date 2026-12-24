@@ -59,9 +59,8 @@ export class Kernel {
   readSketch(sketch: object): SketchReading;
 }
 
-type Methods = Omit<Kernel, 'viewport'>;
 /** `Kernel` in a worker. */
-export type Client = { [K in keyof Methods]: (...args: Parameters<Methods[K]>) => Promise<ReturnType<Methods[K]>> } & {
+export type Client = { [K in keyof Kernel]: (...args: Parameters<Kernel[K]>) => Promise<ReturnType<Kernel[K]>> } & {
   /** Whether arrays come as shared memory instead of moved buffers. */
   isolated: boolean;
   close(): void;
@@ -148,7 +147,7 @@ export interface LaplaceWrite {
 export function fromLaplace(writes: LaplaceWrite[]): Timeline;
 export interface PraxisEntry {
   cursor: number;
-  event: { process_id: string; type: string; timestamp: string; payload?: Record<string, unknown> };
+  event: { process_id: string; type: string; timestamp?: string; payload?: Record<string, unknown> };
 }
 export function fromPraxis(entries: PraxisEntry[]): Timeline;
 export function describe(timeline: Timeline, position: number): { where: string; values: { name: string; unit: string; value: number }[]; events: TimelineEvent[] };
