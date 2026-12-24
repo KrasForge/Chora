@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "praxis.validation-request",
+  "title": "What Praxis' RemoteValidator sends (version 1), with the parameters of Chora's check",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "process_id",
+    "attempt_id",
+    "snapshot_id",
+    "check",
+    "files"
+  ],
+  "properties": {
+    "schema": {
+      "const": "praxis.validation-request"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "process_id": {
+      "type": "string"
+    },
+    "attempt_id": {
+      "type": "string"
+    },
+    "snapshot_id": {
+      "type": "string"
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check_id",
+        "parameters"
+      ],
+      "properties": {
+        "check_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "description": "The contract states the limits. A change that loosens them does not pass.",
+          "oneOf": [
+            {
+              "type": "object",
+              "description": "subject is a chora.model-v2, run the folder of its sweep",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "subject",
+                "run",
+                "limits",
+                "least_runs"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "model"
+                },
+                "subject": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "run": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "limits": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                },
+                "least_runs": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "allowed_breach_share": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            {
+              "type": "object",
+              "description": "subject is a chora.workers-v1, run what chora check-workers wrote; limits are the largest values of its limits",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "subject",
+                "run",
+                "limits"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "workers"
+                },
+                "subject": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "run": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "limits": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "description": "subject is a chora.market-v1, run what chora hunt-econ wrote",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "subject",
+                "run"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "market"
+                },
+                "subject": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "run": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              }
+            },
+            {
+              "type": "object",
+              "description": "subject is a chora.board-v1 with its STEP file; the gate solves the heat itself. limits are the largest temperatures of the parts",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "subject",
+                "limits"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "board"
+                },
+                "subject": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "limits": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "content_base64"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "content_base64": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -11,9 +11,10 @@ from typing import Any
 import anyio
 from mcp.server import MCPServer
 
-from chora import jobs
+from chora import gate, jobs
 from chora.canonical import dumps
 from chora.errors import ChoraError
+from chora.keys import load_trusted
 from chora.service import signing_key
 from chora.sweep import memory_limit
 from chora.workspace import LIMIT, Workspace
@@ -33,7 +34,7 @@ def failure(code: str, detail: str) -> str:
     return text if len(text.encode()) < LIMIT else dumps({"ok": False, "approved": False, "error": code[:100], "detail": "the message was too long"})
 
 
-def make_server(root: Path, timeout: float = jobs.TIMEOUT_S) -> MCPServer:
+def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | None = None) -> MCPServer:
     ws = Workspace(root)
     server = MCPServer("chora", instructions=INSTRUCTIONS)
     slots = anyio.Semaphore(max(1, memory_limit() >> 30))  # jobs at once, each with a GiB to plan for
@@ -50,16 +51,20 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S) -> MCPServer:
         return text if len(text.encode()) < LIMIT else failure("internal", "the answer was too long")
 
     @server.tool(structured_output=False)
-    async def chora_validate_model(model_uri: str) -> str:
-        """Check a chora.model-v2 file before running it: units, names, ledgers that conserve, and whether the
-        step dt is small enough."""
-        return await call("validate_model", model_uri=model_uri)
+    async def chora_validate_model(model_uri: str | dict[str, Any], changes: dict[str, Any] | None = None) -> str:
+        """Check a model before running it: units, names, ledgers that conserve, and whether the step dt is small
+        enough. model_uri is a chora.model-v2, a drawing (chora.sketch-v1), a worker pool (chora.workers-v1) or a
+        lending market (chora.market-v1), as a URI or the object itself. changes is merged into it, such as
+        {"parameters": {"leak": {"value": 0.2}}}; null removes a key. The file stays as it is."""
+        return await call("validate_model", model_uri=model_uri, changes=changes)
 
     @server.tool(structured_output=False)
-    async def chora_run_sweep(model_uri: str, sweep_spec: str | dict[str, Any]) -> str:
+    async def chora_run_sweep(model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, changes: dict[str, Any] | None = None) -> str:
         """Run a model for many seeds and parameter values. sweep_spec is the path of a chora.sweep-v2 file or
-        the object itself. Returns the survival rate, the worst margin, failing runs and why the first one failed."""
-        return await call("run_sweep", model_uri=model_uri, sweep_spec=sweep_spec, key=signing_key())
+        the object itself; leave it out for a worker pool or a market. Returns the survival rate, the worst margin,
+        failing runs and why the first one failed. A failure also leaves a card for a person. changes
+        is as in chora_validate_model."""
+        return await call("run_sweep", model_uri=model_uri, sweep_spec=sweep_spec, changes=changes, key=signing_key())
 
     @server.tool(structured_output=False)
     async def chora_rewind_inspect(trace_uri: str, target_tick: int, window: int = 20, watch_vars: list[str] | None = None) -> str:
@@ -95,6 +100,25 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S) -> MCPServer:
 
         return PlainTextResponse("ok")
 
+    if trusted:
+
+        @server.custom_route("/v1/validate", methods=["POST"])
+        async def validate(request: Any) -> Any:
+            from starlette.responses import JSONResponse
+
+            body = bytearray()
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > gate.LARGEST_REQUEST:
+                    return JSONResponse({"error": "request.too_large"}, 413)
+            try:
+                async with slots:
+                    return JSONResponse(await gate.answer(ws, bytes(body), trusted, timeout))
+            except ChoraError as exc:
+                # Praxis may ask again after a 503. A request that asking again cannot repair gets a 422.
+                again = exc.code.startswith(("limit.time", "job.", "internal", "key.", "file."))
+                return JSONResponse({"error": exc.code, "detail": exc.detail[:600]}, 503 if again else 422)
+
     return server
 
 
@@ -112,7 +136,7 @@ def _loopback(host: str) -> bool:
         return False
 
 
-def serve(root: Path, host: str = HOST, port: int = PORT, *, tokens: Path | None = None, tls: Tls | None = None, health_port: int | None = None, timeout: float = jobs.TIMEOUT_S) -> None:
+def serve(root: Path, host: str = HOST, port: int = PORT, *, tokens: Path | None = None, tls: Tls | None = None, health_port: int | None = None, timeout: float = jobs.TIMEOUT_S, trusted: Path | None = None) -> None:
     import uvicorn
     from starlette.applications import Starlette
     from starlette.responses import PlainTextResponse
@@ -122,7 +146,9 @@ def serve(root: Path, host: str = HOST, port: int = PORT, *, tokens: Path | None
 
     if not _loopback(host) and not (tokens and tls):
         raise ChoraError("serve.open", "beyond localhost the server needs --tokens and the three --tls options")
-    app: Any = make_server(root, timeout).streamable_http_app(host=host)
+    if trusted:
+        load_trusted(trusted)
+    app: Any = make_server(root, timeout, trusted).streamable_http_app(host=host)
     if tokens:
         app = Guard(app, tokens)
     secure: dict[str, Any] = {}

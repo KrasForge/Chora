@@ -39,3 +39,13 @@ def session(document: dict[str, Any], **options: Any) -> _engine.Session:
 
 
 
+
+
+def watched(compiled: _engine.Model, limit: int) -> list[str]:
+    """The quantities by name, as many as fit in ``limit`` columns; one with many actors has a column for each."""
+    out, columns = [], 0
+    for name, (_, count, _) in sorted(compiled.quantities().items()):
+        if columns + count <= limit:
+            out.append(name)
+            columns += count
+    return out

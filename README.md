@@ -77,6 +77,31 @@ describes the world.
 |---|---|---|
 | 1.74 s (median of 3) | Xeon W-1370, 3 threads | 5 s |
 
+## Gate and cards
+
+`chora serve --trusted trusted.json` also answers `POST /v1/validate`, the format of Praxis's remote validators
+(token scope `chora:validate`). A check names the file under review and what the contract asks of it:
+
+| `kind` | `subject` | Also needed | Passes when |
+|---|---|---|---|
+| `model` | a model | `run`, `limits`, `least_runs` | the sweep of this model is approved with these limits and at least so many runs |
+| `workers` | a worker pool | `run` from `chora check-workers`, `limits` | no run of the fixed sweep runs out of memory, storms or stalls |
+| `market` | a lending market | `run` from `chora hunt-econ` | no run of the fixed sweep has more bad debt than tolerated |
+| `board` | a board with its STEP file | `limits` for the parts | the gate's own solution keeps every part below its limit |
+
+```json
+{"kind": "workers", "subject": "deploy/workers.json", "run": "deploy/run", "limits": {"oom_kills": 2, "retry_share": 0.5, "stall_seconds": 600}}
+```
+
+The gate checks the signature and every file and runs the sweep again. A receipt that is missing, forged, for
+another file or for a looser sweep fails, and so does a missing answer. The author of a change also writes its
+limits, so the contract states them again.
+
+What fails leaves a card, `chora.sim-card-v1`, with the run, a still picture and the reason: the gate below
+`.praxis/quarantine/`, the MCP tools below `.chora/cards/`. `chora sim-card run --trusted trusted.json --out card`
+makes one from any sweep. Modulo's `tools/modulo_mcp/send_simulation_cards.py` puts them into the inbox, where the
+run can be repeated and rewound. Chora itself has no way out to the network.
+
 ## Pictures
 
 ```sh

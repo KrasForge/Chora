@@ -164,9 +164,13 @@ def to_model(pool: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def sweep_of(runs: int = RUNS) -> dict[str, Any]:
+    return {"schema": "chora.sweep-v2", "seeds": {"first": 0, "count": runs}, "window": 900}
+
+
 def predict(pool: dict[str, Any], key: Ed25519PrivateKey | None = None, runs: int = RUNS) -> tuple[dict[str, Any], Run]:
     """Whether the settings hold, and if not, what happens first and which setting would prevent it."""
-    run = run_sweep(to_model(pool), {"schema": "chora.sweep-v2", "seeds": {"first": 0, "count": runs}, "window": 900}, key)
+    run = run_sweep(to_model(pool), sweep_of(runs), key)
     finding = run.receipt["finding"]
     if run.receipt["invalid"]:
         raise ChoraError("queue.invalid", f"the twin's numbers cannot be trusted: {finding['reason']} in {finding['where']}")

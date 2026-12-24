@@ -251,12 +251,16 @@ def reproduce(project: Path, test: Path, timeout: float = 300, rpc_env: str | No
     return False, "the Foundry test failed: " + str(next((r.get("reason") for r in results if r["status"] != "Success"), "no test ran"))
 
 
+def sweep_of(market: dict[str, Any], runs: int = RUNS) -> dict[str, Any]:
+    return {"schema": "chora.sweep-v2", "seeds": {"first": 0, "count": runs}, "window": max(WINDOW, 4 * market["oracle"]["heartbeat_blocks"] + 2 * market["auction"]["duration_blocks"])}
+
+
 def hunt(market: dict[str, Any], out: Path, project: Path | None = None, key: Ed25519PrivateKey | None = None, runs: int = RUNS) -> dict[str, Any]:
     """Sweeps the market and, after a breach, tries to reproduce it. Writes ``run/`` and ``finding.json``.
     Without a project the test is only written to ``out``, for a caller that runs it confined."""
     model = to_model(market)
     models.compile_model(model)
-    spec = {"schema": "chora.sweep-v2", "seeds": {"first": 0, "count": runs}, "window": max(WINDOW, 4 * market["oracle"]["heartbeat_blocks"] + 2 * market["auction"]["duration_blocks"])}
+    spec = sweep_of(market, runs)
     run = run_sweep(model, spec, key)
     run.save(out / "run")
     finding: dict[str, Any] = {"schema": "chora.econ-finding-v1", "status": "none", "market_sha256": digest(market), "model_sha256": digest(model), "receipt_sha256": digest(run.receipt), "why": f"no bad debt in {runs} runs", "test": None}
