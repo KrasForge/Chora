@@ -105,6 +105,10 @@ export class GraphView {
     const list = new Uint32Array(this.nodes);
     for (let i = 0; i < this.nodes; i += 1) list[next[cell(i)]++] = i;
     this.index = { x0, y0, size, start, list };
+    let radius = 0;
+    for (let i = 0; i < this.nodes; i += 1) radius += this.styles[4 * i];
+    // Half the usual distance between nodes, for a node of usual size, in the unit of the positions.
+    this.room = (0.5 * Math.sqrt((Math.max(x1 - x0, 1e-9) * Math.max(y1 - y0, 1e-9)) / this.nodes)) / (radius / this.nodes);
   }
 
   /** Moves the view so that these nodes, or all of them, fill the picture. */
@@ -207,7 +211,8 @@ export class GraphView {
     const { width, height } = stage.canvas;
     const view = [this.view.x, this.view.y, this.view.k, this.view.k];
     // As large as the room between nodes allows, growing slowly when one comes closer.
-    const room = 0.3 * Math.sqrt((width * height) / this.nodes) * Math.max(0.6, Math.min(8, Math.sqrt(this.view.k / (this.home ?? this.view.k))));
+const home = this.home ?? this.view.k;
+    const room = 0.45 * this.room * home * Math.max(0.6, Math.min(8, Math.sqrt(this.view.k / home)));
     const scale = Math.min(9 * stage.ratio, Math.max(0.75, room));
     stage.bind(0, this.positionTable);
     stage.bind(1, this.styleTable);

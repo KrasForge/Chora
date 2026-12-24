@@ -157,8 +157,11 @@ void main(){
   bool right=(gl_VertexID&1)==1,top=(gl_VertexID>>1)==1;
   vec2 low=at(right?i+1:i,false),high=at(right?i+1:i,true);
   vec2 a=at(i,true),b=at(i+1,true),d=b-a;
-  float n=length(d),up=n>1e-6?max(abs(d.x)/n,0.25):1.0;
-  vec2 p=top?high+vec2(0.0,0.5*width/up):low-vec2(0.0,0.5*width/up);
+  float n=length(d);
+  vec2 along=n>1e-6?d/n:vec2(1.0,0.0);
+  // A band of low to high grows up and down; a plain line gets its width across its direction, so steep parts stay whole.
+  vec2 across=high.y-low.y>width?vec2(0.0,1.0):vec2(-along.y,along.x);
+  vec2 p=(top?high+0.5*width*across:low-0.5*width*across)+(right?0.25:-0.25)*width*along;
   gl_Position=vec4(p/half_size-1.0,0.0,1.0);
 })";
 inline constexpr const char* kSeriesFragment = R"(#version 300 es
