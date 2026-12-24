@@ -5,7 +5,7 @@ description: How Chora runs a model for many seeds and parameters, finds what wo
 tags: [sweeps, counterfactuals, receipts, signatures, verification, replay]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-24T00:49:59.503Z
+    at: 2026-12-24T00:59:04.865Z
 sources:
   - id: openwiki-source-79424ab2965cf4ff55b7e0ae
     resource: repo://include/chora/dynamics/sweep.h
@@ -17,7 +17,7 @@ sources:
     resource: repo://python/chora/sweep.py
   - id: openwiki-source-563f5f23150d4337885df7e3
     resource: repo://src/dynamics/sweep.cpp
-generated: { by: "claude-code", at: "2026-12-24T00:49:59.503Z" }
+generated: { by: "claude-code", at: "2026-12-24T00:59:04.865Z" }
 ---
 
 # Sweeps, causes and signed receipts
@@ -80,15 +80,16 @@ the verifier keeps the keys it trusts in a `chora.trusted-keys-v1` file.
 `verify_run` stops at the first thing that does not hold:
 
 1. The receipt has a valid signature of a trusted key.
-2. `model.json`, `sweep.json` and `trace.arrow` have the digests that the receipt names.
+2. `model.json`, `sweep.json`, `results.arrow` and `trace.arrow` have the digests that the receipt names.
 3. `approved` follows from the counts.
-4. The sweep runs again on the same engine version, and every field of the receipt comes out equal.
+4. The sweep runs again on the same engine version. Its verdict, counts and finding must equal those in the receipt, and the
+   rows of `results.arrow` and `trace.arrow` must equal its own.
 
 Step 4 is what catches a false statement that was signed with a trusted key. `--no-replay` leaves it out.
 
-**`results.arrow` is not compared with the receipt.** `results_sha256` covers the runs as the engine holds them, not the
-bytes of the file, and the replay checks the digest of its own runs. Do not draw conclusions from a results file that
-came from somebody else; run the sweep again and use your own.
+The receipt holds two digests for the results. `results.sha256` covers the bytes of `results.arrow`. `results_sha256` covers
+the runs as the engine holds them. The replay compares the rows of the tables and not their bytes, because another version of
+pyarrow may write the same table differently.
 
 A receipt shows that these runs of this model gave this result. It does not show that the model describes the world.
 
