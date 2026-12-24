@@ -154,6 +154,20 @@ chora serve --workspace /work --host 0.0.0.0 --tokens tokens.json --tls-cert ser
 `tokens.json` is `{"<32 characters or more>": {"client_id": "techne", "scopes": ["chora:use"]}}`, readable by its
 owner and group only. It is read again for every request, so a rotated token counts at once.
 
+## Container
+
+Each push to `main` publishes `ghcr.io/krasforge/chora`, signed and with an SBOM. The image holds both programs and
+Mesa's software renderer. It needs no network, no writable root and no privileges:
+
+```sh
+docker build -f deploy/Dockerfile -t chora . && deploy/smoke.sh chora        # everything within 1.5 GB, offline
+docker build -f deploy/Dockerfile --target test -t chora-test . && docker run --rm --network none chora-test
+CHORA_IMAGE=ghcr.io/krasforge/chora@sha256:... docker compose -f deploy/compose.yml up -d
+```
+
+One job runs for each GiB of `CHORA_MEMORY_MB` (1024). A sweep that would need more is refused before it starts; give
+the container half a GiB on top.
+
 ## Bridges
 
 ```sh
