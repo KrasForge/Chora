@@ -71,3 +71,51 @@ def test_the_other_kernels_from_python():
     live.remove(live.add(3, 0))
     live.remove(1)
     assert live.graph().pairs().tolist() == [[0, 1], [2, 3]]
+
+
+def test_personalized_pagerank_and_subgraph_from_python():
+    r = np.random.default_rng(42)
+    n, m = 400, 2000
+    src = r.integers(0, n, m)
+    dst = r.integers(0, n, m)
+    w = r.uniform(0.5, 5.0, m)
+    g = _engine.Graph(pa.table({"source": src, "target": dst, "weight": w}), weight="weight")
+
+    # Bit-identical across 1 vs 8 threads.
+    seeds = np.zeros(g.node_count, dtype=np.float64)
+    seeds[0], seeds[11], seeds[100] = 3.0, 1.5, 0.5
+    ppr1 = g.personalized_pagerank(seeds.tolist(), alpha=0.85, tol=1e-7, max_iter=200, threads=1)
+    ppr8 = g.personalized_pagerank(seeds.tolist(), alpha=0.85, tol=1e-7, max_iter=200, threads=8)
+    assert ppr1.tobytes() == ppr8.tobytes()
+    assert abs(float(ppr1.sum()) - 1.0) < 1e-12
+
+    # Uniform seed_weights matches pagerank within 1e-12.
+    pr = g.pagerank(0.85)
+    ppr_uniform = g.personalized_pagerank([1.0] * g.node_count, alpha=0.85, tol=1e-12, max_iter=200, threads=8)
+    assert float(np.abs(ppr_uniform - pr).max()) < 1e-12
+    assert float(np.abs(ppr_uniform - pr).sum()) < 1e-12
+
+    # Subgraph extraction by scores and by node list.
+    sub_by_scores, orig_nodes, orig_edges = g.extract_subgraph(ppr1.tolist(), 25)
+    assert sub_by_scores.node_count == 25 and len(orig_nodes) == 25 and len(orig_edges) == sub_by_scores.edge_count
+    sub_by_nodes, orig_nodes2, orig_edges2 = g.extract_subgraph(orig_nodes.tolist()[::-1])
+    assert orig_nodes.tolist() == orig_nodes2.tolist()
+    assert orig_edges.tolist() == orig_edges2.tolist()
+    assert sub_by_scores.pairs().tolist() == sub_by_nodes.pairs().tolist()
+
+    # String-ID subgraph preserves names, edges, and weights.
+    named = _engine.Graph(pa.table({"source": ["a", "b", "c", "b"], "target": ["b", "c", "a", "d"], "weight": [2.0, 3.0, 4.0, 9.0]}), weight="weight")
+    sub, onodes, oedges = named.extract_subgraph([2, 0, 1])
+    assert sub.node_ids() == ["a", "b", "c"]
+    assert onodes.tolist() == [0, 1, 2]
+    assert sub.edge_count == 3 and len(oedges) == 3
+
+    # Invalid inputs rejected cleanly.
+    with pytest.raises(_engine.EngineError, match="graph.seed"):
+        named.personalized_pagerank([-1.0, 1.0, 0.0, 0.0])
+    with pytest.raises(_engine.EngineError, match="graph.seed"):
+        named.personalized_pagerank([0.0, 0.0, 0.0, 0.0])
+    with pytest.raises(_engine.EngineError, match="graph.damping"):
+        named.personalized_pagerank([1.0, 0.0, 0.0, 0.0], alpha=1.0)
+    with pytest.raises(_engine.EngineError, match="graph.tolerance"):
+        named.personalized_pagerank([1.0, 0.0, 0.0, 0.0], tol=0.0)

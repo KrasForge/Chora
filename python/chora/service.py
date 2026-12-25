@@ -1,4 +1,4 @@
-"""The six operations behind the MCP server. Each takes a workspace and returns a JSON text below 2 KiB."""
+"""The seven operations behind the MCP server. Each takes a workspace and returns a JSON text below 2 KiB."""
 
 import math
 import os
@@ -218,6 +218,132 @@ def layout_graph(ws: Workspace, arrow_edges_uri: str, algorithm: str = "force", 
     return ws.fit(answer, ("cut_nodes", "top_nodes"))
 
 
+def _seed_vector(graph: Any, ids: Any, seed_weights: dict[str, float] | list[float]) -> list[float]:
+    n = graph.node_count
+    if isinstance(seed_weights, dict):
+        if not seed_weights:
+            raise ChoraError("graph.seed", "seed_weights must not be empty")
+        id_list = ids.tolist() if hasattr(ids, "tolist") else list(ids)
+        index = {str(x): i for i, x in enumerate(id_list)}
+        vec = [0.0] * n
+        for raw_key, raw_val in seed_weights.items():
+            if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+                raise ChoraError("graph.seed", "seed weights must be finite and non-negative")
+            val = float(raw_val)
+            if not math.isfinite(val) or val < 0.0:
+                raise ChoraError("graph.seed", "seed weights must be finite and non-negative")
+            key = str(raw_key)
+            if key not in index:
+                raise ChoraError("graph.seed", f"unknown seed node '{key[:60]}'")
+            vec[index[key]] = val
+        if not any(v > 0.0 for v in vec):
+            raise ChoraError("graph.seed", "seed weights must have a positive sum")
+        return vec
+    if isinstance(seed_weights, list):
+        if len(seed_weights) != n:
+            raise ChoraError("graph.size", "seed_weights must match the number of nodes")
+        vec = []
+        for raw_val in seed_weights:
+            if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+                raise ChoraError("graph.seed", "seed weights must be finite and non-negative")
+            val = float(raw_val)
+            if not math.isfinite(val) or val < 0.0:
+                raise ChoraError("graph.seed", "seed weights must be finite and non-negative")
+            vec.append(val)
+        if not any(v > 0.0 for v in vec):
+            raise ChoraError("graph.seed", "seed weights must have a positive sum")
+        return vec
+    raise ChoraError("graph.seed", "seed_weights must be a mapping of node id to weight or a list of weights")
+
+
+def personalized_pagerank(
+    ws: Workspace,
+    arrow_edges_uri: str,
+    seed_weights: dict[str, float] | list[float],
+    alpha: float = 0.85,
+    tol: float = 1e-7,
+    max_iter: int = 200,
+    top_k: int | None = None,
+    include_viewport: bool = True,
+    filter_expr: str | None = None,
+) -> str:
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not (math.isfinite(float(alpha)) and 0.0 <= float(alpha) < 1.0):
+        raise ChoraError("graph.damping", "alpha must be at least 0 and below 1")
+    if isinstance(tol, bool) or not isinstance(tol, (int, float)) or not (math.isfinite(float(tol)) and float(tol) > 0.0):
+        raise ChoraError("graph.tolerance", "tolerance must be positive and finite")
+    if isinstance(max_iter, bool) or not isinstance(max_iter, int) or not (1 <= max_iter <= 100_000):
+        raise ChoraError("graph.iterations", "max_iter must be an integer between 1 and 100000")
+    if top_k is not None and (isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1):
+        raise ChoraError("request.invalid", "top_k must be a positive integer")
+    edges = table.read(ws.file(arrow_edges_uri))
+    with engine_errors():
+        graph = _engine.Graph(edges, weight="weight" if "weight" in edges.column_names else "")
+        if filter_expr:
+            graph = graph.filtered(edges, filter_expr)
+        ids = graph.node_ids()
+        weights_vec = _seed_vector(graph, ids, seed_weights)
+        threads = sweep.threads()
+        scores = graph.personalized_pagerank(weights_vec, alpha=float(alpha), tol=float(tol), max_iter=max_iter, threads=threads)
+        if top_k is not None and top_k < graph.node_count:
+            active, orig_nodes, _ = graph.extract_subgraph(scores, top_k)
+            active_scores = scores[orig_nodes]
+        else:
+            active = graph
+            active_scores = scores
+        active_ids = active.node_ids()
+        active_id_list = active_ids.tolist() if hasattr(active_ids, "tolist") else list(active_ids)
+        cluster, clusters, modularity = active.communities()
+        cut_nodes, cut_edges = active.cuts()
+        is_cut = np.zeros(active.node_count, dtype=np.uint8)
+        if len(cut_nodes):
+            is_cut[cut_nodes] = 1
+        order = np.argsort(-active_scores, kind="stable")
+        scores_digest = sha256(scores.tobytes())
+        columns: dict[str, Any] = {
+            "id": active_ids,
+            "score": active_scores,
+            "cluster": cluster,
+            "is_cut_node": is_cut,
+        }
+        answer: dict[str, Any] = {
+            "ok": True,
+            "nodes": graph.node_count,
+            "edges": graph.edge_count,
+            "subgraph_nodes": active.node_count,
+            "subgraph_edges": active.edge_count,
+            "alpha": float(alpha),
+            "tol": float(tol),
+            "scores_sha256": scores_digest,
+            "clusters": clusters,
+            "modularity": round(modularity, 4),
+            "cut_node_count": len(cut_nodes),
+            "cut_nodes": [str(active_id_list[int(i)])[:40] for i in cut_nodes[:8]],
+            "cut_edge_count": len(cut_edges),
+            "cut_edge_rows": [int(e) for e in cut_edges[:8]],
+            "top_nodes": [
+                {"id": str(active_id_list[int(i)])[:40], "score": _short(float(active_scores[int(i)])), "cluster": int(cluster[int(i)])}
+                for i in order[:SHOWN]
+            ],
+        }
+        if include_viewport and active.node_count > 0:
+            laid = active.layout(dimensions=2, threads=threads)
+            position = laid["position"]
+            columns["x"] = position[:, 0]
+            columns["y"] = position[:, 1]
+            size = np.sqrt(np.maximum(active_scores, 0.0) * active.node_count).astype("f4")
+            vp_bytes = _engine.write_viewport(
+                "graph",
+                0,
+                scores_digest[:16],
+                [("node.position", position), ("node.size", size), ("node.cluster", cluster), ("edge.nodes", active.pairs())],
+            )
+            answer["viewport"] = ws.artifact(vp_bytes, "bin")
+            answer["position_sha256"] = sha256(position.tobytes())
+        nodes_table = pa.table(columns)
+        answer["table"] = ws.artifact(sweep.arrow_bytes(nodes_table), "arrow")
+    return ws.fit(answer, ("cut_edge_rows", "cut_nodes", "top_nodes"))
+
+
 def solve_field(ws: Workspace, geometry_uri: str, boundary_spec: str | dict[str, Any] | None = None, solver_kind: str | None = None) -> str:
     if solver_kind not in (None, *BOUNDARY):
         raise ChoraError("request.invalid", "solver_kind is pcg_heat or fdtd_wave")
@@ -309,6 +435,7 @@ OPERATIONS = {
     "run_sweep": run_sweep,
     "rewind_inspect": rewind_inspect,
     "layout_graph": layout_graph,
+    "personalized_pagerank": personalized_pagerank,
     "solve_field": solve_field,
     "render_frame": render_frame,
     "judge": gate.judge,

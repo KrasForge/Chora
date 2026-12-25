@@ -102,6 +102,24 @@ export class Kernel {
     const n = this.#check(this.x.chora_graph_near(graph, node, hops, limit));
     return new Uint32Array(this.x.memory.buffer, this.x.chora_numbers(), n).slice();
   }
+  /** Deterministic Personalized PageRank over the graph. */
+  personalizedPageRank(graph, seedWeights, alpha = 0.85, tol = 1e-7, maxIter = 200) {
+    const seeds = seedWeights instanceof Float64Array ? seedWeights : Float64Array.from(seedWeights);
+    const n = this.#with([seeds], (at) => this.#check(this.x.chora_graph_ppr(graph, at, seeds.length, alpha, tol, maxIter)));
+    return new Float64Array(this.x.memory.buffer, this.x.chora_doubles(), n).slice();
+  }
+  /** Induced subgraph on `nodes`; returns the new graph handle, counts, and original node indices. */
+  extractSubgraph(graph, nodes) {
+    const keep = nodes instanceof Uint32Array ? nodes : Uint32Array.from(nodes);
+    const handle = this.#with([keep], (at) => this.#check(this.x.chora_graph_subgraph(graph, at, keep.length)));
+    const { nodes: nodeCount, edges: edgeCount } = JSON.parse(this.#text());
+    return {
+      graph: handle,
+      nodes: nodeCount,
+      edges: edgeCount,
+      originalNodes: new Uint32Array(this.x.memory.buffer, this.x.chora_numbers(), nodeCount).slice(),
+    };
+  }
   closeGraph(graph) {
     this.x.chora_graph_close(graph);
   }

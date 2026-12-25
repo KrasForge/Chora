@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <limits>
 #include <set>
 
 using namespace chora;
@@ -184,6 +186,90 @@ void structure() {
     for (std::uint32_t v = 0; v < 1000; ++v) wrong += found.of[v] != found.of[v / 50 * 50 + 25];
     CHECK(found.count == 20 && wrong < 10 && found.modularity > 0.7);
     CHECK(communities(graphOf({{1, 1}})).count == 1 && components(graphOf({{1, 2}, {5, 6}, {2, 3}})) == (std::vector<std::uint32_t>{0, 0, 0, 1, 1}));
+
+    // Personalized PageRank: parity, uniform equivalence, dangling nodes, localization, and rejections.
+    {
+        std::vector<double> uniform(big.nodes(), 5.0);
+        const auto pprUniform1 = personalizedPageRank(big, uniform, 0.85, 1e-12, 200, 1);
+        const auto pprUniform8 = personalizedPageRank(big, uniform, 0.85, 1e-12, 200, 8);
+        CHECK(std::memcmp(pprUniform1.data(), pprUniform8.data(), pprUniform1.size() * sizeof(double)) == 0);
+        double l1 = 0.0;
+        for (std::size_t v = 0; v < rank.size(); ++v) l1 += std::abs(pprUniform1[v] - rank[v]);
+        CHECK(l1 < 1e-12);
+
+        std::vector<double> sparse(big.nodes(), 0.0);
+        sparse[0] = 2.0;
+        sparse[17] = 1.0;
+        const auto ppr1 = personalizedPageRank(big, sparse, 0.85, 1e-7, 200, 1);
+        const auto ppr8 = personalizedPageRank(big, sparse, 0.85, 1e-7, 200, 8);
+        CHECK(std::memcmp(ppr1.data(), ppr8.data(), ppr1.size() * sizeof(double)) == 0);
+        double pprSum = 0.0;
+        for (double x : ppr1) pprSum += x;
+        CHECK(std::abs(pprSum - 1.0) < 1e-12);
+        CHECK(ppr1[0] > ppr1[17]);
+
+        // Dangling sink node teleports back to seed distribution (not uniform).
+        const Csr sinkGraph = graphOf({{0, 1, 1.0}, {2, 3, 1.0}});
+        const auto sinkPpr = personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, 0.85, 1e-12, 200, 4);
+        CHECK(std::abs(sinkPpr[0] + sinkPpr[1] - 1.0) < 1e-12 && sinkPpr[2] == 0.0 && sinkPpr[3] == 0.0);
+
+        // Alpha == 0 returns exact normalized seed weights.
+        const auto zeroAlpha = personalizedPageRank(sinkGraph, {3.0, 1.0, 0.0, 0.0}, 0.0, 1e-12, 10, 2);
+        CHECK(std::abs(zeroAlpha[0] - 0.75) < 1e-15 && std::abs(zeroAlpha[1] - 0.25) < 1e-15);
+
+        // Extreme scale invariance without overflow/underflow.
+        const auto huge = personalizedPageRank(sinkGraph, {1e308, 1e308, 0.0, 0.0}, 0.85, 1e-12, 200, 1);
+        const auto unit = personalizedPageRank(sinkGraph, {1.0, 1.0, 0.0, 0.0}, 0.85, 1e-12, 200, 1);
+        CHECK(std::memcmp(huge.data(), unit.data(), huge.size() * sizeof(double)) == 0);
+
+        // Empty graph with empty seed weights.
+        CHECK(personalizedPageRank(Csr{}, {}).empty());
+
+        // Rejections.
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        const double inf = std::numeric_limits<double>::infinity();
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {-1.0, 2.0, 0.0, 0.0}); }) == "graph.seed");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {0.0, 0.0, 0.0, 0.0}); }) == "graph.seed");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {nan, 1.0, 0.0, 0.0}); }) == "graph.seed");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {inf, 1.0, 0.0, 0.0}); }) == "graph.seed");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0}); }) == "graph.size");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, -0.1); }) == "graph.damping");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, 1.0); }) == "graph.damping");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, nan); }) == "graph.damping");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, 0.85, 0.0); }) == "graph.tolerance");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, 0.85, -1e-7); }) == "graph.tolerance");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, 0.85, inf); }) == "graph.tolerance");
+        CHECK(rejection([&] { personalizedPageRank(sinkGraph, {1.0, 0.0, 0.0, 0.0}, 0.85, 1e-7, 0); }) == "graph.iterations");
+        CHECK(rejection([&] { personalizedPageRank(graphOf({{0, 1, -2.0}}), {1.0, 0.0}); }) == "graph.weight");
+    }
+
+    // Subgraph extraction: induced edges, weights, rows, IDs, deduplication, score top-K, and rejections.
+    {
+        const Csr g = graphOf({{10, 20, 1.5}, {20, 30, 2.5}, {30, 10, 3.5}, {20, 40, 4.5}, {10, 20, 5.5}, {20, 20, 0.5}});
+        // Nodes are sorted by ID: 0->10, 1->20, 2->30, 3->40.
+        const Subgraph sub = extractSubgraph(g, {2, 0, 2, 1});
+        CHECK(sub.originalNodes == (std::vector<std::uint32_t>{0, 1, 2}));
+        CHECK(sub.graph.ids == (std::vector<std::int64_t>{10, 20, 30}));
+        CHECK(sub.graph.nodes() == 3 && sub.graph.edges() == 5); // excludes (20,40), keeps parallel (10,20) & self-loop (20,20)
+        // Check exact weights and rows preserved via originalEdges.
+        for (std::uint32_t i = 0; i < sub.graph.nodes(); ++i) {
+            for (std::uint32_t e = sub.graph.offsets[i]; e < sub.graph.offsets[i + 1]; ++e) {
+                const std::uint32_t origE = sub.originalEdges[e];
+                CHECK(sub.graph.weights[e] == g.weights[origE] && sub.graph.rows[e] == g.rows[origE]);
+                CHECK(sub.originalNodes[sub.graph.targets[e]] == g.targets[origE]);
+            }
+        }
+        // Score-based extraction with ties broken by ascending node index and minScore filter.
+        const Subgraph byScore = extractSubgraph(g, {0.1, 0.5, 0.5, 0.2}, 2, 0.15);
+        CHECK(byScore.originalNodes == (std::vector<std::uint32_t>{1, 2}));
+        CHECK(byScore.graph.nodes() == 2 && byScore.graph.edges() == 2); // (20,20) and (20,30)
+        CHECK(extractSubgraph(g, {0.1, 0.5, 0.5, 0.2}, 0).graph.nodes() == 0);
+        CHECK(extractSubgraph(g, {0.1, 0.5, 0.5, 0.2}, 10, 0.9).graph.nodes() == 0);
+        CHECK(extractSubgraph(g, std::vector<std::uint32_t>{}).graph.nodes() == 0);
+        CHECK(rejection([&] { extractSubgraph(g, std::vector<std::uint32_t>{4}); }) == "graph.node");
+        CHECK(rejection([&] { extractSubgraph(g, {0.1, 0.2}, 1); }) == "graph.size");
+        CHECK(rejection([&] { extractSubgraph(g, {0.1, std::numeric_limits<double>::quiet_NaN(), 0.2, 0.3}, 2); }) == "graph.score");
+    }
 }
 
 void flows() {
