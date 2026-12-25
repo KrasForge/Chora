@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.witness-v1.json",
+  "title": "Domain I v3.0 Chora MEV economic sweep witness",
+  "description": "Deterministic economic witness emitted by chora.bridges.mev_sweep. Either status='needs-market' listing missing required keys (with chora-mev.template.json emitted) or status='ok' classifying trajectories as viable_alpha, marginal_gas_bound, or dominated_by_competition with a deterministic sha256 witness digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "classification",
+    "approved",
+    "why",
+    "seed",
+    "trajectories",
+    "witness_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.witness-v1"
+    },
+    "status": {
+      "enum": [
+        "needs-market",
+        "ok"
+      ]
+    },
+    "classification": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "viable_alpha",
+        "marginal_gas_bound",
+        "dominated_by_competition",
+        null
+      ]
+    },
+    "approved": {
+      "type": "boolean"
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "archetype": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "LT-01",
+        "LT-02",
+        "LT-03",
+        "LT-04",
+        "LT-05",
+        "LT-06",
+        null
+      ]
+    },
+    "chain_id": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "snapshot_block": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "numeraire": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "WETH",
+        "USDC",
+        "USDT",
+        "WBTC",
+        null
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "trajectories": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "missing_parameters": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "template_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "input_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "envelope_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "envelope_bounds_wad": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]+$"
+      }
+    },
+    "optimal_trade_size_usd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "optimal_trade_size_wad": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mean_gross_ev_usd",
+        "mean_gas_cost_usd",
+        "mean_pre_tip_ev_usd",
+        "mean_builder_tip_usd",
+        "mean_net_ev_usd",
+        "p10_net_ev_usd",
+        "p50_net_ev_usd",
+        "p90_net_ev_usd",
+        "profitable_share",
+        "mean_tip_share",
+        "rival_preemption_rate"
+      ],
+      "properties": {
+        "mean_gross_ev_usd": { "type": "number" },
+        "mean_gas_cost_usd": { "type": "number" },
+        "mean_pre_tip_ev_usd": { "type": "number" },
+        "mean_builder_tip_usd": { "type": "number" },
+        "mean_net_ev_usd": { "type": "number" },
+        "p10_net_ev_usd": { "type": "number" },
+        "p50_net_ev_usd": { "type": "number" },
+        "p90_net_ev_usd": { "type": "number" },
+        "profitable_share": { "type": "number", "minimum": 0, "maximum": 1 },
+        "mean_tip_share": { "type": "number", "minimum": 0.1, "maximum": 0.92 },
+        "rival_preemption_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "by_latency_slip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["0", "1", "2"],
+      "properties": {
+        "0": { "$ref": "#/$defs/latency_slice" },
+        "1": { "$ref": "#/$defs/latency_slice" },
+        "2": { "$ref": "#/$defs/latency_slice" }
+      }
+    },
+    "witness_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "latency_slice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "latency_blocks",
+        "trajectories",
+        "mean_gross_ev_usd",
+        "mean_gas_cost_usd",
+        "mean_net_ev_usd",
+        "profitable_share",
+        "preemption_rate"
+      ],
+      "properties": {
+        "latency_blocks": { "type": "integer", "enum": [0, 1, 2] },
+        "trajectories": { "type": "integer", "minimum": 1 },
+        "mean_gross_ev_usd": { "type": "number" },
+        "mean_gas_cost_usd": { "type": "number" },
+        "mean_net_ev_usd": { "type": "number" },
+        "profitable_share": { "type": "number", "minimum": 0, "maximum": 1 },
+        "preemption_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

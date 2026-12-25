@@ -1,0 +1,62 @@
+{
+  "schema": "chora.mev-v1",
+  "template_status": "needs-market",
+  "missing_parameters": [
+    "name",
+    "archetype",
+    "chain_id",
+    "snapshot_block",
+    "numeraire",
+    "numeraire_price_usd",
+    "logos_envelope.envelope_bounds_wad",
+    "logos_envelope.gross_edge_bps",
+    "pool.reserve_in_usd",
+    "pool.reserve_out_usd",
+    "pool.swap_fee_bps",
+    "pool.flash_fee_bps",
+    "gas.gas_units",
+    "gas.basefee_gwei_mean",
+    "gas.basefee_gwei_volatility",
+    "gas.eth_price_usd",
+    "dynamics.edge_decay_per_block",
+    "dynamics.oracle_lag_blocks",
+    "dynamics.oracle_deviation_bps",
+    "dynamics.price_volatility_per_block",
+    "competition.tip_share_min",
+    "competition.tip_share_max",
+    "competition.rival_arrival_rate"
+  ],
+  "name": null,
+  "archetype": null,
+  "chain_id": null,
+  "snapshot_block": null,
+  "numeraire": null,
+  "numeraire_price_usd": null,
+  "logos_envelope": {
+    "envelope_bounds_wad": null,
+    "gross_edge_bps": null
+  },
+  "pool": {
+    "reserve_in_usd": null,
+    "reserve_out_usd": null,
+    "swap_fee_bps": null,
+    "flash_fee_bps": null
+  },
+  "gas": {
+    "gas_units": null,
+    "basefee_gwei_mean": null,
+    "basefee_gwei_volatility": null,
+    "eth_price_usd": null
+  },
+  "dynamics": {
+    "edge_decay_per_block": null,
+    "oracle_lag_blocks": null,
+    "oracle_deviation_bps": null,
+    "price_volatility_per_block": null
+  },
+  "competition": {
+    "tip_share_min": null,
+    "tip_share_max": null,
+    "rival_arrival_rate": null
+  }
+}

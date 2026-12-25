@@ -28,6 +28,7 @@ MAX_TRACE_COLUMNS = 400
 STATUS = ("OK", "BREACH", "NUMERICAL_INSTABILITY", "MODEL_ERROR")  # of the column "status" in the results
 SYSTEM_TEMPLATE_FILENAME = "chora-system.template.json"
 MARKET_TEMPLATE_FILENAME = "chora-market.template.json"
+MEV_TEMPLATE_FILENAME = "chora-mev.template.json"
 
 
 def threads() -> int:
@@ -301,10 +302,69 @@ def verify_system_reproduction(finding: dict[str, Any], execution_receipt: dict[
     return verify_reproduction(finding, execution_receipt)
 
 
+def mev_template(partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> dict[str, Any]:
+    """Build a ``chora-mev.template.json`` payload listing exact missing keys."""
+    from chora.bridges.mev_sweep import build_template
+
+    return build_template(partial=partial, missing=missing)
+
+
+def write_mev_template(out_dir: Path, partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> Path:
+    """Write ``chora-mev.template.json`` into ``out_dir``."""
+    from chora.bridges.mev_sweep import write_template
+
+    return write_template(out_dir, partial=partial, missing=missing, filename=MEV_TEMPLATE_FILENAME)
+
+
+def chora_mev_route_closure(
+    graph: Any,
+    target_token: str,
+    *,
+    optimal_trade_size_usd: float,
+    numeraires: tuple[str, ...] | list[str] | None = None,
+    min_depth_multiplier: float = 3.0,
+    as_of_block: int | None = None,
+    observed_as_of_block: int | None = None,
+    max_hops: int = 5,
+) -> Any:
+    """Domain I v3.0 MEV-106 Gate G3 bitemporal CSR flash-route closure query with CHORAVP1 viewport."""
+    from chora.bridges import mev_routing
+
+    return mev_routing.query_flash_route_closure(
+        graph,
+        target_token,
+        optimal_trade_size_usd=optimal_trade_size_usd,
+        numeraires=mev_routing.CANONICAL_NUMERAIRES if numeraires is None else numeraires,
+        min_depth_multiplier=min_depth_multiplier,
+        as_of_block=as_of_block,
+        observed_as_of_block=observed_as_of_block,
+        max_hops=max_hops,
+    )
+
+
+def chora_mev_sweep(
+    mev: dict[str, Any],
+    out: Path | None = None,
+    *,
+    seed: int = 0,
+    trajectories: int | None = None,
+) -> dict[str, Any]:
+    """Domain I v3.0 MEV-108 zero-source ``chora-mev.template.json`` -> ``chora.witness-v1`` sweep."""
+    from chora.bridges import mev_sweep
+
+    return mev_sweep.sweep_mev(
+        mev,
+        out=out,
+        seed=seed,
+        trajectories=mev_sweep.DEFAULT_TRAJECTORIES if trajectories is None else trajectories,
+    )
+
+
 __all__ = [
     "COMPACT_THREADS",
     "MARKET_TEMPLATE_FILENAME",
     "MAX_TRACE_COLUMNS",
+    "MEV_TEMPLATE_FILENAME",
     "STATUS",
     "SYSTEM_TEMPLATE_FILENAME",
     "WINDOW",
@@ -312,9 +372,12 @@ __all__ = [
     "ZeroSourceViolation",
     "arrow_bytes",
     "assert_zero_source",
+    "chora_mev_route_closure",
+    "chora_mev_sweep",
     "effective",
     "market_template",
     "memory_limit",
+    "mev_template",
     "parameters_of",
     "run_sweep",
     "sweep_system",
@@ -323,5 +386,6 @@ __all__ = [
     "verify_run",
     "verify_system_reproduction",
     "write_market_template",
+    "write_mev_template",
     "write_system_template",
 ]
