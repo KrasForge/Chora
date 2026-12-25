@@ -212,6 +212,54 @@ def make_server(
             template_out=template_out,
         )
 
+    @server.tool(structured_output=False)
+    async def chora_physics_sweep(
+        physics_uri: str | dict[str, Any],
+        changes: dict[str, Any] | None = None,
+        seed: int | None = None,
+        iterations: int | None = None,
+        template_out: str | None = None,
+    ) -> str | CallToolResult:
+        """Domain IV ADR-0018 (MORPHE-110, 111, SAB-HW-05): run a strict zero-source multi-physics RC thermal and
+        transient L-R-C PDN droop sweep across PVT corners from aristoteles.chora.physics_template-v1 into
+        chora.witness-v1. Rejects raw RTL/Verilog/SystemVerilog/VHDL/SPICE source snippets and file paths
+        fail-closed. If theta_ca_c_per_w or any required physical constant is missing or null, halts immediately
+        with status='needs-parameters' and writes chora-physics.template.json listing exact missing keys. Emits
+        worst_droop_mv, peak_junction_c, derated_sta_guardband_ns, corner_summary, pass_signoff, and deterministic
+        witness_sha256."""
+        return await call(
+            "chora_physics_sweep",
+            physics_uri=physics_uri,
+            changes=changes,
+            seed=seed,
+            iterations=iterations,
+            template_out=template_out,
+        )
+
+    @server.tool(structured_output=False)
+    async def chora_life_sweep(
+        life_uri: str | dict[str, Any],
+        changes: dict[str, Any] | None = None,
+        seed: int | None = None,
+        iterations: int | None = None,
+        template_out: str | None = None,
+    ) -> str | CallToolResult:
+        """Domain VI ADR-0019 (MODULO-203, 206): run a strict zero-PII stochastic milestone completion and
+        personal_vault financial runway sweep from aristoteles.chora.life_template-v1 into chora.witness-v1.
+        Rejects raw PII fields (journal_text, email, name, account_number, notes, ssn, etc.) and free-text prose
+        fail-closed. Missing duration, interruption, burn, or reserve constants halt cleanly with
+        status='needs-parameters' and write chora-life.template.json listing exact missing keys. Emits p50/p80/p95
+        completion dates/hours, chora_p80_completion_prob, runway months, buffer_survival_prob, and deterministic
+        witness_sha256."""
+        return await call(
+            "chora_life_sweep",
+            life_uri=life_uri,
+            changes=changes,
+            seed=seed,
+            iterations=iterations,
+            template_out=template_out,
+        )
+
     @server.custom_route("/healthz", methods=["GET"])
     async def health(_: Any) -> Any:
         from starlette.responses import PlainTextResponse

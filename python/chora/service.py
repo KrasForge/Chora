@@ -10,7 +10,7 @@ import numpy as np
 import pyarrow as pa
 
 from chora import _engine, card, field, gate, model, pictures, schema, sketch, sources, step, sweep, table
-from chora.bridges import mev_routing, mev_sweep, morphe_thermal, system_cascade
+from chora.bridges import life_sweep, mev_routing, mev_sweep, morphe_thermal, physics_sweep, system_cascade
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
 from chora.files import read_bytes, read_document, read_json
@@ -661,12 +661,196 @@ def chora_mev_sweep(
     return ws.fit(answer, ("by_latency_slip", "summary"))
 
 
+def chora_physics_sweep(
+    ws: Workspace,
+    physics_uri: str | dict[str, Any],
+    changes: dict[str, Any] | None = None,
+    seed: int | None = None,
+    iterations: int | None = None,
+    template_out: str | None = None,
+) -> str:
+    """Domain IV ADR-0018 (MORPHE-110, 111, SAB-HW-05) zero-source multi-physics thermal & PDN droop sweep."""
+    if isinstance(physics_uri, str):
+        physics_sweep.assert_zero_source_uri(physics_uri)
+    else:
+        physics_sweep.assert_zero_source(physics_uri)
+    if changes is not None:
+        physics_sweep.assert_zero_source(changes)
+
+    document = ws.document(physics_uri)
+    physics_sweep.assert_zero_source(document)
+    if changes:
+        if "schema" in changes:
+            raise ChoraError("request.invalid", "changes cannot change what kind of file it is")
+        document = sources.merge(document, changes)
+        physics_sweep.assert_zero_source(document)
+
+    witness = physics_sweep.sweep_physics(document, out=None, seed=seed, iterations=iterations)
+
+    if witness["status"] == "needs-parameters":
+        template_rel = template_out or physics_sweep.PHYSICS_TEMPLATE_FILENAME
+        template_path = ws.path(template_rel)
+        if template_path.is_dir():
+            template_path = template_path / physics_sweep.PHYSICS_TEMPLATE_FILENAME
+        written_path = physics_sweep.write_template(
+            template_path.parent,
+            partial=document,
+            missing=witness["missing_parameters"],
+            filename=template_path.name,
+        )
+        written = written_path.read_bytes()
+        rel = written_path.relative_to(ws.root).as_posix()
+        answer: dict[str, Any] = {
+            "ok": True,
+            "approved": False,
+            "pass_signoff": False,
+            "status": "needs-parameters",
+            "missing_parameters": witness["missing_parameters"],
+            "template": rel,
+            "template_artifact": ws.artifact(written, "json"),
+            "witness": ws.artifact(dumps(witness).encode(), "json"),
+            "witness_sha256": witness["witness_sha256"],
+        }
+        return ws.fit(answer, ("missing_parameters",))
+
+    witness_uri = ws.artifact(dumps(witness).encode(), "json")
+    compact_corners = {
+        corner: {
+            "worst_droop_mv": _short(slice_data["worst_droop_mv"]),
+            "peak_junction_c": _short(slice_data["peak_junction_c"]),
+            "derated_sta_guardband_ns": _short(slice_data["derated_sta_guardband_ns"]),
+            "pass_signoff": slice_data["pass_signoff"],
+        }
+        for corner, slice_data in witness["corner_summary"].items()
+    }
+    answer = {
+        "ok": True,
+        "approved": witness["approved"],
+        "pass_signoff": witness["pass_signoff"],
+        "status": witness["status"],
+        "design_id": witness["design_id"],
+        "seed": witness["seed"],
+        "iterations": witness["iterations"],
+        "worst_droop_mv": _short(witness["worst_droop_mv"]),
+        "peak_junction_c": _short(witness["peak_junction_c"]),
+        "derated_sta_guardband_ns": _short(witness["derated_sta_guardband_ns"]),
+        "thermal_runaway_detected": witness["thermal_runaway_detected"],
+        "droop_violation_detected": witness["droop_violation_detected"],
+        "corner_summary": compact_corners,
+        "witness": witness_uri,
+        "witness_sha256": witness["witness_sha256"],
+    }
+    return ws.fit(answer, ("corner_summary",))
+
+
+def chora_life_sweep(
+    ws: Workspace,
+    life_uri: str | dict[str, Any],
+    changes: dict[str, Any] | None = None,
+    seed: int | None = None,
+    iterations: int | None = None,
+    template_out: str | None = None,
+) -> str:
+    """Domain VI ADR-0019 (MODULO-203, 206) zero-PII stochastic milestone & financial runway sweep."""
+    if isinstance(life_uri, str):
+        life_sweep.assert_zero_pii_uri(life_uri)
+    else:
+        life_sweep.assert_zero_pii(life_uri)
+    if changes is not None:
+        life_sweep.assert_zero_pii(changes)
+
+    document = ws.document(life_uri)
+    life_sweep.assert_zero_pii(document)
+    if changes:
+        if "schema" in changes:
+            raise ChoraError("request.invalid", "changes cannot change what kind of file it is")
+        document = sources.merge(document, changes)
+        life_sweep.assert_zero_pii(document)
+
+    witness = life_sweep.sweep_life(document, out=None, seed=seed, iterations=iterations)
+
+    if witness["status"] == "needs-parameters":
+        template_rel = template_out or life_sweep.LIFE_TEMPLATE_FILENAME
+        template_path = ws.path(template_rel)
+        if template_path.is_dir():
+            template_path = template_path / life_sweep.LIFE_TEMPLATE_FILENAME
+        written_path = life_sweep.write_template(
+            template_path.parent,
+            partial=document,
+            missing=witness["missing_parameters"],
+            filename=template_path.name,
+        )
+        written = written_path.read_bytes()
+        rel = written_path.relative_to(ws.root).as_posix()
+        answer: dict[str, Any] = {
+            "ok": True,
+            "approved": False,
+            "status": "needs-parameters",
+            "mode": witness["mode"],
+            "missing_parameters": witness["missing_parameters"],
+            "template": rel,
+            "template_artifact": ws.artifact(written, "json"),
+            "witness": ws.artifact(dumps(witness).encode(), "json"),
+            "witness_sha256": witness["witness_sha256"],
+        }
+        return ws.fit(answer, ("missing_parameters",))
+
+    witness_uri = ws.artifact(dumps(witness).encode(), "json")
+    compact_milestone = None
+    if witness["milestone_summary"] is not None:
+        ms = witness["milestone_summary"]
+        compact_milestone = {
+            "p50_hours": _short(ms["p50_hours"]),
+            "p80_hours": _short(ms["p80_hours"]),
+            "p95_hours": _short(ms["p95_hours"]),
+            "p50_completion_date": ms["p50_completion_date"],
+            "p80_completion_date": ms["p80_completion_date"],
+            "p95_completion_date": ms["p95_completion_date"],
+            "p80_buffer_hours": _short(ms["p80_buffer_hours"]),
+            "chora_p80_completion_prob": _short(ms["chora_p80_completion_prob"]),
+            "pass_milestone": ms["pass_milestone"],
+            "task_count": len(ms["per_task"]),
+        }
+    compact_runway = None
+    if witness["runway_summary"] is not None:
+        rs = witness["runway_summary"]
+        compact_runway = {
+            "target_runway_months": rs["target_runway_months"],
+            "p10_runway_months": _short(rs["p10_runway_months"]),
+            "p50_runway_months": _short(rs["p50_runway_months"]),
+            "p80_runway_months": _short(rs["p80_runway_months"]),
+            "p95_runway_months": _short(rs["p95_runway_months"]),
+            "buffer_survival_prob": _short(rs["buffer_survival_prob"]),
+            "solvency_prob": _short(rs["solvency_prob"]),
+            "pass_runway": rs["pass_runway"],
+        }
+    answer = {
+        "ok": True,
+        "approved": witness["approved"],
+        "status": witness["status"],
+        "cycle_id": witness["cycle_id"],
+        "custody_tier": witness["custody_tier"],
+        "mode": witness["mode"],
+        "seed": witness["seed"],
+        "iterations": witness["iterations"],
+        "chora_p80_completion_prob": _short(witness["chora_p80_completion_prob"]),
+        "buffer_survival_prob": _short(witness["buffer_survival_prob"]),
+        "milestone_summary": compact_milestone,
+        "runway_summary": compact_runway,
+        "witness": witness_uri,
+        "witness_sha256": witness["witness_sha256"],
+    }
+    return ws.fit(answer, ("runway_summary", "milestone_summary"))
+
+
 OPERATIONS = {
     "validate_model": validate_model,
     "run_sweep": run_sweep,
     "sweep_system": sweep_system,
     "chora_mev_route_closure": chora_mev_route_closure,
     "chora_mev_sweep": chora_mev_sweep,
+    "chora_physics_sweep": chora_physics_sweep,
+    "chora_life_sweep": chora_life_sweep,
     "rewind_inspect": rewind_inspect,
     "layout_graph": layout_graph,
     "personalized_pagerank": personalized_pagerank,

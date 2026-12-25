@@ -31,6 +31,8 @@ TOOLS = [
     "chora_sweep_system",
     "chora_mev_route_closure",
     "chora_mev_sweep",
+    "chora_physics_sweep",
+    "chora_life_sweep",
 ]
 
 
