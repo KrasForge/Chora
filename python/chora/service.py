@@ -10,7 +10,7 @@ import numpy as np
 import pyarrow as pa
 
 from chora import _engine, card, field, gate, model, pictures, schema, sketch, sources, step, sweep, table
-from chora.bridges import morphe_thermal, system_cascade
+from chora.bridges import mev_routing, mev_sweep, morphe_thermal, system_cascade
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
 from chora.files import read_bytes, read_document, read_json
@@ -530,10 +530,143 @@ def render_frame(ws: Workspace, trace_or_graph_uri: str, tick: int | None = None
     return ws.fit({"ok": True, "image": ws.artifact(drawn.png, "png"), "pixel_sha256": drawn.pixels, "renderer": drawn.renderer, "width": width, "height": height, **_short(drawn.shows)})
 
 
+def chora_mev_route_closure(
+    ws: Workspace,
+    graph_uri: str | dict[str, Any],
+    target_token: str,
+    optimal_trade_size_usd: float,
+    numeraires: list[str] | None = None,
+    min_depth_multiplier: float = 3.0,
+    as_of_block: int | None = None,
+    observed_as_of_block: int | None = None,
+    max_hops: int = 5,
+) -> str:
+    """Domain I v3.0 MEV-106 bitemporal CSR flash-route closure query with CHORAVP1 viewport."""
+    if isinstance(graph_uri, str):
+        system_cascade.assert_zero_source(graph_uri)
+    else:
+        mev_routing.assert_zero_source_graph(graph_uri)
+    mev_sweep.assert_zero_source(target_token)
+    if numeraires is not None:
+        mev_sweep.assert_zero_source(numeraires)
+
+    document = ws.document(graph_uri)
+    mev_routing.assert_zero_source_graph(document)
+
+    closure = mev_routing.query_flash_route_closure(
+        document,
+        target_token,
+        optimal_trade_size_usd=optimal_trade_size_usd,
+        numeraires=mev_routing.CANONICAL_NUMERAIRES if numeraires is None else numeraires,
+        min_depth_multiplier=min_depth_multiplier,
+        as_of_block=as_of_block,
+        observed_as_of_block=observed_as_of_block,
+        max_hops=max_hops,
+    )
+    metrics = closure.to_dict()
+    viewport_uri = ws.artifact(closure.viewport_bytes, "bin")
+    report_uri = ws.artifact(dumps(metrics).encode(), "json")
+    answer: dict[str, Any] = {
+        "ok": True,
+        "approved": closure.routable,
+        "routable": closure.routable,
+        "prune_reason": closure.prune_reason,
+        "target_token": closure.target_token,
+        "numeraire": closure.numeraire,
+        "flash_source": _short(closure.flash_source),
+        "bottleneck_liquidity_usd": _short(closure.bottleneck_liquidity_usd),
+        "required_bottleneck_usd": _short(closure.required_bottleneck_usd),
+        "depth_ratio": _short(closure.depth_ratio),
+        "hops_to_numeraire": closure.hops_to_numeraire,
+        "cycle_hops": closure.cycle_hops,
+        "distinct_protocol_families": closure.distinct_protocol_families,
+        "total_fee_bps": _short(closure.total_fee_bps),
+        "csr_stats": closure.csr_stats,
+        "viewport": viewport_uri,
+        "viewport_sha256": closure.viewport_sha256,
+        "report": report_uri,
+    }
+    return ws.fit(answer, ("flash_source", "csr_stats", "report"))
+
+
+def chora_mev_sweep(
+    ws: Workspace,
+    mev_uri: str | dict[str, Any],
+    changes: dict[str, Any] | None = None,
+    seed: int = 0,
+    trajectories: int | None = None,
+    template_out: str | None = None,
+) -> str:
+    """Domain I v3.0 MEV-108 zero-source ``chora-mev.template.json`` -> ``chora.witness-v1`` sweep."""
+    if isinstance(mev_uri, str):
+        system_cascade.assert_zero_source(mev_uri)
+    else:
+        mev_sweep.assert_zero_source(mev_uri)
+    if changes is not None:
+        mev_sweep.assert_zero_source(changes)
+
+    document = ws.document(mev_uri)
+    mev_sweep.assert_zero_source(document)
+    if changes:
+        if "schema" in changes:
+            raise ChoraError("request.invalid", "changes cannot change what kind of file it is")
+        document = sources.merge(document, changes)
+        mev_sweep.assert_zero_source(document)
+
+    resolved_trajectories = mev_sweep.DEFAULT_TRAJECTORIES if trajectories is None else trajectories
+    witness = mev_sweep.sweep_mev(document, out=None, seed=seed, trajectories=resolved_trajectories)
+
+    if witness["status"] == "needs-market":
+        template_rel = template_out or mev_sweep.MEV_TEMPLATE_FILENAME
+        template_path = ws.path(template_rel)
+        if template_path.is_dir():
+            template_path = template_path / mev_sweep.MEV_TEMPLATE_FILENAME
+        written_path = mev_sweep.write_template(
+            template_path.parent,
+            partial=document,
+            missing=witness["missing_parameters"],
+            filename=template_path.name,
+        )
+        written = written_path.read_bytes()
+        rel = written_path.relative_to(ws.root).as_posix()
+        answer: dict[str, Any] = {
+            "ok": True,
+            "approved": False,
+            "status": "needs-market",
+            "classification": None,
+            "missing_parameters": witness["missing_parameters"],
+            "template": rel,
+            "template_artifact": ws.artifact(written, "json"),
+            "witness": ws.artifact(dumps(witness).encode(), "json"),
+            "witness_sha256": witness["witness_sha256"],
+        }
+        return ws.fit(answer, ("missing_parameters",))
+
+    witness_uri = ws.artifact(dumps(witness).encode(), "json")
+    answer = {
+        "ok": True,
+        "approved": witness["approved"],
+        "status": witness["status"],
+        "classification": witness["classification"],
+        "archetype": witness["archetype"],
+        "numeraire": witness["numeraire"],
+        "seed": witness["seed"],
+        "trajectories": witness["trajectories"],
+        "optimal_trade_size_usd": _short(witness["optimal_trade_size_usd"]),
+        "summary": _short(witness["summary"]),
+        "by_latency_slip": _short(witness["by_latency_slip"]),
+        "witness": witness_uri,
+        "witness_sha256": witness["witness_sha256"],
+    }
+    return ws.fit(answer, ("by_latency_slip", "summary"))
+
+
 OPERATIONS = {
     "validate_model": validate_model,
     "run_sweep": run_sweep,
     "sweep_system": sweep_system,
+    "chora_mev_route_closure": chora_mev_route_closure,
+    "chora_mev_sweep": chora_mev_sweep,
     "rewind_inspect": rewind_inspect,
     "layout_graph": layout_graph,
     "personalized_pagerank": personalized_pagerank,

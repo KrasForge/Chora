@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.mev-v1.json",
+  "title": "Zero-source Domain I v3.0 MEV economic sweep specification",
+  "description": "Strict zero-source on-chain snapshot parameters and logos.envelope-v1 feasibility bounds for a Chora MEV economic sweep. Every market, pool, gas, decay/oracle, and competition parameter is required; nothing is filled in silently; Solidity source, bytecode, and file paths are strictly forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "archetype",
+    "chain_id",
+    "snapshot_block",
+    "numeraire",
+    "numeraire_price_usd",
+    "logos_envelope",
+    "pool",
+    "gas",
+    "dynamics",
+    "competition"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.mev-v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "archetype": {
+      "enum": [
+        "LT-01",
+        "LT-02",
+        "LT-03",
+        "LT-04",
+        "LT-05",
+        "LT-06"
+      ],
+      "description": "Domain I v3.0 long-tail MEV mechanism archetype"
+    },
+    "chain_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "snapshot_block": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "numeraire": {
+      "enum": [
+        "WETH",
+        "USDC",
+        "USDT",
+        "WBTC"
+      ]
+    },
+    "numeraire_price_usd": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "logos_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "envelope_bounds_wad",
+        "gross_edge_bps"
+      ],
+      "properties": {
+        "schema": {
+          "const": "logos.envelope-v1"
+        },
+        "envelope_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "envelope_bounds_wad": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "description": "Symbolic [min_wad, max_wad] feasible input sizing bounds in 1e18 WAD decimal strings"
+        },
+        "gross_edge_bps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "description": "Symbolic gross mechanism edge in basis points before AMM price impact, fees, gas, and builder tip"
+        }
+      }
+    },
+    "pool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reserve_in_usd",
+        "reserve_out_usd",
+        "swap_fee_bps",
+        "flash_fee_bps"
+      ],
+      "properties": {
+        "reserve_in_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reserve_out_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "swap_fee_bps": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "flash_fee_bps": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      }
+    },
+    "gas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gas_units",
+        "basefee_gwei_mean",
+        "basefee_gwei_volatility",
+        "eth_price_usd"
+      ],
+      "properties": {
+        "gas_units": {
+          "type": "integer",
+          "minimum": 21000,
+          "maximum": 30000000
+        },
+        "basefee_gwei_mean": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "basefee_gwei_volatility": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "eth_price_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "dynamics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_decay_per_block",
+        "oracle_lag_blocks",
+        "oracle_deviation_bps",
+        "price_volatility_per_block"
+      ],
+      "properties": {
+        "edge_decay_per_block": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "oracle_lag_blocks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "oracle_deviation_bps": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "price_volatility_per_block": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "competition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tip_share_min",
+        "tip_share_max",
+        "rival_arrival_rate"
+      ],
+      "properties": {
+        "tip_share_min": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.92,
+          "description": "Minimum builder tip share b in [0.10, 0.92] of gross EV"
+        },
+        "tip_share_max": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.92,
+          "description": "Maximum builder tip share b in [0.10, 0.92] of gross EV"
+        },
+        "rival_arrival_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Poisson rival searcher arrival hazard rate per block"
+        }
+      }
+    }
+  }
+}

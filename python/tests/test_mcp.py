@@ -20,7 +20,18 @@ from chora.workspace import LIMIT, Workspace, split
 
 EXAMPLES = Path(__file__).parents[2] / "examples"
 SPEC = {"schema": "chora.sweep-v2", "seeds": {"first": 0, "count": 300}, "window": 60}
-TOOLS = ["chora_validate_model", "chora_run_sweep", "chora_rewind_inspect", "chora_layout_graph", "chora_solve_field", "chora_render_frame", "personalized_pagerank", "chora_sweep_system"]
+TOOLS = [
+    "chora_validate_model",
+    "chora_run_sweep",
+    "chora_rewind_inspect",
+    "chora_layout_graph",
+    "chora_solve_field",
+    "chora_render_frame",
+    "personalized_pagerank",
+    "chora_sweep_system",
+    "chora_mev_route_closure",
+    "chora_mev_sweep",
+]
 
 
 def has_egl() -> bool:

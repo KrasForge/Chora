@@ -161,6 +161,57 @@ def make_server(
             key=signing_key(),
         )
 
+    @server.tool(structured_output=False)
+    async def chora_mev_route_closure(
+        graph_uri: str | dict[str, Any],
+        target_token: str,
+        optimal_trade_size_usd: float,
+        numeraires: list[str] | None = None,
+        min_depth_multiplier: float = 3.0,
+        as_of_block: int | None = None,
+        observed_as_of_block: int | None = None,
+        max_hops: int = 5,
+    ) -> str | CallToolResult:
+        """Domain I v3.0 Gate G3 (MEV-106): query a bitemporal CSR liquidity graph across Balancer, Morpho Blue,
+        Aave V3, UniV3, UniV4, Curve, Aerodrome, and Pendle to confirm a solvent flash-liquidity source and a cycle
+        back to canonical numeraire (WETH, USDC, USDT, WBTC) whose bottleneck pool depth strictly exceeds
+        min_depth_multiplier (default 3x) times optimal_trade_size_usd. Emits a 64-byte-aligned CHORAVP1 viewport
+        artifact alongside route metrics and prunes stranded tokens."""
+        return await call(
+            "chora_mev_route_closure",
+            graph_uri=graph_uri,
+            target_token=target_token,
+            optimal_trade_size_usd=optimal_trade_size_usd,
+            numeraires=numeraires,
+            min_depth_multiplier=min_depth_multiplier,
+            as_of_block=as_of_block,
+            observed_as_of_block=observed_as_of_block,
+            max_hops=max_hops,
+        )
+
+    @server.tool(structured_output=False)
+    async def chora_mev_sweep(
+        mev_uri: str | dict[str, Any],
+        changes: dict[str, Any] | None = None,
+        seed: int = 0,
+        trajectories: int | None = None,
+        template_out: str | None = None,
+    ) -> str | CallToolResult:
+        """Domain I v3.0 (MEV-108): run a strict zero-source MEV economic sweep from logos.envelope-v1 bounds and
+        explicit on-chain snapshot parameters into chora.witness-v1. Rejects Solidity source, bytecode, and file
+        paths fail-closed. Missing market parameters stop cleanly with status='needs-market' and write
+        chora-mev.template.json listing exact missing keys. Classifies trajectories across basefee volatility,
+        builder tip competition (b in [0.10, 0.92]), and latency slip (0, 1, 2 blocks) as viable_alpha,
+        marginal_gas_bound, or dominated_by_competition with a deterministic sha256 witness digest."""
+        return await call(
+            "chora_mev_sweep",
+            mev_uri=mev_uri,
+            changes=changes,
+            seed=seed,
+            trajectories=trajectories,
+            template_out=template_out,
+        )
+
     @server.custom_route("/healthz", methods=["GET"])
     async def health(_: Any) -> Any:
         from starlette.responses import PlainTextResponse
