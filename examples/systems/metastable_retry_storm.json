@@ -1,0 +1,45 @@
+{
+  "schema": "chora.system-v1",
+  "name": "Metastable retry storm under heavy_solver lock contention",
+  "horizon_seconds": 600,
+  "target_substrate": "systems_native",
+  "queue": {
+    "capacity": 64,
+    "arrival_rate": 0.15,
+    "burst_requests": 24,
+    "burst_at_second": 60,
+    "service_seconds": 3.0,
+    "failure_share": 0.01
+  },
+  "retry": {
+    "max_attempts": 30,
+    "base_delay_seconds": 1.0,
+    "backoff_multiplier": 1.0,
+    "max_delay_seconds": 3.0,
+    "jitter_share": 0.0
+  },
+  "lease": {
+    "ttl_seconds": 14.0,
+    "renew_before_seconds": 3.5,
+    "expiry_retry_share": 1.0
+  },
+  "pool": {
+    "size": 6,
+    "acquire_timeout_seconds": 6.0
+  },
+  "rate_limiter": {
+    "requests_per_second": 20.0,
+    "burst_capacity": 40.0
+  },
+  "lock": {
+    "contention_share": 0.7,
+    "hold_seconds": 2.0,
+    "max_wait_seconds": 5.0
+  },
+  "limits": {
+    "retry_share": 0.45,
+    "queue_overflow_count": 500,
+    "lease_expiry_count": 500,
+    "lock_convoy_seconds": 500
+  }
+}

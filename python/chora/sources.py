@@ -6,7 +6,7 @@ The last two bring a sweep of their own, so that their author cannot choose a we
 from typing import Any
 
 from chora import sketch
-from chora.bridges import audit_econ, praxis_queue
+from chora.bridges import audit_econ, praxis_queue, system_cascade
 from chora.errors import ChoraError
 
 
@@ -35,6 +35,8 @@ def to_model(document: dict[str, Any], changes: dict[str, Any] | None = None) ->
         return "workers", praxis_queue.to_model(document), praxis_queue.sweep_of()
     if name == "chora.market-v1":
         return "market", audit_econ.to_model(document), audit_econ.sweep_of(document)
+    if name == "chora.system-v1":
+        return "system", system_cascade.to_model(document), system_cascade.sweep_of(document)
     if name == "chora.sketch-v1":
         document, _ = sketch.document_of(document)
         if document.get("schema") != "chora.model-v2":

@@ -1,7 +1,8 @@
-"""The seven operations behind the MCP server. Each takes a workspace and returns a JSON text below 2 KiB."""
+"""The eight operations behind the MCP server. Each takes a workspace and returns a JSON text below 2 KiB."""
 
 import math
 import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +10,7 @@ import numpy as np
 import pyarrow as pa
 
 from chora import _engine, card, field, gate, model, pictures, schema, sketch, sources, step, sweep, table
-from chora.bridges import morphe_thermal
+from chora.bridges import morphe_thermal, system_cascade
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
 from chora.files import read_bytes, read_document, read_json
@@ -93,6 +94,105 @@ def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | 
         card.write(card.of_run(ws.run(run)[0], kind, "chora.not_approved"), ws.path(f"{card.CARDS}/{name}"))
         answer["card"] = f"{card.CARDS}/{name}"
     return ws.fit(answer, ("failing", "worst_margin", "finding"))
+
+
+def sweep_system(
+    ws: Workspace,
+    system_uri: str | dict[str, Any],
+    changes: dict[str, Any] | None = None,
+    runs: int | None = None,
+    execution_receipt: dict[str, Any] | None = None,
+    template_out: str | None = None,
+    key: str | None = None,
+) -> str:
+    """Zero-source distributed system cascade sweep (ADR-0015 / BASANOS-248)."""
+    system_cascade.assert_zero_source(system_uri)
+    if changes is not None:
+        system_cascade.assert_zero_source(changes)
+    if execution_receipt is not None:
+        system_cascade.assert_zero_source(execution_receipt)
+    if runs is not None and (isinstance(runs, bool) or not isinstance(runs, int) or not 1 <= runs <= 20_000):
+        raise ChoraError("request.invalid", "runs must be an integer between 1 and 20000")
+
+    document = ws.document(system_uri)
+    system_cascade.assert_zero_source(document)
+    if changes:
+        if "schema" in changes:
+            raise ChoraError("request.invalid", "changes cannot change what kind of file it is")
+        document = sources.merge(document, changes)
+        system_cascade.assert_zero_source(document)
+
+    template_rel = template_out or system_cascade.SYSTEM_TEMPLATE_FILENAME
+    template_path = ws.path(template_rel)
+    if template_path.is_dir():
+        template_path = template_path / system_cascade.SYSTEM_TEMPLATE_FILENAME
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        finding, done = system_cascade.hunt(
+            document,
+            Path(tmp_dir),
+            execution_receipt=execution_receipt,
+            key=load_key(Path(key)) if key else None,
+            runs=system_cascade.RUNS if runs is None else runs,
+        )
+        if finding["status"] == "needs-parameters":
+            written = Path(finding["template_path"]).read_bytes()
+            template_path.parent.mkdir(parents=True, exist_ok=True)
+            template_path.write_bytes(written)
+            rel = template_path.relative_to(ws.root).as_posix()
+            answer: dict[str, Any] = {
+                "ok": True,
+                "approved": False,
+                "status": "needs-parameters",
+                "kind": "model_result",
+                "reproduced": False,
+                "missing_parameters": finding["missing_parameters"],
+                "template": rel,
+                "template_artifact": ws.artifact(written, "json"),
+                "reproduction_spec": None,
+            }
+            return ws.fit(answer, ("missing_parameters",))
+
+        assert done is not None
+        receipt, rows, run = done.receipt, done.results, ws.save_run(done)
+        ws.artifact(sweep.arrow_bytes(rows), "arrow")
+        if done.trace:
+            ws.artifact(done.trace, "arrow")
+        answer = {
+            "ok": True,
+            "approved": finding["approved"],
+            "status": finding["status"],
+            "kind": finding["kind"],
+            "reproduced": finding["reproduced"],
+            "run": run,
+            "runs": receipt["runs"],
+            "breaches": receipt["breaches"],
+            "invalid": receipt["invalid"],
+            "survival_rate": 1 - (receipt["breaches"] + receipt["invalid"]) / receipt["runs"],
+            "signed": "signature" in receipt,
+            "receipt": ws.artifact(dumps(receipt).encode(), "json"),
+            "results": receipt["results"]["uri"],
+            "finding": ws.artifact(dumps(finding).encode(), "json"),
+        }
+        if finding["reproduction_spec"] is not None:
+            repro_spec = finding["reproduction_spec"]
+            answer["failure"] = finding["failure"]
+            answer["seed"] = finding["seed"]
+            answer["second"] = finding["second"]
+            answer["measured"] = _short(finding["measured"])
+            answer["limit"] = _short(finding["limit"])
+            answer["prevented_by"] = finding["prevented_by"][:4]
+            answer["spec_sha256"] = repro_spec["spec_sha256"]
+            answer["reproduction_spec"] = ws.artifact(dumps(repro_spec).encode(), "json")
+            if receipt["trace"]:
+                answer["trace"] = receipt["trace"]["uri"]
+            if found := receipt["finding"]:
+                answer["inspect"] = _uri(run, found["seed"], found["parameters"])
+        if not receipt["approved"]:
+            name = run.removeprefix("run://")
+            card.write(card.of_run(ws.run(run)[0], "system", "chora.not_approved"), ws.path(f"{card.CARDS}/{name}"))
+            answer["card"] = f"{card.CARDS}/{name}"
+        return ws.fit(answer, ("prevented_by", "inspect", "trace", "card"))
 
 
 def _session(ws: Workspace, uri: str) -> tuple[str, Any, Any, dict[str, Any] | None]:
@@ -433,6 +533,7 @@ def render_frame(ws: Workspace, trace_or_graph_uri: str, tick: int | None = None
 OPERATIONS = {
     "validate_model": validate_model,
     "run_sweep": run_sweep,
+    "sweep_system": sweep_system,
     "rewind_inspect": rewind_inspect,
     "layout_graph": layout_graph,
     "personalized_pagerank": personalized_pagerank,

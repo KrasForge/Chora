@@ -1,0 +1,45 @@
+{
+  "schema": "chora.system-v1",
+  "name": "Healthy bounded service",
+  "horizon_seconds": 600,
+  "target_substrate": "app_service",
+  "queue": {
+    "capacity": 64,
+    "arrival_rate": 0.4,
+    "burst_requests": 8,
+    "burst_at_second": 60,
+    "service_seconds": 2.0,
+    "failure_share": 0.01
+  },
+  "retry": {
+    "max_attempts": 3,
+    "base_delay_seconds": 4.0,
+    "backoff_multiplier": 2.0,
+    "max_delay_seconds": 60.0,
+    "jitter_share": 0.8
+  },
+  "lease": {
+    "ttl_seconds": 30.0,
+    "renew_before_seconds": 10.0,
+    "expiry_retry_share": 0.5
+  },
+  "pool": {
+    "size": 8,
+    "acquire_timeout_seconds": 20.0
+  },
+  "rate_limiter": {
+    "requests_per_second": 10.0,
+    "burst_capacity": 20.0
+  },
+  "lock": {
+    "contention_share": 0.05,
+    "hold_seconds": 0.2,
+    "max_wait_seconds": 5.0
+  },
+  "limits": {
+    "retry_share": 0.35,
+    "queue_overflow_count": 2,
+    "lease_expiry_count": 2,
+    "lock_convoy_seconds": 30
+  }
+}

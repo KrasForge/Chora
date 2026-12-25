@@ -1,0 +1,56 @@
+{
+  "schema": "chora.market-v1",
+  "template_status": "needs-parameters",
+  "missing_parameters": [
+    "name",
+    "start_price",
+    "price.volatility",
+    "price.drift",
+    "price.jump_rate",
+    "price.jump_size",
+    "amm.base_reserve",
+    "amm.fee",
+    "lending.liquidation_threshold",
+    "lending.positions",
+    "oracle.heartbeat_blocks",
+    "oracle.deviation",
+    "auction.start_multiplier",
+    "auction.end_multiplier",
+    "auction.duration_blocks",
+    "liquidator.gas_cost",
+    "liquidator.slippage",
+    "tolerated_bad_debt",
+    "horizon_blocks"
+  ],
+  "name": null,
+  "start_price": null,
+  "price": {
+    "volatility": null,
+    "drift": null,
+    "jump_rate": null,
+    "jump_size": null
+  },
+  "amm": {
+    "base_reserve": null,
+    "fee": null
+  },
+  "lending": {
+    "liquidation_threshold": null,
+    "positions": null
+  },
+  "oracle": {
+    "heartbeat_blocks": null,
+    "deviation": null
+  },
+  "auction": {
+    "start_multiplier": null,
+    "end_multiplier": null,
+    "duration_blocks": null
+  },
+  "liquidator": {
+    "gas_cost": null,
+    "slippage": null
+  },
+  "tolerated_bad_debt": null,
+  "horizon_blocks": null
+}

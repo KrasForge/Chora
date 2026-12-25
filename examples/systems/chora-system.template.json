@@ -1,0 +1,74 @@
+{
+  "schema": "chora.system-v1",
+  "template_status": "needs-parameters",
+  "missing_parameters": [
+    "name",
+    "horizon_seconds",
+    "queue.capacity",
+    "queue.arrival_rate",
+    "queue.burst_requests",
+    "queue.burst_at_second",
+    "queue.service_seconds",
+    "queue.failure_share",
+    "retry.max_attempts",
+    "retry.base_delay_seconds",
+    "retry.backoff_multiplier",
+    "retry.max_delay_seconds",
+    "retry.jitter_share",
+    "lease.ttl_seconds",
+    "lease.renew_before_seconds",
+    "lease.expiry_retry_share",
+    "pool.size",
+    "pool.acquire_timeout_seconds",
+    "rate_limiter.requests_per_second",
+    "rate_limiter.burst_capacity",
+    "lock.contention_share",
+    "lock.hold_seconds",
+    "lock.max_wait_seconds",
+    "limits.retry_share",
+    "limits.queue_overflow_count",
+    "limits.lease_expiry_count",
+    "limits.lock_convoy_seconds"
+  ],
+  "name": null,
+  "horizon_seconds": null,
+  "queue": {
+    "capacity": null,
+    "arrival_rate": null,
+    "burst_requests": null,
+    "burst_at_second": null,
+    "service_seconds": null,
+    "failure_share": null
+  },
+  "retry": {
+    "max_attempts": null,
+    "base_delay_seconds": null,
+    "backoff_multiplier": null,
+    "max_delay_seconds": null,
+    "jitter_share": null
+  },
+  "lease": {
+    "ttl_seconds": null,
+    "renew_before_seconds": null,
+    "expiry_retry_share": null
+  },
+  "pool": {
+    "size": null,
+    "acquire_timeout_seconds": null
+  },
+  "rate_limiter": {
+    "requests_per_second": null,
+    "burst_capacity": null
+  },
+  "lock": {
+    "contention_share": null,
+    "hold_seconds": null,
+    "max_wait_seconds": null
+  },
+  "limits": {
+    "retry_share": null,
+    "queue_overflow_count": null,
+    "lease_expiry_count": null,
+    "lock_convoy_seconds": null
+  }
+}
