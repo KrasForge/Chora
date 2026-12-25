@@ -3,6 +3,7 @@
 #include "chora/core/error.h"
 #include "chora/core/state.h"
 #include "chora/core/version.h"
+#include "shell/kernel_cli.h"
 
 #include <cstdio>
 #include <string>
@@ -11,7 +12,7 @@
 namespace {
 
 int usage() {
-    std::fputs("usage: chora-cli version | selftest\n", stderr);
+    std::fputs("usage: chora-cli version | selftest | validate-model <path> | run-sweep <path> [--threads N] | analyze-csr <path> [--viewport-out PATH]\n", stderr);
     return 2;
 }
 
@@ -32,6 +33,9 @@ int main(int argc, char** argv) {
     try {
         if (args.size() == 1 && args[0] == "version") return std::puts(chora::engineVersion().c_str()) < 0;
         if (args.size() == 1 && args[0] == "selftest") return selftest();
+        if (!args.empty() && args[0] == "validate-model") return chora::shell::cmd_validate_model(args, argv[0]);
+        if (!args.empty() && args[0] == "run-sweep") return chora::shell::cmd_run_sweep(args, argv[0]);
+        if (!args.empty() && args[0] == "analyze-csr") return chora::shell::cmd_analyze_csr(args, argv[0]);
         return usage();
     } catch (const std::exception& e) {
         std::fprintf(stderr, "%s\n", e.what());

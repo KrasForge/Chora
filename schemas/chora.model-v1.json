@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.model-v1.json",
+  "title": "Chora ADR-0017 Provenance-Tagged Dynamical Model Manifest",
+  "description": "Domain-blind declarative dynamical system manifest with explicit parameter provenance (CHORA-INV-01, CHORA-INV-03, CHORA-INV-04).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model_id",
+    "mode",
+    "determinism",
+    "provenance_policy",
+    "parameters",
+    "state",
+    "transitions",
+    "invariants"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema": { "const": "chora.model-v1" },
+    "model_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "mode": {
+      "enum": ["discrete_step", "des_calendar", "ode_hybrid", "hybrid_des_ode", "fixed_point_eval"]
+    },
+    "sampler": {
+      "enum": ["monte_carlo", "lhs", "sobol", "boundary_hunt"]
+    },
+    "numeric_domain": {
+      "enum": ["f64", "fixed_i128", "fixed_u256", "interval_f64"]
+    },
+    "determinism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["master_seed", "trajectories", "fp_contract", "reduction"],
+      "properties": {
+        "master_seed": { "type": "integer", "minimum": 0 },
+        "trajectories": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "horizon_ns": { "type": "integer", "minimum": 0 },
+        "steps": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+        "dt": { "type": "number", "exclusiveMinimum": 0 },
+        "integrator": { "enum": ["rk4", "symplectic_euler", "rk45"] },
+        "rtol": { "type": "number", "exclusiveMinimum": 0 },
+        "atol": { "type": "number", "exclusiveMinimum": 0 },
+        "max_events": { "type": "integer", "minimum": 1 },
+        "threads": { "type": "integer", "minimum": 1, "maximum": 128 },
+        "fp_contract": { "const": "off" },
+        "reduction": { "const": "fixed_tree_4" }
+      }
+    },
+    "provenance_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow_caller_assumed", "halt_on_unbound"],
+      "properties": {
+        "allow_caller_assumed": { "type": "boolean" },
+        "halt_on_unbound": { "type": "boolean" }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "source_kind"],
+        "properties": {
+          "type": {
+            "enum": ["f64", "u64", "i64", "fixed_i128", "fixed_u256", "interval_f64"]
+          },
+          "value": {
+            "oneOf": [
+              { "type": "number" },
+              { "type": "string", "pattern": "^-?[0-9]+$" },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "number" }
+              },
+              { "type": "null" }
+            ]
+          },
+          "range": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number" }
+          },
+          "status": { "enum": ["bound", "unbound"] },
+          "source_kind": {
+            "enum": [
+              "ast_extracted",
+              "metron_attested",
+              "noesis_cited",
+              "morphe_lumped",
+              "caller_assumed",
+              "unbound"
+            ]
+          },
+          "source_ref": { "type": "string" },
+          "source_digest": { "type": "string" }
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "init"],
+        "properties": {
+          "type": {
+            "enum": ["f64", "u64", "i64", "fixed_i128", "fixed_u256", "interval_f64"]
+          },
+          "init": {
+            "oneOf": [
+              { "type": "number" },
+              { "type": "string", "pattern": "^-?[0-9]+$" },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "number" }
+              }
+            ]
+          },
+          "is_momentum": { "type": "boolean" }
+        }
+      }
+    },
+    "stochastic": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dist"],
+        "properties": {
+          "dist": { "enum": ["uniform", "normal", "lognormal", "exponential", "poisson"] },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "mu": { "type": "number" },
+          "sigma": { "type": "number", "minimum": 0 },
+          "rate": { "type": "number", "exclusiveMinimum": 0 },
+          "mean": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "trigger": { "type": "string" },
+          "guard": { "type": "string" },
+          "event_expr": { "type": "string" },
+          "priority": { "type": "integer", "minimum": 0 },
+          "expr": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" } }
+            ]
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "expr"],
+              "properties": {
+                "target": { "type": "string", "minLength": 1 },
+                "expr": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "ode_rhs": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "expr"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "expr": { "type": "string", "minLength": 1 },
+          "margin_expr": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

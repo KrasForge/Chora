@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pyarrow as pa
 
-from chora import _engine, card, field, gate, model, pictures, schema, sketch, sources, step, sweep, table
+from chora import _engine, card, field, gate, kernel_v1, model, pictures, schema, sketch, sources, step, sweep, table
 from chora.bridges import life_sweep, mev_routing, mev_sweep, morphe_thermal, physics_sweep, system_cascade
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
@@ -34,6 +34,10 @@ def _short(value: Any) -> Any:
 
 def validate_model(ws: Workspace, model_uri: str | dict[str, Any], changes: dict[str, Any] | None = None) -> str:
     given = ws.document(model_uri)
+    if given.get("schema") == "chora.model-v1":
+        if changes:
+            given = sources.merge(given, changes)
+        return kernel_v1.validate_model_service(ws, given)
     _, document, _ = sources.to_model(given, changes)
     report = model.validate(document)
     fine = report["start"]["status"] == "OK" and not any(w["code"] == "STEP_TOO_LARGE" for w in report["warnings"])
@@ -51,7 +55,12 @@ def _uri(base: str, seed: int, parameters: dict[str, float]) -> str:
 
 
 def run_sweep(ws: Workspace, model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, changes: dict[str, Any] | None = None, key: str | None = None) -> str:
-    kind, document, spec = sources.to_model(ws.document(model_uri), changes)
+    given = ws.document(model_uri)
+    if given.get("schema") == "chora.model-v1":
+        if changes:
+            given = sources.merge(given, changes)
+        return kernel_v1.run_sweep_service(ws, given)
+    kind, document, spec = sources.to_model(given, changes)
     if spec and sweep_spec is not None:
         raise ChoraError("sweep.fixed", f"a {kind} file has a fixed sweep; leave sweep_spec out")
     if spec is None:
@@ -843,9 +852,15 @@ def chora_life_sweep(
     return ws.fit(answer, ("runway_summary", "milestone_summary"))
 
 
+def analyze_csr(ws: Workspace, csr_uri: str | dict[str, Any]) -> str:
+    """Execute ADR-0017 ``chora.csr-v1`` sparse graph analysis in C++17 with CHORAVP1 projection."""
+    return kernel_v1.analyze_csr_service(ws, csr_uri)
+
+
 OPERATIONS = {
     "validate_model": validate_model,
     "run_sweep": run_sweep,
+    "analyze_csr": analyze_csr,
     "sweep_system": sweep_system,
     "chora_mev_route_closure": chora_mev_route_closure,
     "chora_mev_sweep": chora_mev_sweep,

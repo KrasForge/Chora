@@ -12,11 +12,22 @@ import anyio
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent
 
-from chora import gate, jobs
+from chora import gate, jobs, kernel_v1
 from chora.canonical import dumps
 from chora.errors import ChoraError
 from chora.keys import load_trusted
-from chora.mcp.tracing import HttpMcpTracingMiddleware, McpTracingMiddleware, SpanExporter, build_default_exporter
+from chora.mcp.tracing import (
+    HttpMcpTracingMiddleware,
+    McpTracingMiddleware,
+    SpanExporter,
+    SpanRecord,
+    build_default_exporter,
+    compute_artifact_sha256,
+    extract_trace_context,
+    resolve_custody_class,
+    sanitize_attributes,
+    start_child_context,
+)
 from chora.service import signing_key
 from chora.sweep import memory_limit
 from chora.workspace import LIMIT, Workspace
@@ -260,11 +271,106 @@ def make_server(
             template_out=template_out,
         )
 
+    @server.tool(structured_output=False)
+    async def chora_analyze_csr(csr_uri: str | dict[str, Any]) -> str | CallToolResult:
+        """ADR-0017 (CHORA-236): analyze a chora.csr-v1 contiguous CSR sparse graph in C++17 (Personalized
+        PageRank, eigenvector & betweenness centrality, WCC/SCC, shortest/widest-path exposure, threshold
+        percolation, deterministic layout, and 64-byte CHORAVP1 frame projection) with two-lane admission."""
+        return await call("analyze_csr", csr_uri=csr_uri)
+
     @server.custom_route("/healthz", methods=["GET"])
     async def health(_: Any) -> Any:
         from starlette.responses import PlainTextResponse
 
         return PlainTextResponse("ok")
+
+    async def _v2_route(request: Any, route_name: str, op: str) -> Any:
+        import json
+        import time
+
+        from starlette.responses import JSONResponse
+
+        start_ns = time.time_ns()
+        raw_body = await request.body()
+        try:
+            body = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+        except ValueError:
+            return JSONResponse({"ok": False, "error": "request.invalid", "detail": "invalid JSON"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"ok": False, "error": "request.invalid", "detail": "expected JSON object"}, status_code=400)
+
+        meta_map = body.get("_meta") if isinstance(body.get("_meta"), dict) else None
+        payload = {k: v for k, v in body.items() if k != "_meta"}
+        parent = extract_trace_context(body, meta=meta_map, headers=request.headers)
+        child, parent_span_id = start_child_context(parent)
+        custody = resolve_custody_class(meta=meta_map, headers=request.headers, default=custody_class)
+
+        status_code = 200
+        outcome = "ok"
+        error_type: str | None = None
+        result_obj: dict[str, Any]
+        try:
+            if op == "validate_model":
+                res_text = await anyio.to_thread.run_sync(kernel_v1.validate_model_service, ws, payload)
+            elif op == "run_sweep":
+                res_text = await anyio.to_thread.run_sync(kernel_v1.run_sweep_service, ws, payload)
+            else:
+                res_text = await anyio.to_thread.run_sync(kernel_v1.analyze_csr_service, ws, payload)
+            result_obj = json.loads(res_text)
+        except ChoraError as exc:
+            status_code = 422
+            outcome = "tool_error"
+            error_type = exc.code
+            result_obj = {"ok": False, "approved": False, "error": exc.code, "detail": exc.detail[:600]}
+
+        end_ns = time.time_ns()
+        attrs: dict[str, Any] = {
+            "mcp.method.name": route_name,
+            "mcp.tool.outcome": outcome,
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": f"chora/{op}",
+            "http.response.status_code": status_code,
+            "aristoteles.custody.class": custody,
+            "aristoteles.artifact.sha256": compute_artifact_sha256(result_obj),
+            "aristoteles.techne.spill_bytes": len(dumps(result_obj).encode("utf-8")),
+        }
+        if error_type is not None:
+            attrs["error.type"] = error_type
+        if isinstance(result_obj.get("flock_wait_ms"), (int, float)) and not isinstance(result_obj.get("flock_wait_ms"), bool):
+            attrs["aristoteles.oikos.flock_wait_ms"] = float(result_obj["flock_wait_ms"])
+        if result_obj.get("lane") in ("fast", "heavy"):
+            attrs["aristoteles.chora.lane"] = str(result_obj["lane"])
+
+        tracing.exporter.export(
+            SpanRecord(
+                name=f"http/post chora/{op}",
+                trace_id=child.trace_id,
+                span_id=child.span_id,
+                parent_span_id=parent_span_id,
+                trace_flags=child.trace_flags,
+                start_time_ns=start_ns,
+                end_time_ns=end_ns,
+                status="ERROR" if status_code >= 400 else "OK",
+                status_message=outcome if status_code >= 400 else "",
+                attributes=sanitize_attributes(attrs),
+            )
+        )
+        headers = {"traceparent": child.traceparent}
+        if child.tracestate:
+            headers["tracestate"] = child.tracestate
+        return JSONResponse(result_obj, status_code=status_code, headers=headers)
+
+    @server.custom_route("/v2/model/validate", methods=["POST"])
+    async def v2_model_validate(request: Any) -> Any:
+        return await _v2_route(request, "/v2/model/validate", "validate_model")
+
+    @server.custom_route("/v2/model/sweep", methods=["POST"])
+    async def v2_model_sweep(request: Any) -> Any:
+        return await _v2_route(request, "/v2/model/sweep", "run_sweep")
+
+    @server.custom_route("/v2/csr/analyze", methods=["POST"])
+    async def v2_csr_analyze(request: Any) -> Any:
+        return await _v2_route(request, "/v2/csr/analyze", "analyze_csr")
 
     if trusted:
 
