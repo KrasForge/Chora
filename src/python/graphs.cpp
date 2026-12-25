@@ -72,6 +72,17 @@ void bindGraphs(nb::module_& m) {
             return nb::make_tuple(c.weight, array(std::move(c.edges)));
         }, nb::arg("source"), nb::arg("sink"))
         .def("pagerank", [](const Graph& g, double damping) { return array(freely([&] { return graph::pagerank(*g.csr, damping); })); }, nb::arg("damping") = 0.85)
+        .def("personalized_pagerank", [](const Graph& g, const std::vector<double>& seedWeights, double alpha, double tol, std::uint32_t maxIter, int threads) {
+            return array(freely([&] { return graph::personalizedPageRank(*g.csr, seedWeights, alpha, tol, maxIter, threads); }));
+        }, nb::arg("seed_weights"), nb::arg("alpha") = 0.85, nb::arg("tol") = 1e-7, nb::arg("max_iter") = 200, nb::arg("threads") = 1)
+        .def("extract_subgraph", [](const Graph& g, const Nodes& nodes) {
+            graph::Subgraph sub = freely([&] { return graph::extractSubgraph(*g.csr, nodes); });
+            return nb::make_tuple(Graph{std::make_shared<const Csr>(std::move(sub.graph))}, array(std::move(sub.originalNodes)), array(std::move(sub.originalEdges)));
+        }, nb::arg("nodes"), "Induced subgraph on the given node numbers, with original node and edge indices.")
+        .def("extract_subgraph", [](const Graph& g, const std::vector<double>& scores, std::uint32_t topK, double minScore) {
+            graph::Subgraph sub = freely([&] { return graph::extractSubgraph(*g.csr, scores, topK, minScore); });
+            return nb::make_tuple(Graph{std::make_shared<const Csr>(std::move(sub.graph))}, array(std::move(sub.originalNodes)), array(std::move(sub.originalEdges)));
+        }, nb::arg("scores"), nb::arg("top_k"), nb::arg("min_score") = 0.0, "Induced subgraph on up to top_k highest-scoring nodes with score >= min_score.")
         .def("betweenness", [](const Graph& g, std::uint32_t samples, std::uint64_t seed, int threads) {
             return array(freely([&] { return graph::betweenness(*g.csr, samples, seed, threads); }));
         }, nb::arg("samples") = 256, nb::arg("seed") = 0, nb::arg("threads") = 1)

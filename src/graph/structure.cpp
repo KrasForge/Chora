@@ -204,6 +204,73 @@ std::vector<double> pagerank(const Csr& g, double damping) {
     return rank;
 }
 
+std::vector<double> personalizedPageRank(const Csr& g, const std::vector<double>& seedWeights, double alpha, double tol, std::uint32_t maxIter, int threads) {
+    checkWeights(g);
+    if (!(alpha >= 0.0 && alpha < 1.0)) throw Error("graph.damping", "alpha must be at least 0 and below 1");
+    if (!(tol > 0.0) || !std::isfinite(tol)) throw Error("graph.tolerance", "tolerance must be positive and finite");
+    if (maxIter == 0) throw Error("graph.iterations", "max_iter must be at least 1");
+    const std::uint32_t n = g.nodes();
+    if (seedWeights.size() != n) throw Error("graph.size", "seed_weights must match the number of nodes");
+    if (n == 0) return {};
+
+    double maxSeed = 0.0;
+    for (double w : seedWeights) {
+        if (!(w >= 0.0) || !std::isfinite(w)) throw Error("graph.seed", "seed weights must be finite and non-negative");
+        if (w > maxSeed) maxSeed = w;
+    }
+    if (!(maxSeed > 0.0)) throw Error("graph.seed", "seed weights must have a positive sum");
+    double scaledSum = 0.0;
+    for (double w : seedWeights) scaledSum += w / maxSeed;
+    std::vector<double> teleport(n);
+    for (std::uint32_t v = 0; v < n; ++v) teleport[v] = (seedWeights[v] / maxSeed) / scaledSum;
+
+    constexpr std::uint32_t kChunk = 256;
+    const std::size_t blocks = (static_cast<std::size_t>(n) + kChunk - 1) / kChunk;
+    std::vector<double> out(n, 0.0);
+    parallel(blocks, threads, [&](std::size_t b) {
+        const std::uint32_t begin = static_cast<std::uint32_t>(b * kChunk);
+        const std::uint32_t end = std::min<std::uint32_t>(n, begin + kChunk);
+        for (std::uint32_t v = begin; v < end; ++v) {
+            double s = 0.0;
+            for (std::uint32_t e = g.offsets[v]; e < g.offsets[v + 1]; ++e) s += g.weights[e];
+            out[v] = s;
+        }
+    });
+
+    // Pull formulation over transposed CSR: each node sums its incoming edges in fixed ascending source order,
+    // independent of thread scheduling (CHORA-INV-01).
+    const Csr in = transpose(g);
+    std::vector<double> rank = teleport;
+    std::vector<double> next(n, 0.0);
+    for (std::uint32_t round = 0; round < maxIter; ++round) {
+        double idle = 0.0;
+        for (std::uint32_t v = 0; v < n; ++v)
+            if (!(out[v] > 0.0)) idle += rank[v];
+        parallel(blocks, threads, [&](std::size_t b) {
+            const std::uint32_t begin = static_cast<std::uint32_t>(b * kChunk);
+            const std::uint32_t end = std::min<std::uint32_t>(n, begin + kChunk);
+            for (std::uint32_t u = begin; u < end; ++u) {
+                double acc = 0.0;
+                for (std::uint32_t e = in.offsets[u]; e < in.offsets[u + 1]; ++e) {
+                    const std::uint32_t src = in.targets[e];
+                    if (out[src] > 0.0) acc += rank[src] * (in.weights[e] / out[src]);
+                }
+                next[u] = (1.0 - alpha) * teleport[u] + alpha * (acc + idle * teleport[u]);
+            }
+        });
+        double sum = 0.0;
+        for (std::uint32_t u = 0; u < n; ++u) sum += next[u];
+        double change = 0.0;
+        for (std::uint32_t u = 0; u < n; ++u) {
+            next[u] /= sum;
+            change += std::abs(next[u] - rank[u]);
+        }
+        rank.swap(next);
+        if (change < tol) break;
+    }
+    return rank;
+}
+
 // Brandes (2001). Blocks of start nodes are summed up in order, whatever thread did them.
 std::vector<double> betweenness(const Csr& g, std::uint32_t samples, std::uint64_t seed, int threads) {
     const std::uint32_t n = g.nodes();
@@ -372,6 +439,66 @@ std::vector<std::uint32_t> neighborhood(const Csr& both, std::uint32_t node, std
     }
     if (out.size() > limit) out.resize(std::max<std::uint32_t>(1, limit));
     return out;
+}
+
+Subgraph extractSubgraph(const Csr& g, const std::vector<std::uint32_t>& nodes) {
+    const std::uint32_t n = g.nodes();
+    Index keep = nodes;
+    for (std::uint32_t v : keep)
+        if (v >= n) throw Error("graph.node", "there is no node " + std::to_string(v));
+    std::sort(keep.begin(), keep.end());
+    keep.erase(std::unique(keep.begin(), keep.end()), keep.end());
+
+    Subgraph out;
+    out.originalNodes = std::move(keep);
+    const auto k = static_cast<std::uint32_t>(out.originalNodes.size());
+    if (k == 0) return out;
+
+    Index remap(n, kNone);
+    for (std::uint32_t i = 0; i < k; ++i) remap[out.originalNodes[i]] = i;
+
+    if (!g.ids.empty()) {
+        out.graph.ids.reserve(k);
+        for (std::uint32_t orig : out.originalNodes) out.graph.ids.push_back(g.ids[orig]);
+    }
+    if (!g.names.empty()) {
+        out.graph.names.reserve(k);
+        for (std::uint32_t orig : out.originalNodes) out.graph.names.push_back(g.names[orig]);
+    }
+
+    out.graph.offsets.reserve(static_cast<std::size_t>(k) + 1);
+    for (std::uint32_t i = 0; i < k; ++i) {
+        const std::uint32_t orig = out.originalNodes[i];
+        for (std::uint32_t e = g.offsets[orig]; e < g.offsets[orig + 1]; ++e) {
+            const std::uint32_t mapped = remap[g.targets[e]];
+            if (mapped == kNone) continue;
+            out.graph.targets.push_back(mapped);
+            out.graph.rows.push_back(g.rows[e]);
+            out.graph.weights.push_back(g.weights[e]);
+            out.originalEdges.push_back(e);
+        }
+        out.graph.offsets.push_back(static_cast<std::uint32_t>(out.graph.targets.size()));
+    }
+    return out;
+}
+
+Subgraph extractSubgraph(const Csr& g, const std::vector<double>& scores, std::uint32_t topK, double minScore) {
+    const std::uint32_t n = g.nodes();
+    if (scores.size() != n) throw Error("graph.size", "scores must match the number of nodes");
+    if (!std::isfinite(minScore)) throw Error("graph.score", "min_score must be finite");
+    Index candidates;
+    candidates.reserve(n);
+    for (std::uint32_t v = 0; v < n; ++v) {
+        if (!std::isfinite(scores[v])) throw Error("graph.score", "scores must be finite");
+        if (scores[v] >= minScore) candidates.push_back(v);
+    }
+    if (topK == 0 || candidates.empty()) return Subgraph{};
+    if (candidates.size() > topK) {
+        const auto cmp = [&](std::uint32_t a, std::uint32_t b) { return scores[a] != scores[b] ? scores[a] > scores[b] : a < b; };
+        std::partial_sort(candidates.begin(), candidates.begin() + topK, candidates.end(), cmp);
+        candidates.resize(topK);
+    }
+    return extractSubgraph(g, candidates);
 }
 
 } // namespace chora::graph

@@ -151,6 +151,13 @@ void graphTarget(const std::uint8_t* data, std::size_t size) {
     const auto parts = graph::components(g);
     graph::cuts(g);
     graph::pagerank(g);
+    if (g.nodes() > 0) {
+        std::vector<double> seeds(g.nodes(), 0.0);
+        seeds[0] = 1.0;
+        const auto ppr = graph::personalizedPageRank(g, seeds);
+        const auto sub = graph::extractSubgraph(g, ppr, std::min<std::uint32_t>(g.nodes(), 4));
+        if (sub.graph.nodes() != sub.originalNodes.size()) throw std::logic_error("subgraph node count mismatch");
+    }
     graph::betweenness(g);
     const auto of = graph::communities(g).of;
     for (std::uint32_t v = 0; v < g.nodes(); ++v)

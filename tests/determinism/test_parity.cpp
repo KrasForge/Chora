@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 
@@ -137,7 +138,38 @@ void graphs(std::ostream& out) {
         put(d == 2 ? "layout2" : "layout3", graph::layoutGraph(g, o).positions);
     }
     put("communities", graph::communities(g).of);
-    put("pagerank", graph::pagerank(g));
+    const auto pr = graph::pagerank(g);
+    put("pagerank", pr);
+    std::vector<double> seeds(n, 0.0);
+    seeds[0] = 3.0;
+    seeds[77] = 1.0;
+    seeds[2500] = 0.5;
+    const auto ppr1 = graph::personalizedPageRank(g, seeds, 0.85, 1e-7, 200, 1);
+    const auto ppr8 = graph::personalizedPageRank(g, seeds, 0.85, 1e-7, 200, 8);
+    CHECK(ppr1.size() == n && ppr8.size() == n);
+    CHECK(std::memcmp(ppr1.data(), ppr8.data(), n * sizeof(double)) == 0);
+    const auto pprUniform1 = graph::personalizedPageRank(g, std::vector<double>(n, 1.0), 0.85, 1e-12, 200, 1);
+    const auto pprUniform8 = graph::personalizedPageRank(g, std::vector<double>(n, 1.0), 0.85, 1e-12, 200, 8);
+    CHECK(std::memcmp(pprUniform1.data(), pprUniform8.data(), n * sizeof(double)) == 0);
+    double maxDiff = 0.0, l1Diff = 0.0;
+    for (std::uint32_t v = 0; v < n; ++v) {
+        const double d = std::abs(pprUniform1[v] - pr[v]);
+        maxDiff = std::max(maxDiff, d);
+        l1Diff += d;
+    }
+    CHECK(maxDiff < 1e-12 && l1Diff < 1e-12);
+    const graph::Subgraph sub = graph::extractSubgraph(g, ppr1, 100);
+    CHECK(sub.graph.nodes() == 100 && sub.originalNodes.size() == 100 && sub.originalEdges.size() == sub.graph.edges());
+    for (std::uint32_t i = 0; i < sub.graph.nodes(); ++i) {
+        const std::uint32_t u = sub.originalNodes[i];
+        for (std::uint32_t e = sub.graph.offsets[i]; e < sub.graph.offsets[i + 1]; ++e) {
+            const std::uint32_t origE = sub.originalEdges[e];
+            CHECK(origE >= g.offsets[u] && origE < g.offsets[u + 1]);
+            CHECK(sub.originalNodes[sub.graph.targets[e]] == g.targets[origE]);
+            CHECK(sub.graph.weights[e] == g.weights[origE] && sub.graph.rows[e] == g.rows[origE]);
+        }
+    }
+    put("ppr", ppr1);
     put("betweenness", graph::betweenness(g, 100, 1));
     put("epidemic", graph::epidemic(g, {0, 77}, 0.2, 0.3, 40, 5).infected);
     std::vector<double> amount(n);

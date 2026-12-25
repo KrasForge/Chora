@@ -1,4 +1,4 @@
-"""The six tools over a real MCP connection."""
+"""The seven tools over a real MCP connection."""
 
 import json
 import os
@@ -20,7 +20,7 @@ from chora.workspace import LIMIT, Workspace, split
 
 EXAMPLES = Path(__file__).parents[2] / "examples"
 SPEC = {"schema": "chora.sweep-v2", "seeds": {"first": 0, "count": 300}, "window": 60}
-TOOLS = ["chora_validate_model", "chora_run_sweep", "chora_rewind_inspect", "chora_layout_graph", "chora_solve_field", "chora_render_frame"]
+TOOLS = ["chora_validate_model", "chora_run_sweep", "chora_rewind_inspect", "chora_layout_graph", "chora_solve_field", "chora_render_frame", "personalized_pagerank"]
 
 
 def has_egl() -> bool:
@@ -360,25 +360,37 @@ def test_nobody_gets_in_without_certificate_and_token(root, certificates, tmp_pa
     import ssl
 
     tokens = tmp_path / "tokens.json"
-    use, other = "u" * 40, "v" * 40
-    tokens.write_text(json.dumps({use: {"client_id": "techne", "scopes": ["chora:use"]}, other: {"client_id": "praxis", "scopes": ["chora:validate"]}}))
+    use, read_only, other = "u" * 40, "r" * 40, "v" * 40
+    tokens.write_text(
+        json.dumps(
+            {
+                use: {"client_id": "techne", "scopes": ["chora:use"]},
+                read_only: {"client_id": "noesis", "scopes": ["chora:read"]},
+                other: {"client_id": "praxis", "scopes": ["chora:validate"]},
+            }
+        )
+    )
     tokens.chmod(0o600)
     files = [f"--tls-{o}={certificates / f}" for o, f in (("cert", "server.crt"), ("key", "server.key"), ("client-ca", "ca.crt"))]
     process, port = start(root, f"--tokens={tokens}", *files)
 
-    def status(token, certificate=True):
+    def status(token, certificate=True, payload=None, path="/mcp"):
         context = ssl.create_default_context(cafile=str(certificates / "ca.crt"))
         if certificate:
             context.load_cert_chain(certificates / "client.crt", certificates / "client.key")
         connection = http.client.HTTPSConnection("127.0.0.1", port, context=context, timeout=10)
-        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        body = json.dumps(payload or {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"} | ({"Authorization": f"Bearer {token}"} if token else {})
-        connection.request("POST", "/mcp", body, headers)
+        connection.request("POST", path, body, headers)
         return connection.getresponse().status
 
     try:
         assert status(None) == status("w" * 40) == 401 and status(other) == 403
         assert status(use) not in (401, 403)
+        assert status(read_only) not in (401, 403)
+        assert status(read_only, payload={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "personalized_pagerank", "arguments": {}}}) not in (401, 403)
+        assert status(read_only, payload={"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "chora_run_sweep", "arguments": {}}}) == 403
+        assert status(read_only, path="/v1/validate") == 403
         with pytest.raises((ssl.SSLError, ConnectionError, http.client.RemoteDisconnected)):
             status(use, certificate=False)
         tokens.write_text("broken")
@@ -386,6 +398,100 @@ def test_nobody_gets_in_without_certificate_and_token(root, certificates, tmp_pa
     finally:
         process.terminate()
         process.wait(10)
+
+
+def test_personalized_pagerank_tool(server, root):
+    from chora import _engine
+
+    # Build a graph with two dense triangles joined by a single bridge edge (b -> c):
+    # triangle 1: a-b-e, triangle 2: c-d-f, bridge b->c => articulation nodes are b and c, bridge edge count is 1.
+    edges_data = [
+        ("a", "b", 1.0), ("b", "a", 1.0),
+        ("b", "e", 1.0), ("e", "b", 1.0),
+        ("e", "a", 1.0), ("a", "e", 1.0),
+        ("b", "c", 1.0),
+        ("c", "d", 1.0), ("d", "c", 1.0),
+        ("d", "f", 1.0), ("f", "d", 1.0),
+        ("f", "c", 1.0), ("c", "f", 1.0),
+    ]
+    kg_table = pa.table(
+        {
+            "source": [s for s, _, _ in edges_data],
+            "target": [t for _, t, _ in edges_data],
+            "weight": [w for _, _, w in edges_data],
+        }
+    )
+    table.write(root / "kg_edges.arrow", kg_table)
+
+    async def script(_, call):
+        res = await call("personalized_pagerank", arrow_edges_uri="kg_edges.arrow", seed_weights={"a": 1.0}, alpha=0.85, tol=1e-12)
+        assert res["ok"] is True
+        assert res["nodes"] == 6 and res["edges"] == 13
+        assert res["clusters"] == 2 and res["modularity"] > 0.3
+        assert res["cut_node_count"] == 2 and set(res["cut_nodes"]) == {"b", "c"}
+        assert res["cut_edge_count"] == 1
+        assert res["top_nodes"][0]["id"] == "a"
+
+        # Verify CHORAVP1 viewport buffer header and sections.
+        vp_bytes = stored(root, res["viewport"]).read_bytes()
+        assert vp_bytes[:8] == b"CHORAVP1"
+        sections = _engine.check_viewport(vp_bytes)
+        assert sections == [("node.position", 6), ("node.size", 6), ("node.cluster", 6), ("edge.nodes", 13)]
+
+        # Verify Arrow table artifact holds full PPR scores, clusters, and cut flags.
+        out_tbl = table.read(stored(root, res["table"]))
+        assert {"id", "score", "cluster", "is_cut_node", "x", "y"}.issubset(out_tbl.column_names)
+        assert abs(sum(out_tbl["score"].to_pylist()) - 1.0) < 1e-12
+
+        # Parquet edge table with uniform seed_weights matches standard pagerank within 1e-12.
+        import pyarrow.parquet as pq
+
+        pq.write_table(kg_table, root / "kg_edges.parquet")
+        uniform_res = await call("personalized_pagerank", arrow_edges_uri="kg_edges.parquet", seed_weights=[1.0] * 6, alpha=0.85, tol=1e-12, include_viewport=False)
+        assert uniform_res["ok"] is True
+        laid_kg = await call("chora_layout_graph", arrow_edges_uri="kg_edges.parquet")
+        ppr_scores = table.read(stored(root, uniform_res["table"]))["score"].to_numpy()
+        pr_scores = table.read(stored(root, laid_kg["table"]))["pagerank"].to_numpy()
+        assert float(np.abs(ppr_scores - pr_scores).max()) < 1e-12
+
+        # Determinism across repeated calls.
+        again = await call("personalized_pagerank", arrow_edges_uri="kg_edges.arrow", seed_weights={"a": 1.0}, alpha=0.85, tol=1e-12)
+        assert again["scores_sha256"] == res["scores_sha256"]
+        assert again["position_sha256"] == res["position_sha256"]
+
+        # Dense list seed_weights + top_k bounded subgraph + include_viewport=False.
+        bounded = await call(
+            "personalized_pagerank",
+            arrow_edges_uri="kg_edges.arrow",
+            seed_weights=[1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            top_k=3,
+            include_viewport=False,
+        )
+        assert bounded["ok"] is True and bounded["subgraph_nodes"] == 3 and "viewport" not in bounded
+        assert table.read(stored(root, bounded["table"])).num_rows == 3
+
+        # top_k with viewport builds a bounded CHORAVP1 buffer.
+        bounded_vp = await call("personalized_pagerank", arrow_edges_uri="kg_edges.arrow", seed_weights={"a": 1.0}, top_k=3, include_viewport=True)
+        vp3 = stored(root, bounded_vp["viewport"]).read_bytes()
+        assert vp3[:8] == b"CHORAVP1"
+        assert _engine.check_viewport(vp3)[0] == ("node.position", 3)
+
+        # Invalid seed rejections.
+        for bad_args, expected_code in (
+            ({"seed_weights": {"a": -1.0}}, "graph.seed"),
+            ({"seed_weights": {"a": 0.0}}, "graph.seed"),
+            ({"seed_weights": {"missing_node": 1.0}}, "graph.seed"),
+            ({"seed_weights": {}}, "graph.seed"),
+            ({"seed_weights": [0.0] * 6}, "graph.seed"),
+            ({"seed_weights": [1.0, 0.0]}, "graph.size"),
+            ({"seed_weights": {"a": 1.0}, "alpha": 1.0}, "graph.damping"),
+            ({"seed_weights": {"a": 1.0}, "tol": 0.0}, "graph.tolerance"),
+            ({"seed_weights": {"a": 1.0}, "top_k": 0}, "request.invalid"),
+        ):
+            bad = await call("personalized_pagerank", arrow_edges_uri="kg_edges.arrow", **bad_args)
+            assert bad["ok"] is False and bad["approved"] is False and bad["error"] == expected_code, (bad_args, bad)
+
+    in_session(server, script)
 
 
 def test_an_open_server_stays_on_this_machine(root):

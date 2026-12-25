@@ -153,6 +153,28 @@ EMSCRIPTEN_KEEPALIVE int chora_graph_near(int h, std::uint32_t node, std::uint32
         return static_cast<int>(numbers.size());
     });
 }
+EMSCRIPTEN_KEEPALIVE int chora_graph_ppr(int h, const double* seedWeights, std::uint32_t count, double alpha, double tol, std::uint32_t maxIter) { // doubles: PPR scores
+    return guarded([&] {
+        if (count && !seedWeights) throw Error("graph.seed", "seed_weights is missing");
+        const std::vector<double> seeds(seedWeights, seedWeights + count);
+        doubles = graph::personalizedPageRank(find(graphs, h).csr, seeds, alpha, tol, maxIter, 1);
+        return static_cast<int>(doubles.size());
+    });
+}
+EMSCRIPTEN_KEEPALIVE int chora_graph_subgraph(int h, const std::uint32_t* nodeList, std::uint32_t count) { // returns new graph handle; numbers: original node indices; text: {"nodes","edges"}
+    return guarded([&] {
+        if (count && !nodeList) throw Error("graph.node", "node list is missing");
+        const std::vector<std::uint32_t> keep(nodeList, nodeList + count);
+        graph::Subgraph sub = graph::extractSubgraph(find(graphs, h).csr, keep);
+        auto g = std::make_unique<Graph>();
+        g->csr = std::move(sub.graph);
+        g->both = graph::undirected(g->csr);
+        numbers = std::move(sub.originalNodes);
+        answer = "{\"nodes\":" + std::to_string(g->csr.nodes()) + ",\"edges\":" + std::to_string(g->csr.edges()) + "}";
+        graphs[next] = std::move(g);
+        return next++;
+    });
+}
 EMSCRIPTEN_KEEPALIVE void chora_graph_close(int h) { graphs.erase(h); }
 
 // Opens a chora.model-v2. `parameters` is a JSON object with other values for some of them. Returns a handle.

@@ -47,6 +47,8 @@ export class Kernel {
   layout(graph: number, nodes: number, iterations?: number, seed?: number): { converged: boolean; positions: Float32Array };
   clusters(graph: number, nodes: number): { count: number; of: Uint32Array };
   near(graph: number, node: number, hops?: number, limit?: number): Uint32Array;
+  personalizedPageRank(graph: number, seedWeights: ArrayLike<number>, alpha?: number, tol?: number, maxIter?: number): Float64Array;
+  extractSubgraph(graph: number, nodes: ArrayLike<number>): { graph: number; nodes: number; edges: number; originalNodes: Uint32Array };
   closeGraph(graph: number): void;
   openRun(model: object | string, options?: RunOptions): number;
   about(run: number): RunAbout;

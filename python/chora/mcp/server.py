@@ -1,4 +1,4 @@
-"""MCP server with six tools. Each call runs in its own process, inside one workspace folder. Other machines
+"""MCP server with seven tools. Each call runs in its own process, inside one workspace folder. Other machines
 get in only with mutual TLS and a token."""
 
 import asyncio
@@ -93,6 +93,32 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | Non
         chora_solve_field: slice, slice-x, slice-y, slice-z, slice-z=3. For canvas files of chora_layout_graph:
         graph or cluster=3."""
         return await call("render_frame", trace_or_graph_uri=trace_or_graph_uri, tick=tick, camera_preset=camera_preset)
+
+    @server.tool(structured_output=False)
+    async def personalized_pagerank(
+        arrow_edges_uri: str,
+        seed_weights: dict[str, float] | list[float],
+        alpha: float = 0.85,
+        tol: float = 1e-7,
+        max_iter: int = 200,
+        top_k: int | None = None,
+        include_viewport: bool = True,
+        filter_expr: str | None = None,
+    ) -> str:
+        """Run deterministic Personalized PageRank over a Parquet or Arrow edge table with seed_weights
+        (a mapping from node ID to weight, or a dense weight list). Returns PPR scores, Louvain communities,
+        articulation cuts, an Arrow table artifact, and an optional CHORAVP1 viewport buffer."""
+        return await call(
+            "personalized_pagerank",
+            arrow_edges_uri=arrow_edges_uri,
+            seed_weights=seed_weights,
+            alpha=alpha,
+            tol=tol,
+            max_iter=max_iter,
+            top_k=top_k,
+            include_viewport=include_viewport,
+            filter_expr=filter_expr,
+        )
 
     @server.custom_route("/healthz", methods=["GET"])
     async def health(_: Any) -> Any:
