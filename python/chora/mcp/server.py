@@ -10,11 +10,13 @@ from typing import Any
 
 import anyio
 from mcp.server import MCPServer
+from mcp.types import CallToolResult, TextContent
 
 from chora import gate, jobs
 from chora.canonical import dumps
 from chora.errors import ChoraError
 from chora.keys import load_trusted
+from chora.mcp.tracing import HttpMcpTracingMiddleware, McpTracingMiddleware, SpanExporter, build_default_exporter
 from chora.service import signing_key
 from chora.sweep import memory_limit
 from chora.workspace import LIMIT, Workspace
@@ -34,24 +36,38 @@ def failure(code: str, detail: str) -> str:
     return text if len(text.encode()) < LIMIT else dumps({"ok": False, "approved": False, "error": code[:100], "detail": "the message was too long"})
 
 
-def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | None = None) -> MCPServer:
+def _tool_error(code: str, detail: str) -> CallToolResult:
+    """Wrap semantic tool errors as MCP ``isError: true`` results."""
+    return CallToolResult(content=[TextContent(type="text", text=failure(code, detail))], is_error=True)
+
+
+def make_server(
+    root: Path,
+    timeout: float = jobs.TIMEOUT_S,
+    trusted: Path | None = None,
+    *,
+    exporter: SpanExporter | None = None,
+    custody_class: str | None = None,
+) -> MCPServer:
     ws = Workspace(root)
     server = MCPServer("chora", instructions=INSTRUCTIONS)
+    tracing = McpTracingMiddleware(exporter=exporter, default_custody=custody_class)
+    server.middleware[:] = [tracing, *(m for m in server.middleware if type(m).__name__ != "OpenTelemetryMiddleware")]
     slots = anyio.Semaphore(max(1, memory_limit() >> 30))  # jobs at once, each with a GiB to plan for
 
-    async def call(operation: str, **arguments: Any) -> str:
+    async def call(operation: str, **arguments: Any) -> str | CallToolResult:
         given = {k: v for k, v in arguments.items() if v is not None}
         try:
             async with slots:
                 text = await jobs.run(ws.root, operation, given, timeout)
         except ChoraError as exc:
-            return failure(exc.code, exc.detail)
+            return _tool_error(exc.code, exc.detail)
         except Exception as exc:  # noqa: BLE001
-            return failure("internal", f"unexpected {type(exc).__name__}")
-        return text if len(text.encode()) < LIMIT else failure("internal", "the answer was too long")
+            return _tool_error("internal", f"unexpected {type(exc).__name__}")
+        return text if len(text.encode()) < LIMIT else _tool_error("internal", "the answer was too long")
 
     @server.tool(structured_output=False)
-    async def chora_validate_model(model_uri: str | dict[str, Any], changes: dict[str, Any] | None = None) -> str:
+    async def chora_validate_model(model_uri: str | dict[str, Any], changes: dict[str, Any] | None = None) -> str | CallToolResult:
         """Check a model before running it: units, names, ledgers that conserve, and whether the step dt is small
         enough. model_uri is a chora.model-v2, a drawing (chora.sketch-v1), a worker pool (chora.workers-v1) or a
         lending market (chora.market-v1), as a URI or the object itself. changes is merged into it, such as
@@ -59,7 +75,7 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | Non
         return await call("validate_model", model_uri=model_uri, changes=changes)
 
     @server.tool(structured_output=False)
-    async def chora_run_sweep(model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, changes: dict[str, Any] | None = None) -> str:
+    async def chora_run_sweep(model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, changes: dict[str, Any] | None = None) -> str | CallToolResult:
         """Run a model for many seeds and parameter values. sweep_spec is the path of a chora.sweep-v2 file or
         the object itself; leave it out for a worker pool or a market. Returns the survival rate, the worst margin,
         failing runs and why the first one failed. A failure also leaves a card for a person. changes
@@ -67,27 +83,27 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | Non
         return await call("run_sweep", model_uri=model_uri, sweep_spec=sweep_spec, changes=changes, key=signing_key())
 
     @server.tool(structured_output=False)
-    async def chora_rewind_inspect(trace_uri: str, target_tick: int, window: int = 20, watch_vars: list[str] | None = None) -> str:
+    async def chora_rewind_inspect(trace_uri: str, target_tick: int, window: int = 20, watch_vars: list[str] | None = None) -> str | CallToolResult:
         """The state at one tick: values, derivatives, and what changed most in the ticks of the window before
         it. trace_uri is a run, a model (with #seed=…) or a trace file."""
         return await call("rewind_inspect", trace_uri=trace_uri, target_tick=target_tick, window=window, watch_vars=watch_vars)
 
     @server.tool(structured_output=False)
-    async def chora_layout_graph(arrow_edges_uri: str, algorithm: str = "force", filter_expr: str | None = None) -> str:
+    async def chora_layout_graph(arrow_edges_uri: str, algorithm: str = "force", filter_expr: str | None = None) -> str | CallToolResult:
         """Place the nodes of a graph and find clusters and cut points. The Parquet or Arrow file has the columns
         source and target, and optionally weight. algorithm is force or force3d; filter_expr is a condition on
         the columns, such as "time >= 100 and weight > 2"."""
         return await call("layout_graph", arrow_edges_uri=arrow_edges_uri, algorithm=algorithm, filter_expr=filter_expr)
 
     @server.tool(structured_output=False)
-    async def chora_solve_field(geometry_uri: str, boundary_spec: str | dict[str, Any] | None = None, solver_kind: str | None = None) -> str:
+    async def chora_solve_field(geometry_uri: str, boundary_spec: str | dict[str, Any] | None = None, solver_kind: str | None = None) -> str | CallToolResult:
         """Heat (pcg_heat) or sound (fdtd_wave), with peaks against limits. geometry_uri is a chora.field-v1 or
         chora.board-v1 file, or a STEP assembly. boundary_spec replaces air, sides, parts and the like; for a
         STEP file it is the rest of chora.board-v1."""
         return await call("solve_field", geometry_uri=geometry_uri, boundary_spec=boundary_spec, solver_kind=solver_kind)
 
     @server.tool(structured_output=False)
-    async def chora_render_frame(trace_or_graph_uri: str, tick: int | None = None, camera_preset: str = "auto") -> str:
+    async def chora_render_frame(trace_or_graph_uri: str, tick: int | None = None, camera_preset: str = "auto") -> str | CallToolResult:
         """Draw a PNG. camera_preset for runs and traces: timeline, timeline:a,b or phase:x,y. For models also
         bifurcation:parameter=low..high,value (tick: how many ticks to skip first). For grids of
         chora_solve_field: slice, slice-x, slice-y, slice-z, slice-z=3. For canvas files of chora_layout_graph:
@@ -104,7 +120,7 @@ def make_server(root: Path, timeout: float = jobs.TIMEOUT_S, trusted: Path | Non
         top_k: int | None = None,
         include_viewport: bool = True,
         filter_expr: str | None = None,
-    ) -> str:
+    ) -> str | CallToolResult:
         """Run deterministic Personalized PageRank over a Parquet or Arrow edge table with seed_weights
         (a mapping from node ID to weight, or a dense weight list). Returns PPR scores, Louvain communities,
         articulation cuts, an Arrow table artifact, and an optional CHORAVP1 viewport buffer."""
@@ -162,21 +178,48 @@ def _loopback(host: str) -> bool:
         return False
 
 
-def serve(root: Path, host: str = HOST, port: int = PORT, *, tokens: Path | None = None, tls: Tls | None = None, health_port: int | None = None, timeout: float = jobs.TIMEOUT_S, trusted: Path | None = None) -> None:
+def make_http_app(
+    root: Path,
+    *,
+    host: str = HOST,
+    timeout: float = jobs.TIMEOUT_S,
+    trusted: Path | None = None,
+    tokens: Path | None = None,
+    exporter: SpanExporter | None = None,
+    custody_class: str | None = None,
+) -> Any:
+    from chora.mcp.access import Guard
+
+    resolved_exporter = exporter if exporter is not None else build_default_exporter()
+    app: Any = make_server(root, timeout, trusted, exporter=resolved_exporter, custody_class=custody_class).streamable_http_app(host=host)
+    if tokens:
+        app = Guard(app, tokens)
+    return HttpMcpTracingMiddleware(app, exporter=resolved_exporter, default_custody=custody_class)
+
+
+def serve(
+    root: Path,
+    host: str = HOST,
+    port: int = PORT,
+    *,
+    tokens: Path | None = None,
+    tls: Tls | None = None,
+    health_port: int | None = None,
+    timeout: float = jobs.TIMEOUT_S,
+    trusted: Path | None = None,
+    exporter: SpanExporter | None = None,
+    custody_class: str | None = None,
+) -> None:
     import uvicorn
     from starlette.applications import Starlette
     from starlette.responses import PlainTextResponse
     from starlette.routing import Route
 
-    from chora.mcp.access import Guard
-
     if not _loopback(host) and not (tokens and tls):
         raise ChoraError("serve.open", "beyond localhost the server needs --tokens and the three --tls options")
     if trusted:
         load_trusted(trusted)
-    app: Any = make_server(root, timeout, trusted).streamable_http_app(host=host)
-    if tokens:
-        app = Guard(app, tokens)
+    app: Any = make_http_app(root, host=host, timeout=timeout, trusted=trusted, tokens=tokens, exporter=exporter, custody_class=custody_class)
     secure: dict[str, Any] = {}
     if tls:
         secure = {"ssl_certfile": tls.cert, "ssl_keyfile": tls.key, "ssl_ca_certs": str(tls.client_ca), "ssl_cert_reqs": ssl.CERT_REQUIRED}
