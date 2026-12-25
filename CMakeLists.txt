@@ -36,10 +36,34 @@ if(EMSCRIPTEN)
     target_link_options(chora_flags INTERFACE -fwasm-exceptions)
 endif()
 
+# ADR-0017 CHORA-230: Pure zero-I/O C++17 math/VM/stepper/sampler/CSR core (libchora_core.a).
+# Strictly compiled with -ffp-contract=off -fno-fast-math -fno-associative-math and zero forbidden headers.
+set(CHORA_PURE_CORE_SOURCES
+    src/core/version.cpp
+    src/core/provenance.cpp
+    src/core/vm/fixed.cpp
+    src/core/vm/vm.cpp
+    src/core/steppers/des_calendar.cpp
+    src/core/steppers/discrete.cpp
+    src/core/steppers/ode_hybrid.cpp
+    src/core/sweep/philox.cpp
+    src/core/sweep/samplers.cpp
+    src/core/sweep/reduce.cpp
+    src/core/csr/choravp1.cpp
+    src/core/csr/csr_kernel.cpp
+)
+add_library(chora_core_pure_objects OBJECT ${CHORA_PURE_CORE_SOURCES})
+target_link_libraries(chora_core_pure_objects PUBLIC chora_flags)
+target_compile_definitions(chora_core_pure_objects PRIVATE CHORA_VERSION="${PROJECT_VERSION}")
+set_target_properties(chora_core_pure_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+add_library(chora_core_pure STATIC $<TARGET_OBJECTS:chora_core_pure_objects>)
+set_target_properties(chora_core_pure PROPERTIES OUTPUT_NAME chora_core)
+target_link_libraries(chora_core_pure PUBLIC chora_flags)
+
 # The simulator. It links no windowing or GPU library (CHORA-INV-02), which a test checks.
 find_package(Threads REQUIRED)
-set(CHORA_CORE_SOURCES
-    src/core/version.cpp
+set(CHORA_ENGINE_SOURCES
     src/dynamics/expr.cpp
     src/dynamics/model.cpp
     src/dynamics/simulator.cpp
@@ -56,19 +80,27 @@ set(CHORA_CORE_SOURCES
     src/io/viewport.cpp
     src/sketch/sketch.cpp
 )
+set(CHORA_CORE_SOURCES ${CHORA_PURE_CORE_SOURCES} ${CHORA_ENGINE_SOURCES})
 list(TRANSFORM CHORA_CORE_SOURCES PREPEND "${CMAKE_SOURCE_DIR}/" OUTPUT_VARIABLE CHORA_CORE_SOURCES_ABS)
-add_library(chora_core_objects OBJECT ${CHORA_CORE_SOURCES})
+add_library(chora_core_objects OBJECT ${CHORA_ENGINE_SOURCES})
 target_link_libraries(chora_core_objects PUBLIC chora_flags Threads::Threads)
 target_compile_definitions(chora_core_objects PRIVATE CHORA_VERSION="${PROJECT_VERSION}")
 set_target_properties(chora_core_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
-add_library(chora_core_static STATIC $<TARGET_OBJECTS:chora_core_objects>)
+
+add_library(chora_core_static STATIC $<TARGET_OBJECTS:chora_core_pure_objects> $<TARGET_OBJECTS:chora_core_objects>)
 target_link_libraries(chora_core_static PUBLIC chora_flags Threads::Threads)
 if(NOT WIN32 AND NOT EMSCRIPTEN)
-    add_library(chora_core SHARED $<TARGET_OBJECTS:chora_core_objects>)
+    add_library(chora_core SHARED $<TARGET_OBJECTS:chora_core_pure_objects> $<TARGET_OBJECTS:chora_core_objects>)
     target_link_libraries(chora_core PUBLIC chora_flags Threads::Threads)
 endif()
+
+# ADR-0017 outer shell (CLI JSON/I/O adapter) isolated outside src/core/.
+add_library(chora_shell STATIC src/shell/kernel_cli.cpp)
+target_link_libraries(chora_shell PUBLIC chora_core_static)
+set_target_properties(chora_shell PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 add_executable(chora-cli src/cli/main.cpp)
-target_link_libraries(chora-cli PRIVATE chora_core_static)
+target_link_libraries(chora-cli PRIVATE chora_shell chora_core_static)
 
 if(CHORA_BUILD_GL AND NOT EMSCRIPTEN)
     add_library(chora_gl STATIC src/render_gl/draw.cpp src/render_gl/egl.cpp src/render_gl/png.cpp)

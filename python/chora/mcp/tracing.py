@@ -80,6 +80,8 @@ ALLOWED_ATTRIBUTES = frozenset(
         "aristoteles.praxis.node_id",
         "aristoteles.praxis.attempt_id",
         "aristoteles.techne.spill_bytes",
+        "aristoteles.oikos.flock_wait_ms",
+        "aristoteles.chora.lane",
     }
 )
 
@@ -133,7 +135,7 @@ class SpanRecord:
     end_time_ns: int
     status: str
     status_message: str
-    attributes: dict[str, str | int | bool]
+    attributes: dict[str, str | int | float | bool]
     kind: str = "SERVER"
 
     @property
@@ -172,6 +174,8 @@ class SpanRecord:
                 val: dict[str, Any] = {"boolValue": value}
             elif isinstance(value, int):
                 val = {"intValue": str(value)}
+            elif isinstance(value, float):
+                val = {"doubleValue": value}
             else:
                 val = {"stringValue": value}
             otlp_attrs.append({"key": key, "value": val})
@@ -461,9 +465,9 @@ def compute_artifact_sha256(
     return _sha256_bytes(b"")
 
 
-def sanitize_attributes(raw: Mapping[str, Any]) -> dict[str, str | int | bool]:
+def sanitize_attributes(raw: Mapping[str, Any]) -> dict[str, str | int | float | bool]:
     """Enforce ``OBS-INV-01`` strict attribute allowlisting and value validation."""
-    clean: dict[str, str | int | bool] = {}
+    clean: dict[str, str | int | float | bool] = {}
     for key, value in raw.items():
         if key in FORBIDDEN_CONTENT_ATTRIBUTES or key not in ALLOWED_ATTRIBUTES:
             continue
@@ -487,6 +491,12 @@ def sanitize_attributes(raw: Mapping[str, Any]) -> dict[str, str | int | bool]:
                 clean[key] = value
         elif key in ("http.response.status_code", "aristoteles.praxis.attempt_id", "aristoteles.techne.spill_bytes"):
             if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                clean[key] = value
+        elif key == "aristoteles.oikos.flock_wait_ms":
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+                clean[key] = float(value)
+        elif key == "aristoteles.chora.lane":
+            if isinstance(value, str) and value in ("fast", "heavy"):
                 clean[key] = value
         elif key in ("error.type", "rpc.response.status_code"):
             if isinstance(value, str) and _SAFE_ERROR_RE.fullmatch(value):
@@ -809,6 +819,15 @@ class McpTracingMiddleware(ServerMiddleware[Any]):
             _, _, text_payload = _extract_result_payload(result)
             if text_payload:
                 attrs["aristoteles.techne.spill_bytes"] = len(text_payload.encode("utf-8"))
+                try:
+                    parsed_payload = json.loads(text_payload)
+                except ValueError:
+                    parsed_payload = None
+                if isinstance(parsed_payload, Mapping):
+                    if isinstance(parsed_payload.get("flock_wait_ms"), (int, float)) and not isinstance(parsed_payload.get("flock_wait_ms"), bool):
+                        attrs["aristoteles.oikos.flock_wait_ms"] = float(parsed_payload["flock_wait_ms"])
+                    if parsed_payload.get("lane") in ("fast", "heavy"):
+                        attrs["aristoteles.chora.lane"] = str(parsed_payload["lane"])
 
             status = "ERROR" if outcome in ("tool_error", "protocol_error") else "OK"
             status_message = outcome if status == "ERROR" else ""

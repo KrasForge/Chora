@@ -172,7 +172,7 @@ def test_sign_rejects_non_utc_datetime(tmp_path):
     keys.new_key(tmp_path / "k.pem")
     key = keys.load_key(tmp_path / "k.pem")
     with pytest.raises(ChoraError, match=r"receipt\.signature"):
-        keys.sign({"a": 1}, key, signed_at=datetime(2026, 6, 15, 12, 0))  # noqa: DTZ001
+        keys.sign({"a": 1}, key, signed_at=datetime(2026, 6, 15, 12, 0))
     with pytest.raises(ChoraError, match=r"receipt\.signature"):
         keys.sign({"a": 1}, key, signed_at=datetime(2026, 6, 15, 12, 0, tzinfo=timezone(timedelta(hours=2))))
 

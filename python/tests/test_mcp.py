@@ -33,6 +33,7 @@ TOOLS = [
     "chora_mev_sweep",
     "chora_physics_sweep",
     "chora_life_sweep",
+    "chora_analyze_csr",
 ]
 
 

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.receipt-v1.json",
+  "title": "Chora ADR-0017 Cryptographic Simulation & CSR Kernel Receipt",
+  "description": "Sub-2 KiB deterministic execution receipt binding chora_binary_sha256, model_sha256, input_provenance_merkle_root, master_seed, and output_sha256.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "model_id",
+    "chora_binary_sha256",
+    "model_sha256",
+    "input_provenance_merkle_root",
+    "master_seed",
+    "output_sha256",
+    "trajectories_executed",
+    "violations_count"
+  ],
+  "properties": {
+    "schema": { "const": "chora.receipt-v1" },
+    "status": {
+      "enum": [
+        "verified_envelope",
+        "invariant_violated",
+        "needs_parameters",
+        "provenance_rejected",
+        "budget_exceeded"
+      ]
+    },
+    "model_id": { "type": "string", "minLength": 1 },
+    "chora_binary_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "model_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "input_provenance_merkle_root": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "master_seed": { "type": "integer", "minimum": 0 },
+    "output_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "trajectories_executed": { "type": "integer", "minimum": 0 },
+    "violations_count": { "type": "integer", "minimum": 0 },
+    "exploratory_assumptions": { "type": "boolean" },
+    "missing_parameters": { "type": "array", "items": { "type": "string" } },
+    "rejected_parameters": { "type": "array", "items": { "type": "string" } },
+    "lane": { "enum": ["fast", "heavy"] },
+    "flock_wait_ms": { "type": "number", "minimum": 0 },
+    "spill_uri": { "type": ["string", "null"] },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mean_margin": { "type": ["number", "null"] },
+        "min_margin": { "type": ["number", "null"] },
+        "max_margin": { "type": ["number", "null"] },
+        "quantiles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "p01": { "type": ["number", "null"] },
+            "p05": { "type": ["number", "null"] },
+            "p10": { "type": ["number", "null"] },
+            "p50": { "type": ["number", "null"] },
+            "p90": { "type": ["number", "null"] },
+            "p95": { "type": ["number", "null"] },
+            "p99": { "type": ["number", "null"] }
+          }
+        },
+        "var_95": { "type": ["number", "null"] },
+        "cvar_95": { "type": ["number", "null"] },
+        "var_99": { "type": ["number", "null"] },
+        "cvar_99": { "type": ["number", "null"] },
+        "state_means": {
+          "type": "object",
+          "additionalProperties": { "type": ["number", "null"] }
+        },
+        "final_state_exact": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "intervals": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": ["number", "null"] }
+          }
+        }
+      }
+    },
+    "min_violating_witness": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object" }
+      ]
+    }
+  }
+}

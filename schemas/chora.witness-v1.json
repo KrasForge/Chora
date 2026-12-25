@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://krasforge.github.io/chora/schemas/chora.witness-v1.json",
-  "title": "Chora deterministic sweep witness (Domain I MEV, Domain IV Multi-Physics, Domain VI Life OS)",
-  "description": "Deterministic witness emitted by chora.bridges.mev_sweep, chora.bridges.physics_sweep (ADR-0018), and chora.bridges.life_sweep (ADR-0019), carrying a canonical sha256 witness digest.",
+  "title": "Chora deterministic sweep witness (Domain I MEV, Domain IV Multi-Physics, Domain VI Life OS, ADR-0017 Kernel v1)",
+  "description": "Deterministic witness emitted by chora.bridges.mev_sweep, chora.bridges.physics_sweep (ADR-0018), chora.bridges.life_sweep (ADR-0019), and ADR-0017 chora.model-v1 kernel sweeps, carrying a canonical sha256 witness digest.",
   "type": "object",
   "if": {
     "properties": { "domain": { "const": "physics" } },
@@ -15,7 +15,14 @@
       "required": ["domain"]
     },
     "then": { "$ref": "#/$defs/life_witness" },
-    "else": { "$ref": "#/$defs/mev_witness" }
+    "else": {
+      "if": {
+        "properties": { "domain": { "const": "kernel_v1" } },
+        "required": ["domain"]
+      },
+      "then": { "$ref": "#/$defs/kernel_v1_witness" },
+      "else": { "$ref": "#/$defs/mev_witness" }
+    }
   },
   "$defs": {
     "mev_witness": {
@@ -309,6 +316,57 @@
             "p10_terminal_balance_units": { "type": "number" },
             "p50_terminal_balance_units": { "type": "number" },
             "pass_runway": { "type": "boolean" }
+          }
+        },
+        "witness_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "kernel_v1_witness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "domain",
+        "model_id",
+        "model_sha256",
+        "master_seed",
+        "trajectory_id",
+        "invariant_id",
+        "margin",
+        "parameter_point",
+        "ordered_events",
+        "witness_sha256"
+      ],
+      "properties": {
+        "schema": { "const": "chora.witness-v1" },
+        "domain": { "const": "kernel_v1" },
+        "model_id": { "type": "string", "minLength": 1 },
+        "model_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "master_seed": { "type": "integer", "minimum": 0 },
+        "trajectory_id": { "type": "integer", "minimum": 0 },
+        "invariant_id": { "type": "string" },
+        "margin": { "type": "number" },
+        "violation_step_or_time_ns": { "type": "integer", "minimum": 0 },
+        "parameter_point": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "ordered_events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step_or_time_ns", "transition_id", "state_snapshot"],
+            "properties": {
+              "step_or_time_ns": { "type": "integer", "minimum": 0 },
+              "priority": { "type": "integer", "minimum": 0 },
+              "event_id": { "type": "integer", "minimum": 0 },
+              "transition_id": { "type": "string" },
+              "state_snapshot": {
+                "type": "object",
+                "additionalProperties": { "type": "number" }
+              }
+            }
           }
         },
         "witness_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
