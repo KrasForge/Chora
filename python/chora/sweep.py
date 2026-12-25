@@ -8,6 +8,7 @@ ticks around it.
 import math
 import os
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -185,13 +186,20 @@ def _artifact(data: bytes) -> dict[str, str]:
     return {"uri": f"artifact://{name}.arrow", "sha256": name}
 
 
-def run_sweep(model: dict[str, Any], spec: dict[str, Any], key: Ed25519PrivateKey | None = None, workers: int | None = None) -> Run:
+def run_sweep(
+    model: dict[str, Any],
+    spec: dict[str, Any],
+    key: Ed25519PrivateKey | None = None,
+    workers: int | None = None,
+    *,
+    signed_at: str | datetime | None = None,
+) -> Run:
     body, compiled, results = _measure(model, spec, workers or threads())
     trace = _trace(compiled, body["finding"]) if body["finding"] else None
     table = pa.table(results)
     receipt = body | {"results": _artifact(arrow_bytes(table)), "trace": _artifact(trace) if trace else None}
     if key:
-        receipt = sign(receipt, key)
+        receipt = sign(receipt, key, signed_at=signed_at)
     schema.check("chora.sim-receipt-v1", receipt)
     return Run(receipt, model, spec, table, trace)
 
