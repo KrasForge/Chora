@@ -18,6 +18,13 @@ class ZeroSourceViolation(ChoraError):
         super().__init__("zero_source.violation", detail)
 
 
+class PiiViolation(ZeroSourceViolation):
+    """Raised fail-closed when a payload attempts to pass raw PII text or forbidden identity fields."""
+
+    def __init__(self, detail: str):
+        ChoraError.__init__(self, "zero_pii.violation", detail)
+
+
 @contextmanager
 def engine_errors() -> Iterator[None]:
     """Turns a refusal of the engine into a ``ChoraError`` with the same code."""

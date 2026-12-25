@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.physics-v1.json",
+  "title": "Zero-source Domain IV multi-physics RC thermal and PDN droop sweep specification",
+  "description": "Strict zero-source electrical, PDN, clock-domain, and thermal RC parameters for a Chora multi-physics sweep (ADR-0018, MORPHE-110/111, SAB-HW-05). Every physical constant is required; missing or null constants halt with status='needs-parameters' and never substitute assumed heatsink or decap values; raw RTL/Verilog/SystemVerilog/SPICE source and file paths are strictly forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "design_id",
+    "pdk_corner_set",
+    "logos_envelope_ref",
+    "clock_domain",
+    "pdn_network",
+    "thermal_rc_model"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "aristoteles.chora.physics_template-v1",
+        "chora.physics-v1"
+      ]
+    },
+    "design_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "pdk_corner_set": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 64,
+        "pattern": "^[A-Za-z0-9_+-]+$"
+      }
+    },
+    "logos_envelope_ref": {
+      "type": "string",
+      "pattern": "^(?:sha256:[0-9a-fA-F]{8,64}|[0-9a-fA-F]{64})$"
+    },
+    "clock_domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_freq_mhz",
+        "max_burst_toggle_alpha",
+        "burst_duration_cycles"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "target_freq_mhz": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "max_burst_toggle_alpha": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "burst_duration_cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        }
+      }
+    },
+    "pdn_network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vdd_nominal_v",
+        "package_inductance_nh",
+        "grid_sheet_resistance_mohm_sq",
+        "on_die_decap_pf",
+        "max_allowable_droop_mv"
+      ],
+      "properties": {
+        "vdd_nominal_v": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 20
+        },
+        "package_inductance_nh": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "grid_sheet_resistance_mohm_sq": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "on_die_decap_pf": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+        },
+        "max_allowable_droop_mv": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        }
+      }
+    },
+    "thermal_rc_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ambient_temp_c",
+        "theta_jc_c_per_w",
+        "theta_ca_c_per_w",
+        "die_area_mm2",
+        "tile_power_density_map_mw_mm2",
+        "max_junction_temp_c"
+      ],
+      "properties": {
+        "ambient_temp_c": {
+          "type": "number",
+          "minimum": -55,
+          "maximum": 200
+        },
+        "theta_jc_c_per_w": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 500
+        },
+        "theta_ca_c_per_w": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "die_area_mm2": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "tile_power_density_map_mw_mm2": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "max_junction_temp_c": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 250
+        }
+      }
+    },
+    "sweep_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "iterations": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 100000
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "require_explicit_params": {
+          "const": true
+        }
+      }
+    }
+  }
+}

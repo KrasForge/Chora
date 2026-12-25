@@ -1,0 +1,44 @@
+{
+  "schema": "aristoteles.chora.life_template-v1",
+  "template_status": "needs-parameters",
+  "missing_parameters": [
+    "cycle_id",
+    "custody_tier",
+    "start_date",
+    "milestone_plan.allocated_hours_per_week",
+    "milestone_plan.deadline_hours",
+    "milestone_plan.interruption_arrival_rate_per_hour",
+    "milestone_plan.interruption_duration_hours_mean",
+    "milestone_plan.tasks",
+    "financial_runway.liquid_reserve_units",
+    "financial_runway.monthly_burn_mean",
+    "financial_runway.monthly_burn_std",
+    "financial_runway.monthly_inflow_mean",
+    "financial_runway.monthly_inflow_std",
+    "financial_runway.min_buffer_units",
+    "financial_runway.target_runway_months",
+    "financial_runway.shock_probability_per_month",
+    "financial_runway.shock_magnitude_mean"
+  ],
+  "cycle_id": null,
+  "custody_tier": null,
+  "start_date": null,
+  "milestone_plan": {
+    "allocated_hours_per_week": null,
+    "deadline_hours": null,
+    "interruption_arrival_rate_per_hour": null,
+    "interruption_duration_hours_mean": null,
+    "tasks": null
+  },
+  "financial_runway": {
+    "liquid_reserve_units": null,
+    "monthly_burn_mean": null,
+    "monthly_burn_std": null,
+    "monthly_inflow_mean": null,
+    "monthly_inflow_std": null,
+    "min_buffer_units": null,
+    "target_runway_months": null,
+    "shock_probability_per_month": null,
+    "shock_magnitude_mean": null
+  }
+}

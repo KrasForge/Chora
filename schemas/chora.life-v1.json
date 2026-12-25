@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.life-v1.json",
+  "title": "Zero-PII Domain VI stochastic milestone and financial runway sweep specification",
+  "description": "Strict zero-PII anonymized numeric task-duration intervals, interruption arrival rates, and personal_vault cashflow/runway vectors for Chora Life OS sweeps (ADR-0019, MODULO-203/206). Raw PII fields and free-text prose are strictly forbidden; missing or null constants halt with status='needs-parameters'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cycle_id",
+    "custody_tier",
+    "start_date"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": { "mode": { "const": "milestone" } },
+        "required": ["mode"]
+      },
+      "then": {
+        "required": ["milestone_plan"]
+      },
+      "else": {
+        "if": {
+          "properties": { "mode": { "const": "runway" } },
+          "required": ["mode"]
+        },
+        "then": {
+          "required": ["financial_runway"]
+        },
+        "else": {
+          "required": ["milestone_plan", "financial_runway"]
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "aristoteles.chora.life_template-v1",
+        "chora.life-v1"
+      ]
+    },
+    "cycle_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "custody_tier": {
+      "enum": [
+        "personal_vault",
+        "owner_private",
+        "tlp_restricted"
+      ]
+    },
+    "start_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "mode": {
+      "enum": [
+        "both",
+        "milestone",
+        "runway"
+      ]
+    },
+    "milestone_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allocated_hours_per_week",
+        "deadline_hours",
+        "interruption_arrival_rate_per_hour",
+        "interruption_duration_hours_mean",
+        "tasks"
+      ],
+      "properties": {
+        "allocated_hours_per_week": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 168
+        },
+        "deadline_hours": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "interruption_arrival_rate_per_hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "interruption_duration_hours_mean": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "task_id",
+              "optimistic_hours",
+              "likely_hours",
+              "pessimistic_hours"
+            ],
+            "properties": {
+              "task_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "pattern": "^[A-Z0-9_-]+$"
+              },
+              "optimistic_hours": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10000
+              },
+              "likely_hours": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10000
+              },
+              "pessimistic_hours": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10000
+              }
+            }
+          }
+        }
+      }
+    },
+    "financial_runway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "liquid_reserve_units",
+        "monthly_burn_mean",
+        "monthly_burn_std",
+        "monthly_inflow_mean",
+        "monthly_inflow_std",
+        "min_buffer_units",
+        "target_runway_months",
+        "shock_probability_per_month",
+        "shock_magnitude_mean"
+      ],
+      "properties": {
+        "liquid_reserve_units": {
+          "type": "number",
+          "minimum": 0
+        },
+        "monthly_burn_mean": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "monthly_burn_std": {
+          "type": "number",
+          "minimum": 0
+        },
+        "monthly_inflow_mean": {
+          "type": "number",
+          "minimum": 0
+        },
+        "monthly_inflow_std": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_buffer_units": {
+          "type": "number",
+          "minimum": 0
+        },
+        "target_runway_months": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        },
+        "shock_probability_per_month": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "shock_magnitude_mean": {
+          "type": "number",
+          "minimum": 0
+        },
+        "monthly_burn_vector": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 240,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "monthly_inflow_vector": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 240,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "sweep_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "iterations": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 100000
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "require_explicit_params": {
+          "const": true
+        }
+      }
+    }
+  }
+}

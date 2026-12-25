@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from chora import _engine, schema
 from chora.canonical import digest, dumps, sha256
-from chora.errors import ChoraError, ZeroSourceViolation, engine_errors
+from chora.errors import ChoraError, PiiViolation, ZeroSourceViolation, engine_errors
 from chora.files import read_bytes, read_json
 from chora.keys import Trusted, check_signature, sign
 from chora.model import compile_model
@@ -29,6 +29,8 @@ STATUS = ("OK", "BREACH", "NUMERICAL_INSTABILITY", "MODEL_ERROR")  # of the colu
 SYSTEM_TEMPLATE_FILENAME = "chora-system.template.json"
 MARKET_TEMPLATE_FILENAME = "chora-market.template.json"
 MEV_TEMPLATE_FILENAME = "chora-mev.template.json"
+PHYSICS_TEMPLATE_FILENAME = "chora-physics.template.json"
+LIFE_TEMPLATE_FILENAME = "chora-life.template.json"
 
 
 def threads() -> int:
@@ -360,32 +362,105 @@ def chora_mev_sweep(
     )
 
 
+def physics_template(partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> dict[str, Any]:
+    """Build a ``chora-physics.template.json`` payload listing exact missing physical keys (SAB-HW-05)."""
+    from chora.bridges.physics_sweep import build_template
+
+    return build_template(partial=partial, missing=missing)
+
+
+def write_physics_template(out_dir: Path, partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> Path:
+    """Write ``chora-physics.template.json`` into ``out_dir``."""
+    from chora.bridges.physics_sweep import write_template
+
+    return write_template(out_dir, partial=partial, missing=missing, filename=PHYSICS_TEMPLATE_FILENAME)
+
+
+def chora_physics_sweep(
+    physics: dict[str, Any],
+    out: Path | None = None,
+    *,
+    seed: int | None = None,
+    iterations: int | None = None,
+) -> dict[str, Any]:
+    """Domain IV ADR-0018 (MORPHE-110, 111, SAB-HW-05) zero-source multi-physics thermal & PDN droop sweep."""
+    from chora.bridges import physics_sweep
+
+    return physics_sweep.sweep_physics(
+        physics,
+        out=out,
+        seed=seed,
+        iterations=iterations,
+    )
+
+
+def life_template(partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> dict[str, Any]:
+    """Build a ``chora-life.template.json`` payload listing exact missing milestone/runway keys."""
+    from chora.bridges.life_sweep import build_template
+
+    return build_template(partial=partial, missing=missing)
+
+
+def write_life_template(out_dir: Path, partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> Path:
+    """Write ``chora-life.template.json`` into ``out_dir``."""
+    from chora.bridges.life_sweep import write_template
+
+    return write_template(out_dir, partial=partial, missing=missing, filename=LIFE_TEMPLATE_FILENAME)
+
+
+def chora_life_sweep(
+    life: dict[str, Any],
+    out: Path | None = None,
+    *,
+    seed: int | None = None,
+    iterations: int | None = None,
+) -> dict[str, Any]:
+    """Domain VI ADR-0019 (MODULO-203, 206) zero-PII stochastic milestone & financial runway sweep."""
+    from chora.bridges import life_sweep
+
+    return life_sweep.sweep_life(
+        life,
+        out=out,
+        seed=seed,
+        iterations=iterations,
+    )
+
+
 __all__ = [
     "COMPACT_THREADS",
+    "LIFE_TEMPLATE_FILENAME",
     "MARKET_TEMPLATE_FILENAME",
     "MAX_TRACE_COLUMNS",
     "MEV_TEMPLATE_FILENAME",
+    "PHYSICS_TEMPLATE_FILENAME",
     "STATUS",
     "SYSTEM_TEMPLATE_FILENAME",
     "WINDOW",
+    "PiiViolation",
     "Run",
     "ZeroSourceViolation",
     "arrow_bytes",
     "assert_zero_source",
+    "chora_life_sweep",
     "chora_mev_route_closure",
     "chora_mev_sweep",
+    "chora_physics_sweep",
     "effective",
+    "life_template",
     "market_template",
     "memory_limit",
     "mev_template",
     "parameters_of",
+    "physics_template",
     "run_sweep",
     "sweep_system",
     "system_template",
     "threads",
     "verify_run",
     "verify_system_reproduction",
+    "write_life_template",
     "write_market_template",
     "write_mev_template",
+    "write_physics_template",
     "write_system_template",
 ]

@@ -1,189 +1,113 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://krasforge.github.io/chora/schemas/chora.witness-v1.json",
-  "title": "Domain I v3.0 Chora MEV economic sweep witness",
-  "description": "Deterministic economic witness emitted by chora.bridges.mev_sweep. Either status='needs-market' listing missing required keys (with chora-mev.template.json emitted) or status='ok' classifying trajectories as viable_alpha, marginal_gas_bound, or dominated_by_competition with a deterministic sha256 witness digest.",
+  "title": "Chora deterministic sweep witness (Domain I MEV, Domain IV Multi-Physics, Domain VI Life OS)",
+  "description": "Deterministic witness emitted by chora.bridges.mev_sweep, chora.bridges.physics_sweep (ADR-0018), and chora.bridges.life_sweep (ADR-0019), carrying a canonical sha256 witness digest.",
   "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schema",
-    "status",
-    "classification",
-    "approved",
-    "why",
-    "seed",
-    "trajectories",
-    "witness_sha256"
-  ],
-  "properties": {
-    "schema": {
-      "const": "chora.witness-v1"
+  "if": {
+    "properties": { "domain": { "const": "physics" } },
+    "required": ["domain"]
+  },
+  "then": { "$ref": "#/$defs/physics_witness" },
+  "else": {
+    "if": {
+      "properties": { "domain": { "const": "life" } },
+      "required": ["domain"]
     },
-    "status": {
-      "enum": [
-        "needs-market",
-        "ok"
-      ]
-    },
-    "classification": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "viable_alpha",
-        "marginal_gas_bound",
-        "dominated_by_competition",
-        null
-      ]
-    },
-    "approved": {
-      "type": "boolean"
-    },
-    "why": {
-      "type": "string",
-      "minLength": 1
-    },
-    "name": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "archetype": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "LT-01",
-        "LT-02",
-        "LT-03",
-        "LT-04",
-        "LT-05",
-        "LT-06",
-        null
-      ]
-    },
-    "chain_id": {
-      "type": [
-        "integer",
-        "null"
-      ]
-    },
-    "snapshot_block": {
-      "type": [
-        "integer",
-        "null"
-      ]
-    },
-    "numeraire": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "WETH",
-        "USDC",
-        "USDT",
-        "WBTC",
-        null
-      ]
-    },
-    "seed": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "trajectories": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "missing_parameters": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "template_path": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "input_sha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
-    },
-    "envelope_sha256": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "pattern": "^[0-9a-f]{64}$"
-    },
-    "envelope_bounds_wad": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 2,
-      "items": {
-        "type": "string",
-        "pattern": "^[0-9]+$"
-      }
-    },
-    "optimal_trade_size_usd": {
-      "type": "number",
-      "minimum": 0
-    },
-    "optimal_trade_size_wad": {
-      "type": "string",
-      "pattern": "^[0-9]+$"
-    },
-    "summary": {
+    "then": { "$ref": "#/$defs/life_witness" },
+    "else": { "$ref": "#/$defs/mev_witness" }
+  },
+  "$defs": {
+    "mev_witness": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "mean_gross_ev_usd",
-        "mean_gas_cost_usd",
-        "mean_pre_tip_ev_usd",
-        "mean_builder_tip_usd",
-        "mean_net_ev_usd",
-        "p10_net_ev_usd",
-        "p50_net_ev_usd",
-        "p90_net_ev_usd",
-        "profitable_share",
-        "mean_tip_share",
-        "rival_preemption_rate"
+        "schema",
+        "status",
+        "classification",
+        "approved",
+        "why",
+        "seed",
+        "trajectories",
+        "witness_sha256"
       ],
       "properties": {
-        "mean_gross_ev_usd": { "type": "number" },
-        "mean_gas_cost_usd": { "type": "number" },
-        "mean_pre_tip_ev_usd": { "type": "number" },
-        "mean_builder_tip_usd": { "type": "number" },
-        "mean_net_ev_usd": { "type": "number" },
-        "p10_net_ev_usd": { "type": "number" },
-        "p50_net_ev_usd": { "type": "number" },
-        "p90_net_ev_usd": { "type": "number" },
-        "profitable_share": { "type": "number", "minimum": 0, "maximum": 1 },
-        "mean_tip_share": { "type": "number", "minimum": 0.1, "maximum": 0.92 },
-        "rival_preemption_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+        "schema": { "const": "chora.witness-v1" },
+        "status": { "enum": ["needs-market", "ok"] },
+        "classification": {
+          "type": ["string", "null"],
+          "enum": ["viable_alpha", "marginal_gas_bound", "dominated_by_competition", null]
+        },
+        "approved": { "type": "boolean" },
+        "why": { "type": "string", "minLength": 1 },
+        "name": { "type": ["string", "null"] },
+        "archetype": {
+          "type": ["string", "null"],
+          "enum": ["LT-01", "LT-02", "LT-03", "LT-04", "LT-05", "LT-06", null]
+        },
+        "chain_id": { "type": ["integer", "null"] },
+        "snapshot_block": { "type": ["integer", "null"] },
+        "numeraire": {
+          "type": ["string", "null"],
+          "enum": ["WETH", "USDC", "USDT", "WBTC", null]
+        },
+        "seed": { "type": "integer", "minimum": 0 },
+        "trajectories": { "type": "integer", "minimum": 0 },
+        "missing_parameters": { "type": "array", "items": { "type": "string" } },
+        "template_path": { "type": ["string", "null"] },
+        "input_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "envelope_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "envelope_bounds_wad": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "string", "pattern": "^[0-9]+$" }
+        },
+        "optimal_trade_size_usd": { "type": "number", "minimum": 0 },
+        "optimal_trade_size_wad": { "type": "string", "pattern": "^[0-9]+$" },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mean_gross_ev_usd",
+            "mean_gas_cost_usd",
+            "mean_pre_tip_ev_usd",
+            "mean_builder_tip_usd",
+            "mean_net_ev_usd",
+            "p10_net_ev_usd",
+            "p50_net_ev_usd",
+            "p90_net_ev_usd",
+            "profitable_share",
+            "mean_tip_share",
+            "rival_preemption_rate"
+          ],
+          "properties": {
+            "mean_gross_ev_usd": { "type": "number" },
+            "mean_gas_cost_usd": { "type": "number" },
+            "mean_pre_tip_ev_usd": { "type": "number" },
+            "mean_builder_tip_usd": { "type": "number" },
+            "mean_net_ev_usd": { "type": "number" },
+            "p10_net_ev_usd": { "type": "number" },
+            "p50_net_ev_usd": { "type": "number" },
+            "p90_net_ev_usd": { "type": "number" },
+            "profitable_share": { "type": "number", "minimum": 0, "maximum": 1 },
+            "mean_tip_share": { "type": "number", "minimum": 0.1, "maximum": 0.92 },
+            "rival_preemption_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "by_latency_slip": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["0", "1", "2"],
+          "properties": {
+            "0": { "$ref": "#/$defs/latency_slice" },
+            "1": { "$ref": "#/$defs/latency_slice" },
+            "2": { "$ref": "#/$defs/latency_slice" }
+          }
+        },
+        "witness_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
       }
     },
-    "by_latency_slip": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["0", "1", "2"],
-      "properties": {
-        "0": { "$ref": "#/$defs/latency_slice" },
-        "1": { "$ref": "#/$defs/latency_slice" },
-        "2": { "$ref": "#/$defs/latency_slice" }
-      }
-    },
-    "witness_sha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
-    }
-  },
-  "$defs": {
     "latency_slice": {
       "type": "object",
       "additionalProperties": false,
@@ -204,6 +128,190 @@
         "mean_net_ev_usd": { "type": "number" },
         "profitable_share": { "type": "number", "minimum": 0, "maximum": 1 },
         "preemption_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "physics_witness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "domain",
+        "status",
+        "approved",
+        "pass_signoff",
+        "why",
+        "seed",
+        "iterations",
+        "worst_droop_mv",
+        "peak_junction_c",
+        "derated_sta_guardband_ns",
+        "corner_summary",
+        "witness_sha256"
+      ],
+      "properties": {
+        "schema": { "const": "chora.witness-v1" },
+        "domain": { "const": "physics" },
+        "status": { "enum": ["needs-parameters", "ok"] },
+        "approved": { "type": "boolean" },
+        "pass_signoff": { "type": "boolean" },
+        "why": { "type": "string", "minLength": 1 },
+        "design_id": { "type": ["string", "null"] },
+        "logos_envelope_ref": { "type": ["string", "null"] },
+        "seed": { "type": "integer", "minimum": 0 },
+        "iterations": { "type": "integer", "minimum": 0 },
+        "missing_parameters": { "type": "array", "items": { "type": "string" } },
+        "template_path": { "type": ["string", "null"] },
+        "input_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "worst_droop_mv": { "type": ["number", "null"] },
+        "max_allowable_droop_mv": { "type": ["number", "null"] },
+        "droop_margin_mv": { "type": ["number", "null"] },
+        "peak_junction_c": { "type": ["number", "null"] },
+        "max_junction_temp_c": { "type": ["number", "null"] },
+        "thermal_margin_c": { "type": ["number", "null"] },
+        "derated_sta_guardband_ns": { "type": ["number", "null"] },
+        "thermal_runaway_detected": { "type": "boolean" },
+        "droop_violation_detected": { "type": "boolean" },
+        "corner_summary": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/physics_corner_slice" }
+        },
+        "witness_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "physics_corner_slice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "iterations",
+        "worst_droop_mv",
+        "p95_droop_mv",
+        "peak_junction_c",
+        "p95_junction_c",
+        "derated_sta_guardband_ns",
+        "droop_violation_rate",
+        "thermal_violation_rate",
+        "thermal_runaway_detected",
+        "pass_signoff"
+      ],
+      "properties": {
+        "iterations": { "type": "integer", "minimum": 1 },
+        "worst_droop_mv": { "type": "number", "minimum": 0 },
+        "p95_droop_mv": { "type": "number", "minimum": 0 },
+        "peak_junction_c": { "type": "number" },
+        "p95_junction_c": { "type": "number" },
+        "derated_sta_guardband_ns": { "type": "number", "minimum": 0 },
+        "droop_violation_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "thermal_violation_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "thermal_runaway_detected": { "type": "boolean" },
+        "pass_signoff": { "type": "boolean" }
+      }
+    },
+    "life_witness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "domain",
+        "status",
+        "approved",
+        "why",
+        "seed",
+        "iterations",
+        "witness_sha256"
+      ],
+      "properties": {
+        "schema": { "const": "chora.witness-v1" },
+        "domain": { "const": "life" },
+        "status": { "enum": ["needs-parameters", "ok"] },
+        "approved": { "type": "boolean" },
+        "why": { "type": "string", "minLength": 1 },
+        "cycle_id": { "type": ["string", "null"] },
+        "custody_tier": { "type": ["string", "null"] },
+        "mode": { "enum": ["both", "milestone", "runway"] },
+        "seed": { "type": "integer", "minimum": 0 },
+        "iterations": { "type": "integer", "minimum": 0 },
+        "missing_parameters": { "type": "array", "items": { "type": "string" } },
+        "template_path": { "type": ["string", "null"] },
+        "input_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "chora_p80_completion_prob": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "buffer_survival_prob": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "milestone_summary": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "mean_hours",
+            "p50_hours",
+            "p80_hours",
+            "p95_hours",
+            "p50_completion_date",
+            "p80_completion_date",
+            "p95_completion_date",
+            "deadline_hours",
+            "p80_buffer_hours",
+            "chora_p80_completion_prob",
+            "pass_milestone",
+            "per_task"
+          ],
+          "properties": {
+            "mean_hours": { "type": "number", "minimum": 0 },
+            "p50_hours": { "type": "number", "minimum": 0 },
+            "p80_hours": { "type": "number", "minimum": 0 },
+            "p95_hours": { "type": "number", "minimum": 0 },
+            "p50_completion_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "p80_completion_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "p95_completion_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "deadline_hours": { "type": "number", "exclusiveMinimum": 0 },
+            "p80_buffer_hours": { "type": "number" },
+            "chora_p80_completion_prob": { "type": "number", "minimum": 0, "maximum": 1 },
+            "pass_milestone": { "type": "boolean" },
+            "per_task": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["task_id", "mean_hours", "p50_hours", "p80_hours", "p95_hours"],
+                "properties": {
+                  "task_id": { "type": "string", "pattern": "^[A-Z0-9_-]{1,40}$" },
+                  "mean_hours": { "type": "number", "minimum": 0 },
+                  "p50_hours": { "type": "number", "minimum": 0 },
+                  "p80_hours": { "type": "number", "minimum": 0 },
+                  "p95_hours": { "type": "number", "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        "runway_summary": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "target_runway_months",
+            "mean_runway_months",
+            "p10_runway_months",
+            "p50_runway_months",
+            "p80_runway_months",
+            "p95_runway_months",
+            "buffer_survival_prob",
+            "solvency_prob",
+            "p10_terminal_balance_units",
+            "p50_terminal_balance_units",
+            "pass_runway"
+          ],
+          "properties": {
+            "target_runway_months": { "type": "integer", "minimum": 1 },
+            "mean_runway_months": { "type": "number", "minimum": 0 },
+            "p10_runway_months": { "type": "number", "minimum": 0 },
+            "p50_runway_months": { "type": "number", "minimum": 0 },
+            "p80_runway_months": { "type": "number", "minimum": 0 },
+            "p95_runway_months": { "type": "number", "minimum": 0 },
+            "buffer_survival_prob": { "type": "number", "minimum": 0, "maximum": 1 },
+            "solvency_prob": { "type": "number", "minimum": 0, "maximum": 1 },
+            "p10_terminal_balance_units": { "type": "number" },
+            "p50_terminal_balance_units": { "type": "number" },
+            "pass_runway": { "type": "boolean" }
+          }
+        },
+        "witness_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
       }
     }
   }
