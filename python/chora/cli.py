@@ -35,6 +35,23 @@ def _sweep(a: argparse.Namespace) -> int:
     return 0 if run.receipt["approved"] else 1
 
 
+def _rewind(a: argparse.Namespace) -> int:
+    from chora.service import rewind_inspect
+    from chora.workspace import ARTIFACTS, Workspace
+
+    ws = Workspace(a.workspace)
+    watch = [v for item in (a.watch or []) for v in (s.strip() for s in item.split(",")) if v] or None
+    answer = json.loads(rewind_inspect(ws, a.trace, a.tick, a.window, watch))
+    if a.out:
+        window_uri = answer.get("window")
+        if not window_uri and "full" in answer:
+            window_uri = json.loads((ws.path(ARTIFACTS) / answer["full"].removeprefix("artifact://")).read_text(encoding="utf-8")).get("window")
+        if window_uri:
+            a.out.write_bytes((ws.path(ARTIFACTS) / window_uri.removeprefix("artifact://")).read_bytes())
+    _show(answer)
+    return 0
+
+
 def _verify(a: argparse.Namespace) -> int:
     from chora.keys import load_trusted
     from chora.sweep import verify_run
@@ -187,6 +204,15 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--key", type=Path, help="private key that signs the receipt")
     c.add_argument("--threads", type=int, help="default: CHORA_THREADS, or 3")
     c.set_defaults(run_command=_sweep)
+
+    c = sub.add_parser("rewind", help="inspect state values, derivatives and top changes in a window ending at a tick")
+    c.add_argument("trace", help="path in the workspace, artifact:// or run:// URI; #seed=12 picks a run")
+    c.add_argument("--tick", type=int, required=True, help="target tick to inspect")
+    c.add_argument("--window", type=int, default=20, help="ticks before --tick to include (default: 20)")
+    c.add_argument("--watch", action="append", help="variables to inspect (repeat or separate with commas)")
+    c.add_argument("--workspace", type=Path, default=Path("."))
+    c.add_argument("--out", type=Path, help="also write the inspected window Arrow table here")
+    c.set_defaults(run_command=_rewind)
 
     c = sub.add_parser("verify-receipt", help="check a sweep's receipt and files, and run it again")
     c.add_argument("run", type=Path, help="folder that chora sweep wrote")

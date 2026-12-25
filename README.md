@@ -61,6 +61,7 @@ ledger. The integrators are `rk4`, `symplectic_euler` and `dopri5`, all with a f
 chora keygen key.pem > trusted.json
 chora sweep examples/models/lending_cascade.json examples/sweeps/lending_cascade.json --out run --key key.pem
 chora verify-receipt run --trusted trusted.json      # checks every file and runs the sweep again
+chora rewind run/trace.arrow --tick 40 --window 20 --watch oracle,pool_eth
 ```
 
 A sweep runs a model for many seeds and parameter values, each up to its first breach. For the first failing

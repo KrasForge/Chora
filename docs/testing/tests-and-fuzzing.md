@@ -85,7 +85,29 @@ build-fuzz/tests/fuzz_mesh -runs=1000000 -max_len=4096 corpus
 ```
 
 The first call with `CHORA_FUZZ_SEEDS` only writes the seeds and exits. The normal test `fuzz_corpus` replays the seeds in
-every build, so they never go stale.
+every build, so they never go stale, and accepts `--dump-seeds TARGET DIR` to write a target's canonical seeds for external
+fuzzers.
+
+### Laplace-fuzz gate
+
+The binary loader targets (`viewport`, `arrow`, and `mesh`) can also run under `Laplace-fuzz` (`KrasForge/Laplace`,
+`fuzz/build` + `tools/laplace-fuzz`) via `tests/fuzz/laplace_gate.py`. It compiles each target with Laplace's coverage
+instrumentation and UBSan trap checks, replays the canonical seeds on the host, and executes `tools/laplace-fuzz` in a
+pinned Laplace guest (using KVM when `/dev/kvm` is accessible, or Laplace's `tools/qemu-tcg-max` wrapper under TCG):
+
+```sh
+# Full 1M-iteration gate over viewport, arrow, and mesh:
+python3 tests/fuzz/laplace_gate.py --laplace /path/to/Laplace --execs 1000000 --out /tmp/chora-laplace
+
+# Quick smoke check (2,000 iterations per loader):
+python3 tests/fuzz/laplace_gate.py --laplace /path/to/Laplace --execs 2000 --out /tmp/chora-laplace
+
+# Compile and replay canonical seeds on the host without booting QEMU:
+python3 tests/fuzz/laplace_gate.py --laplace /path/to/Laplace --build-only --out /tmp/chora-laplace
+```
+
+`.github/workflows/laplace-fuzz.yml` provides the matching manual CI workflow (`workflow_dispatch`) with configurable
+`targets`, `execs`, `laplace_ref`, and `seed` inputs.
 
 A new target needs a function and seeds in `tests/fuzz/targets.cpp`, its name in `fuzzTargets()` and in
 `CHORA_FUZZ_TARGETS`, and an entry in the matrix of the CI. The model target leaves out large models and those with arrival

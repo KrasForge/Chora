@@ -1,14 +1,16 @@
 #include "targets.h"
 
-#include "chora/dynamics/session.h"
 #include "chora/field/heat.h"
 #include "chora/field/voxel.h"
 #include "chora/graph/csr.h"
+#include "chora/io/viewport.h"
+#ifndef CHORA_FUZZ_LOADERS_ONLY
+#include "chora/dynamics/session.h"
 #include "chora/graph/edit.h"
 #include "chora/graph/layout.h"
 #include "chora/graph/structure.h"
-#include "chora/io/viewport.h"
 #include "chora/sketch/sketch.h"
+#endif
 
 #include <algorithm>
 #include <cstring>
@@ -95,6 +97,7 @@ void arrowTarget(const std::uint8_t* data, std::size_t size) {
     if (graph::transpose(graph::transpose(g)).targets != g.targets) throw std::logic_error("transposing twice changes the graph");
 }
 
+#ifndef CHORA_FUZZ_LOADERS_ONLY
 // A model and a few ticks of it. Its size is bounded by hand: a large but valid model is slow, not wrong.
 void modelTarget(const std::uint8_t* data, std::size_t size) {
     const auto model = dynamics::parseModel(std::string(reinterpret_cast<const char*>(data), size));
@@ -157,6 +160,7 @@ void graphTarget(const std::uint8_t* data, std::size_t size) {
         if (of[v] == of[0] && parts[v] != parts[0]) throw std::logic_error("a cluster in two components");
     if (g.nodes() > 1) graph::minCut(g, 0, g.nodes() - 1);
 }
+#endif
 
 // A mesh of a few corners on a small grid; when it has an inside, that is heated.
 void meshTarget(const std::uint8_t* data, std::size_t size) {
@@ -185,17 +189,25 @@ void fuzzOne(const std::string& target, const std::uint8_t* data, std::size_t si
     try {
         if (target == "viewport") viewportTarget(data, size);
         else if (target == "arrow") arrowTarget(data, size);
+        else if (target == "mesh") meshTarget(data, size);
+#ifndef CHORA_FUZZ_LOADERS_ONLY
         else if (target == "model") modelTarget(data, size);
         else if (target == "filter") filterTarget(data, size);
         else if (target == "graph") graphTarget(data, size);
-        else if (target == "mesh") meshTarget(data, size);
         else if (target == "sketch") sketch::read(std::string(reinterpret_cast<const char*>(data), size));
+#endif
         else throw std::logic_error("no such target");
     } catch (const Error&) {
     }
 }
 
-std::vector<std::string> fuzzTargets() { return {"viewport", "arrow", "model", "filter", "graph", "mesh", "sketch"}; }
+std::vector<std::string> fuzzTargets() {
+#ifdef CHORA_FUZZ_LOADERS_ONLY
+    return {"viewport", "arrow", "mesh"};
+#else
+    return {"viewport", "arrow", "model", "filter", "graph", "mesh", "sketch"};
+#endif
+}
 
 std::vector<std::string> fuzzSeeds(const std::string& target) {
     if (target == "viewport") {

@@ -1,0 +1,78 @@
+name: Laplace Fuzz Gate
+
+# Runs Chora's binary loader fuzz targets (viewport, arrow, mesh) under Laplace-fuzz (CHORA-209 / LAPLACE-301).
+# Invoked manually via workflow_dispatch (default 1,000,000 iterations per loader target).
+
+on:
+  workflow_dispatch:
+    inputs:
+      execs:
+        description: Iterations per target (1000000 for full CHORA-209 gate)
+        required: false
+        default: "1000000"
+        type: string
+      targets:
+        description: Comma-separated fuzz targets
+        required: false
+        default: "viewport,arrow,mesh"
+        type: string
+      laplace_ref:
+        description: KrasForge/Laplace git ref to build and run against
+        required: false
+        default: "main"
+        type: string
+      seed:
+        description: Deterministic mutation RNG seed
+        required: false
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  laplace-fuzz:
+    name: Laplace-fuzz (${{ inputs.targets }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Chora
+
+      - uses: actions/checkout@v4
+        with:
+          repository: KrasForge/Laplace
+          ref: ${{ inputs.laplace_ref }}
+          path: Laplace
+
+      - name: Install Laplace toolchain and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm musl-tools qemu-system-x86
+
+      - name: Build Laplace kernel
+        working-directory: Laplace
+        run: make
+
+      - name: Run Laplace-fuzz gate
+        working-directory: Chora
+        run: |
+          python3 tests/fuzz/laplace_gate.py \
+            --laplace ../Laplace \
+            --targets "${{ inputs.targets }}" \
+            --execs "${{ inputs.execs }}" \
+            --seed "${{ inputs.seed }}" \
+            --out laplace-fuzz-out
+
+      - name: Upload Laplace-fuzz summary and any crash bundles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chora-laplace-fuzz
+          path: |
+            Chora/laplace-fuzz-out/summary.json
+            Chora/laplace-fuzz-out/runs/*/stats.json
+            Chora/laplace-fuzz-out/runs/*/verified_crashes
+            Chora/laplace-fuzz-out/runs/*/quarantine
+          if-no-files-found: warn
