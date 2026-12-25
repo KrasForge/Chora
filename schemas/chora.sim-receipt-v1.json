@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://krasforge.github.io/chora/schemas/chora.sim-receipt-v1.json",
   "title": "Chora simulation receipt",
-  "description": "The result of a sweep, tied to its inputs by digests. The signature is Ed25519 over the canonical JSON without the field signature. It says that these runs of this model gave this result. It does not say that the model describes the world.",
+  "description": "The result of a sweep, tied to its inputs by digests. The signature is Ed25519 over the canonical JSON without the field signature (including signature.signed_at when present). It says that these runs of this model gave this result. It does not say that the model describes the world.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -297,6 +297,10 @@
         "key_id": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "signed_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|\\+00:00)$"
         },
         "value": {
           "type": "string",

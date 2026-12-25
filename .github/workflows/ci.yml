@@ -35,6 +35,27 @@ jobs:
       - run: cmake --build build --config Release --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure --parallel 4
 
+  python:
+    name: Python tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install build and Mesa dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libegl1 libegl-mesa0 libgl1-mesa-dri libgl1 libx11-6
+      - name: Build extension and install test dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r deploy/requirements.lock -r deploy/requirements-build.lock
+          .venv/bin/pip install --no-deps --no-build-isolation .
+      - name: Run Python test suite
+        run: .venv/bin/pytest -q python/tests
+
   wasm:
     name: WASM32, same digests
     runs-on: ubuntu-24.04
@@ -102,7 +123,7 @@ jobs:
   # that were published that way.
   image:
     name: Image
-    needs: [ native, wasm, browser, fuzz, container ]
+    needs: [ native, python, wasm, browser, fuzz, container ]
     permissions:
       contents: read
       packages: write
