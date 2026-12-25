@@ -81,6 +81,10 @@ expected digests as the native builds. The build has no threads, so `parallel` r
 The Python tests run only in the container job. The STEP assembly and Foundry tests are skipped where their tools are
 missing.
 
+`.github/workflows/laplace-fuzz.yml` is a manual (`workflow_dispatch`) workflow that checks out `KrasForge/Laplace`, builds
+the Laplace kernel, and runs `tests/fuzz/laplace_gate.py` over the binary loader targets (`viewport`, `arrow`, `mesh`) for
+1,000,000 iterations each by default.
+
 Pull requests with another base branch than `main` are built as well. A new push cancels the earlier run of a pull request.
 
 ## Container
