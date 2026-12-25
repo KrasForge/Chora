@@ -90,6 +90,23 @@ def _workers(a: argparse.Namespace) -> int:
     return 0 if verdict["accepted"] else 1
 
 
+def _sweep_system(a: argparse.Namespace) -> int:
+    from chora.bridges.system_cascade import hunt
+    from chora.files import read_document
+    from chora.keys import load_key
+
+    receipt = read_document(a.receipt) if a.receipt else None
+    finding, _ = hunt(
+        read_document(a.system),
+        a.out,
+        execution_receipt=receipt,
+        key=load_key(a.key) if a.key else None,
+        runs=a.runs,
+    )
+    _show(finding)
+    return 0 if finding["status"] == "none" else 1
+
+
 def _layout(a: argparse.Namespace) -> int:
     import time
 
@@ -259,6 +276,14 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--key", type=Path)
     c.set_defaults(run_command=_workers)
 
+    c = sub.add_parser("sweep-system", help="sweep distributed system cascade dynamics (queues, retries, leases, pools, rate limits, locks)")
+    c.add_argument("system", type=Path, help="chora.system-v1 JSON/TOML (extracted parameters only; zero source code)")
+    c.add_argument("--out", type=Path, required=True, help="folder for finding.json, run/, reproduction_spec.json, or chora-system.template.json")
+    c.add_argument("--receipt", type=Path, help="optional real target execution receipt JSON to verify reproduction")
+    c.add_argument("--runs", type=int, default=200)
+    c.add_argument("--key", type=Path)
+    c.set_defaults(run_command=_sweep_system)
+
     c = sub.add_parser("read-sketch", help="turn a drawing into a model or a field, and say what had to be guessed")
     c.add_argument("sketch", type=Path, help="chora.sketch-v1")
     c.add_argument("--out", type=Path, help="write the model or field here")
@@ -277,7 +302,7 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("sim-card", help="turn a verified sweep into a card for Modulo's inbox")
     c.add_argument("run", type=Path, help="folder of the sweep")
     c.add_argument("--trusted", type=Path, required=True, help="chora.trusted-keys-v1")
-    c.add_argument("--kind", choices=("model", "workers", "market"), default="model")
+    c.add_argument("--kind", choices=("model", "workers", "market", "system"), default="model")
     c.add_argument("--out", type=Path, required=True)
     c.set_defaults(run_command=_card)
 

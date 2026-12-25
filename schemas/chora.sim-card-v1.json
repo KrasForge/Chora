@@ -27,6 +27,7 @@
         "model",
         "workers",
         "market",
+        "system",
         "board"
       ]
     },

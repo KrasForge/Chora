@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.system-v1.json",
+  "title": "Distributed system cascade parameters for a Chora sweep",
+  "description": "Extracted numeric and structural parameters of a distributed system coupling bounded queues, retry backoff, lease timeouts, connection pools, rate limiters, and heavy_solver lock contention. Every parameter is required; nothing is filled in silently; raw target source code is strictly forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "horizon_seconds",
+    "queue",
+    "retry",
+    "lease",
+    "pool",
+    "rate_limiter",
+    "lock",
+    "limits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.system-v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "horizon_seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 100000
+    },
+    "target_substrate": {
+      "enum": [
+        "systems_native",
+        "app_service",
+        "infra_policy",
+        "supply_chain"
+      ]
+    },
+    "queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capacity",
+        "arrival_rate",
+        "burst_requests",
+        "burst_at_second",
+        "service_seconds",
+        "failure_share"
+      ],
+      "properties": {
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "arrival_rate": {
+          "type": "number",
+          "minimum": 0,
+          "description": "steady-state arrivals per second"
+        },
+        "burst_requests": {
+          "type": "number",
+          "minimum": 0
+        },
+        "burst_at_second": {
+          "type": "number",
+          "minimum": 0
+        },
+        "service_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "failure_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_attempts",
+        "base_delay_seconds",
+        "backoff_multiplier",
+        "max_delay_seconds",
+        "jitter_share"
+      ],
+      "properties": {
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "base_delay_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "backoff_multiplier": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "max_delay_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "jitter_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ttl_seconds",
+        "renew_before_seconds",
+        "expiry_retry_share"
+      ],
+      "properties": {
+        "ttl_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "renew_before_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "expiry_retry_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "pool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "acquire_timeout_seconds"
+      ],
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "acquire_timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "rate_limiter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requests_per_second",
+        "burst_capacity"
+      ],
+      "properties": {
+        "requests_per_second": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "burst_capacity": {
+          "type": "number",
+          "minimum": 1
+        }
+      }
+    },
+    "lock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contention_share",
+        "hold_seconds",
+        "max_wait_seconds"
+      ],
+      "properties": {
+        "contention_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "fraction of execution serialized behind heavy_solver or shared lock"
+        },
+        "hold_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_wait_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retry_share",
+        "queue_overflow_count",
+        "lease_expiry_count",
+        "lock_convoy_seconds"
+      ],
+      "properties": {
+        "retry_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "largest tolerated share of starts that are retries"
+        },
+        "queue_overflow_count": {
+          "type": "number",
+          "minimum": 0,
+          "description": "largest tolerated cumulative queue overflows"
+        },
+        "lease_expiry_count": {
+          "type": "number",
+          "minimum": 0,
+          "description": "largest tolerated lease expirations / redeliveries"
+        },
+        "lock_convoy_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "largest tolerated consecutive seconds under lock convoy stall"
+        }
+      }
+    }
+  }
+}

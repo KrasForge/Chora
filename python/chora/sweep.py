@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from chora import _engine, schema
 from chora.canonical import digest, dumps, sha256
-from chora.errors import ChoraError, engine_errors
+from chora.errors import ChoraError, ZeroSourceViolation, engine_errors
 from chora.files import read_bytes, read_json
 from chora.keys import Trusted, check_signature, sign
 from chora.model import compile_model
@@ -26,6 +26,8 @@ WINDOW = 200
 COMPACT_THREADS = 3
 MAX_TRACE_COLUMNS = 400
 STATUS = ("OK", "BREACH", "NUMERICAL_INSTABILITY", "MODEL_ERROR")  # of the column "status" in the results
+SYSTEM_TEMPLATE_FILENAME = "chora-system.template.json"
+MARKET_TEMPLATE_FILENAME = "chora-market.template.json"
 
 
 def threads() -> int:
@@ -235,3 +237,91 @@ def verify_run(folder: Path, trusted: Trusted, *, replay: bool = True, workers: 
             if _columns(files[name], name) != _columns(raw, name):
                 raise ChoraError("replay.differs", f"running the sweep again gives another {name}.arrow")
     return receipt
+
+
+def assert_zero_source(payload: Any) -> None:
+    """Enforce zero-source isolation fail-closed (raises ``ZeroSourceViolation``)."""
+    from chora.bridges.system_cascade import assert_zero_source as _assert_zero_source
+
+    _assert_zero_source(payload)
+
+
+def system_template(partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> dict[str, Any]:
+    """Build a ``chora-system.template.json`` payload listing any missing required keys."""
+    from chora.bridges.system_cascade import SYSTEM_SCHEMA, build_template
+
+    return build_template(SYSTEM_SCHEMA, partial=partial, missing=missing)
+
+
+def market_template(partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> dict[str, Any]:
+    """Build a ``chora-market.template.json`` payload listing any missing required keys."""
+    from chora.bridges.system_cascade import MARKET_SCHEMA, build_template
+
+    return build_template(MARKET_SCHEMA, partial=partial, missing=missing)
+
+
+def write_system_template(out_dir: Path, partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> Path:
+    """Write ``chora-system.template.json`` into ``out_dir``."""
+    from chora.bridges.system_cascade import SYSTEM_SCHEMA, write_template
+
+    return write_template(out_dir, SYSTEM_SCHEMA, partial=partial, missing=missing, filename=SYSTEM_TEMPLATE_FILENAME)
+
+
+def write_market_template(out_dir: Path, partial: dict[str, Any] | None = None, missing: list[str] | None = None) -> Path:
+    """Write ``chora-market.template.json`` into ``out_dir``."""
+    from chora.bridges.system_cascade import MARKET_SCHEMA, write_template
+
+    return write_template(out_dir, MARKET_SCHEMA, partial=partial, missing=missing, filename=MARKET_TEMPLATE_FILENAME)
+
+
+def sweep_system(
+    system: dict[str, Any],
+    out: Path,
+    *,
+    execution_receipt: dict[str, Any] | None = None,
+    key: Ed25519PrivateKey | None = None,
+    runs: int | None = None,
+) -> tuple[dict[str, Any], Run | None]:
+    """Run a zero-source distributed system cascade sweep (ADR-0015 / BASANOS-248)."""
+    from chora.bridges import system_cascade
+
+    return system_cascade.hunt(
+        system,
+        out,
+        execution_receipt=execution_receipt,
+        key=key,
+        runs=system_cascade.RUNS if runs is None else runs,
+    )
+
+
+def verify_system_reproduction(finding: dict[str, Any], execution_receipt: dict[str, Any]) -> dict[str, Any]:
+    """Mark a ``model_result`` system cascade lead ``reproduced = True`` ONLY against a verified target receipt."""
+    from chora.bridges.system_cascade import verify_reproduction
+
+    return verify_reproduction(finding, execution_receipt)
+
+
+__all__ = [
+    "COMPACT_THREADS",
+    "MARKET_TEMPLATE_FILENAME",
+    "MAX_TRACE_COLUMNS",
+    "STATUS",
+    "SYSTEM_TEMPLATE_FILENAME",
+    "WINDOW",
+    "Run",
+    "ZeroSourceViolation",
+    "arrow_bytes",
+    "assert_zero_source",
+    "effective",
+    "market_template",
+    "memory_limit",
+    "parameters_of",
+    "run_sweep",
+    "sweep_system",
+    "system_template",
+    "threads",
+    "verify_run",
+    "verify_system_reproduction",
+    "write_market_template",
+    "write_system_template",
+]

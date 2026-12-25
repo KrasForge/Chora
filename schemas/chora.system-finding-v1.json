@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/chora.system-finding-v1.json",
+  "title": "Result of a distributed system cascade sweep",
+  "description": "needs-parameters: required constants were missing and chora-system.template.json was emitted. none: sweep passed with no cascade breach. model_result: cascade lead found by simulation only (reproduced=false) with a deterministic reproduction spec. reproduced: verified against a real target execution receipt (reproduced=true).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "kind",
+    "reproduced",
+    "approved",
+    "why",
+    "reproduction_spec",
+    "reproduction_receipt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "chora.system-finding-v1"
+    },
+    "status": {
+      "enum": [
+        "needs-parameters",
+        "none",
+        "model_result",
+        "reproduced"
+      ]
+    },
+    "kind": {
+      "const": "model_result"
+    },
+    "reproduced": {
+      "type": "boolean"
+    },
+    "approved": {
+      "type": "boolean"
+    },
+    "why": {
+      "type": "string"
+    },
+    "missing_parameters": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "template_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "system_sha256": {
+      "type": "string"
+    },
+    "model_sha256": {
+      "type": "string"
+    },
+    "receipt_sha256": {
+      "type": "string"
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "breaches": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "share_of_runs": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "failure": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "RETRY_STORM",
+        "QUEUE_COLLAPSE",
+        "LEASE_CASCADE",
+        "LOCK_CONVOY",
+        null
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "second": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "measured": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "limit": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "prevented_by": {
+      "type": "array"
+    },
+    "reproduction_spec": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "reproduction_receipt": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

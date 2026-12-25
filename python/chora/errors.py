@@ -11,6 +11,13 @@ class ChoraError(ValueError):
         self.detail = detail
 
 
+class ZeroSourceViolation(ChoraError):
+    """Raised fail-closed when a payload attempts to pass raw target source code to Chora."""
+
+    def __init__(self, detail: str):
+        super().__init__("zero_source.violation", detail)
+
+
 @contextmanager
 def engine_errors() -> Iterator[None]:
     """Turns a refusal of the engine into a ``ChoraError`` with the same code."""

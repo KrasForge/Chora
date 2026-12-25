@@ -1,4 +1,4 @@
-"""MCP server with seven tools. Each call runs in its own process, inside one workspace folder. Other machines
+"""MCP server with eight tools. Each call runs in its own process, inside one workspace folder. Other machines
 get in only with mutual TLS and a token."""
 
 import asyncio
@@ -69,17 +69,18 @@ def make_server(
     @server.tool(structured_output=False)
     async def chora_validate_model(model_uri: str | dict[str, Any], changes: dict[str, Any] | None = None) -> str | CallToolResult:
         """Check a model before running it: units, names, ledgers that conserve, and whether the step dt is small
-        enough. model_uri is a chora.model-v2, a drawing (chora.sketch-v1), a worker pool (chora.workers-v1) or a
-        lending market (chora.market-v1), as a URI or the object itself. changes is merged into it, such as
-        {"parameters": {"leak": {"value": 0.2}}}; null removes a key. The file stays as it is."""
+        enough. model_uri is a chora.model-v2, a drawing (chora.sketch-v1), a worker pool (chora.workers-v1), a
+        lending market (chora.market-v1), or a distributed system (chora.system-v1), as a URI or the object itself.
+        changes is merged into it, such as {"parameters": {"leak": {"value": 0.2}}}; null removes a key. The file
+        stays as it is."""
         return await call("validate_model", model_uri=model_uri, changes=changes)
 
     @server.tool(structured_output=False)
     async def chora_run_sweep(model_uri: str | dict[str, Any], sweep_spec: str | dict[str, Any] | None = None, changes: dict[str, Any] | None = None) -> str | CallToolResult:
         """Run a model for many seeds and parameter values. sweep_spec is the path of a chora.sweep-v2 file or
-        the object itself; leave it out for a worker pool or a market. Returns the survival rate, the worst margin,
-        failing runs and why the first one failed. A failure also leaves a card for a person. changes
-        is as in chora_validate_model."""
+        the object itself; leave it out for a worker pool, a market, or a distributed system. Returns the survival
+        rate, the worst margin, failing runs and why the first one failed. A failure also leaves a card for a person.
+        changes is as in chora_validate_model."""
         return await call("run_sweep", model_uri=model_uri, sweep_spec=sweep_spec, changes=changes, key=signing_key())
 
     @server.tool(structured_output=False)
@@ -134,6 +135,30 @@ def make_server(
             top_k=top_k,
             include_viewport=include_viewport,
             filter_expr=filter_expr,
+        )
+
+    @server.tool(structured_output=False)
+    async def chora_sweep_system(
+        system_uri: str | dict[str, Any],
+        changes: dict[str, Any] | None = None,
+        runs: int | None = None,
+        execution_receipt: dict[str, Any] | None = None,
+        template_out: str | None = None,
+    ) -> str | CallToolResult:
+        """Run a zero-source distributed system cascade sweep (chora.system-v1: bounded queues, retry backoff,
+        lease timeouts, connection pools, rate limiters, heavy_solver lock contention). Rejects raw target source
+        code fail-closed. If any required parameter is missing, stops with status="needs-parameters" and writes
+        chora-system.template.json listing the missing keys. Cascade breaches return kind="model_result" with
+        reproduced=false and a deterministic reproduction_spec artifact; reproduced becomes true only when verified
+        against a real target execution_receipt."""
+        return await call(
+            "sweep_system",
+            system_uri=system_uri,
+            changes=changes,
+            runs=runs,
+            execution_receipt=execution_receipt,
+            template_out=template_out,
+            key=signing_key(),
         )
 
     @server.custom_route("/healthz", methods=["GET"])

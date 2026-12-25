@@ -25,24 +25,38 @@ from chora.sweep import Run, run_sweep
 RUNS = 4000
 WINDOW = 200
 WAD = 10**18
+MARKET_TEMPLATE_FILENAME = "chora-market.template.json"
 
 
-def check(market: dict[str, Any]) -> None:
-    """Names everything that is missing at once, and never fills it in."""
-    missing = []
+def missing_parameters(market: dict[str, Any]) -> list[str]:
+    """Return every required ``chora.market-v1`` parameter path that is absent or null."""
+    missing: list[str] = []
     wanted = schema.document("chora.market-v1")
 
     def walk(rule: dict[str, Any], value: Any, path: str) -> None:
         if not isinstance(value, dict):
             return
         for key in rule.get("required", []):
-            if key not in value:
+            if key not in value or value[key] is None:
                 missing.append(path + key)
         for key, inner in rule.get("properties", {}).items():
-            if key in value:
+            if key in value and value[key] is not None:
                 walk(inner, value[key], f"{path}{key}.")
 
     walk(wanted, market, "")
+    return missing
+
+
+def template(partial: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Emit a ``chora-market.template.json`` skeleton listing missing required keys."""
+    from chora.bridges.system_cascade import build_template
+
+    return build_template("chora.market-v1", partial=partial)
+
+
+def check(market: dict[str, Any]) -> None:
+    """Names everything that is missing at once, and never fills it in."""
+    missing = missing_parameters(market)
     if missing:
         raise ChoraError("econ.missing", "the market does not say: " + ", ".join(missing))
     schema.check("chora.market-v1", market)
