@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://krasforge.github.io/chora/schemas/logos.envelope-v1.json",
+  "title": "Logos ADR-0021 Proven Symbolic Polytope & Operating Bounds Envelope",
+  "description": "Draft 2020-12 ingress validation contract for logos.envelope-v1 exported by Logos (:8300) into Chora (:8200) multi-physics, queue, and dynamical sweeps (ADR-0017, ADR-0018, ADR-0021 LOGOS-230).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source_receipt_id",
+    "proof_status",
+    "non_vacuous_covers_hit",
+    "operating_bounds"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema": { "const": "logos.envelope-v1" },
+    "source_receipt_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "solver": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "proof_status": {
+      "enum": [
+        "PROVEN_UNBOUNDED",
+        "VERIFIED_BOUNDED",
+        "OPTIMAL_SAT",
+        "REFUTED",
+        "UNSAT",
+        "VACUOUS_SPEC_ERROR",
+        "UNSOUND_AXIOM_ERROR",
+        "UNKNOWN_OR_TIMEOUT"
+      ]
+    },
+    "non_vacuous_covers_hit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "spec_sha256": {
+      "type": "string",
+      "pattern": "^(?:sha256:)?[0-9a-fA-F]{64}$"
+    },
+    "bindings_sha256": {
+      "type": "string",
+      "pattern": "^(?:sha256:)?[0-9a-fA-F]{64}$"
+    },
+    "envelope_sha256": {
+      "type": "string",
+      "pattern": "^(?:sha256:)?[0-9a-fA-F]{64}$"
+    },
+    "solver_digests": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "operating_bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_sustained_toggle_alpha": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "max_burst_toggle_alpha": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "max_burst_window_cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "legal_power_states": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_.:-]+$"
+          }
+        },
+        "parameter_clamps": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["expr", "proven"],
+            "properties": {
+              "expr": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "proven": { "type": "boolean" },
+              "parameter": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+              },
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "unit": { "type": "string", "maxLength": 32 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

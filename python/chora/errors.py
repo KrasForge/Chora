@@ -25,6 +25,14 @@ class PiiViolation(ZeroSourceViolation):
         ChoraError.__init__(self, "zero_pii.violation", detail)
 
 
+class EnvelopeRejectionError(ChoraError):
+    """Raised fail-closed when a ``logos.envelope-v1`` polytope is vacuous, refuted, or contains unproven clamps."""
+
+    def __init__(self, detail: str, *, reason: str = "envelope_rejected"):
+        super().__init__("logos.envelope_rejected", detail)
+        self.reason = reason
+
+
 @contextmanager
 def engine_errors() -> Iterator[None]:
     """Turns a refusal of the engine into a ``ChoraError`` with the same code."""

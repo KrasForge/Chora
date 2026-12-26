@@ -34,6 +34,8 @@ TOOLS = [
     "chora_physics_sweep",
     "chora_life_sweep",
     "chora_analyze_csr",
+    "chora_logos_boundary_hunt",
+    "chora_sweep_with_logos_envelope",
 ]
 
 
