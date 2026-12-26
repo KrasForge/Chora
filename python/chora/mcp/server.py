@@ -13,6 +13,7 @@ from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent
 
 from chora import gate, jobs, kernel_v1
+from chora.bridges import logos_seam
 from chora.canonical import dumps
 from chora.errors import ChoraError
 from chora.keys import load_trusted
@@ -278,6 +279,34 @@ def make_server(
         percolation, deterministic layout, and 64-byte CHORAVP1 frame projection) with two-lane admission."""
         return await call("analyze_csr", csr_uri=csr_uri)
 
+    @server.tool(structured_output=False)
+    async def chora_logos_boundary_hunt(
+        model_uri: str | dict[str, Any],
+        max_wall_ms: float = logos_seam.LOGOS_FAST_LANE_WALL_MS,
+    ) -> str | CallToolResult:
+        """ADR-0021 (LOGOS-230): pre-proof Fast Lane boundary_hunt falsification (<= 64 MiB, < 100 ms wall
+        budget, zero heavy_solver.flock acquisition) on a bounded chora.model-v1 lowered from Logos. Returns
+        a compact < 2 KiB payload with falsified, elapsed_ms, logos.witness-v1 counterexample (when falsified),
+        and chora.receipt-v1 so Logos can return REFUTED without acquiring heavy_solver.flock."""
+        return await call("chora_logos_boundary_hunt", model_uri=model_uri, max_wall_ms=max_wall_ms)
+
+    @server.tool(structured_output=False)
+    async def chora_sweep_with_logos_envelope(
+        model_uri: str | dict[str, Any],
+        envelope_uri: str | dict[str, Any],
+        source_kind: str | None = None,
+    ) -> str | CallToolResult:
+        """ADR-0021 (LOGOS-230): validate a canonical logos.envelope-v1 polytope fail-closed (rejecting
+        VACUOUS_SPEC_ERROR, REFUTED, non_vacuous_covers_hit == 0, or unproven parameter clamps), bind proven
+        toggle/power/clamp bounds with source_receipt_id provenance (noesis_cited or morphe_lumped; zero
+        caller_assumed), and execute deterministic Chora sweeps within the proven polytope."""
+        return await call(
+            "chora_sweep_with_logos_envelope",
+            model_uri=model_uri,
+            envelope_uri=envelope_uri,
+            source_kind=source_kind,
+        )
+
     @server.custom_route("/healthz", methods=["GET"])
     async def health(_: Any) -> Any:
         from starlette.responses import PlainTextResponse
@@ -314,8 +343,25 @@ def make_server(
                 res_text = await anyio.to_thread.run_sync(kernel_v1.validate_model_service, ws, payload)
             elif op == "run_sweep":
                 res_text = await anyio.to_thread.run_sync(kernel_v1.run_sweep_service, ws, payload)
-            else:
+            elif op == "analyze_csr":
                 res_text = await anyio.to_thread.run_sync(kernel_v1.analyze_csr_service, ws, payload)
+            elif op == "chora_logos_boundary_hunt":
+                model_arg = payload.get("model", payload.get("model_uri", payload))
+                max_wall_ms = payload.get("max_wall_ms", logos_seam.LOGOS_FAST_LANE_WALL_MS)
+                res_text = await anyio.to_thread.run_sync(
+                    lambda: logos_seam.fast_boundary_hunt_service(ws, model_arg, max_wall_ms=max_wall_ms)
+                )
+            elif op == "chora_sweep_with_logos_envelope":
+                model_arg = payload.get("model", payload.get("model_uri"))
+                env_arg = payload.get("envelope", payload.get("envelope_uri"))
+                if model_arg is None or env_arg is None:
+                    raise ChoraError("request.invalid", "expected 'model' (or 'model_uri') and 'envelope' (or 'envelope_uri')")
+                source_kind = payload.get("source_kind")
+                res_text = await anyio.to_thread.run_sync(
+                    lambda: logos_seam.envelope_sweep_service(ws, model_arg, env_arg, source_kind=source_kind)
+                )
+            else:
+                raise ChoraError("request.invalid", f"unknown v2 operation: {op}")
             result_obj = json.loads(res_text)
         except ChoraError as exc:
             status_code = 422
@@ -371,6 +417,14 @@ def make_server(
     @server.custom_route("/v2/csr/analyze", methods=["POST"])
     async def v2_csr_analyze(request: Any) -> Any:
         return await _v2_route(request, "/v2/csr/analyze", "analyze_csr")
+
+    @server.custom_route("/v2/logos/boundary-hunt", methods=["POST"])
+    async def v2_logos_boundary_hunt(request: Any) -> Any:
+        return await _v2_route(request, "/v2/logos/boundary-hunt", "chora_logos_boundary_hunt")
+
+    @server.custom_route("/v2/logos/envelope-sweep", methods=["POST"])
+    async def v2_logos_envelope_sweep(request: Any) -> Any:
+        return await _v2_route(request, "/v2/logos/envelope-sweep", "chora_sweep_with_logos_envelope")
 
     if trusted:
 

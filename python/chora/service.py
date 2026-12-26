@@ -10,7 +10,7 @@ import numpy as np
 import pyarrow as pa
 
 from chora import _engine, card, field, gate, kernel_v1, model, pictures, schema, sketch, sources, step, sweep, table
-from chora.bridges import life_sweep, mev_routing, mev_sweep, morphe_thermal, physics_sweep, system_cascade
+from chora.bridges import life_sweep, logos_seam, mev_routing, mev_sweep, morphe_thermal, physics_sweep, system_cascade
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
 from chora.files import read_bytes, read_document, read_json
@@ -857,10 +857,33 @@ def analyze_csr(ws: Workspace, csr_uri: str | dict[str, Any]) -> str:
     return kernel_v1.analyze_csr_service(ws, csr_uri)
 
 
+def chora_logos_boundary_hunt(
+    ws: Workspace,
+    model_uri: str | dict[str, Any],
+    max_wall_ms: float = logos_seam.LOGOS_FAST_LANE_WALL_MS,
+    threads: int | None = None,
+) -> str:
+    """ADR-0021 (LOGOS-230) pre-proof Fast Lane ``boundary_hunt`` falsification for ``Logos`` (:8300)."""
+    return logos_seam.fast_boundary_hunt_service(ws, model_uri, max_wall_ms=max_wall_ms, threads=threads)
+
+
+def chora_sweep_with_logos_envelope(
+    ws: Workspace,
+    model_uri: str | dict[str, Any],
+    envelope_uri: str | dict[str, Any],
+    source_kind: str | None = None,
+    threads: int | None = None,
+) -> str:
+    """ADR-0021 (LOGOS-230) ``logos.envelope-v1`` proven polytope sweep over ``chora.model-v1`` or ``chora.physics-v1``."""
+    return logos_seam.envelope_sweep_service(ws, model_uri, envelope_uri, source_kind=source_kind, threads=threads)
+
+
 OPERATIONS = {
     "validate_model": validate_model,
     "run_sweep": run_sweep,
     "analyze_csr": analyze_csr,
+    "chora_logos_boundary_hunt": chora_logos_boundary_hunt,
+    "chora_sweep_with_logos_envelope": chora_sweep_with_logos_envelope,
     "sweep_system": sweep_system,
     "chora_mev_route_closure": chora_mev_route_closure,
     "chora_mev_sweep": chora_mev_sweep,
