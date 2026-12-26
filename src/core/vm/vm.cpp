@@ -351,6 +351,16 @@ private:
         else if (fn == "mul_div" || fn == "mul_div_floor") { expect_args(3); emit(OpCode::MulDivFloor, 0, -2); }
         else if (fn == "mul_div_ceil") { expect_args(3); emit(OpCode::MulDivCeil, 0, -2); }
         else if (fn == "mul_div_half_up") { expect_args(3); emit(OpCode::MulDivHalfUp, 0, -2); }
+        else if (fn == "q64_96_from_u64") { expect_args(1); emit(OpCode::Q64_96FromU64, 0, 0); }
+        else if (fn == "q64_96_mul" || fn == "q64_96_mul_floor") { expect_args(2); emit(OpCode::Q64_96MulFloor, 0, -1); }
+        else if (fn == "q64_96_mul_ceil") { expect_args(2); emit(OpCode::Q64_96MulCeil, 0, -1); }
+        else if (fn == "q64_96_mul_half_up") { expect_args(2); emit(OpCode::Q64_96MulHalfUp, 0, -1); }
+        else if (fn == "q64_96_div" || fn == "q64_96_div_floor") { expect_args(2); emit(OpCode::Q64_96DivFloor, 0, -1); }
+        else if (fn == "q64_96_div_ceil") { expect_args(2); emit(OpCode::Q64_96DivCeil, 0, -1); }
+        else if (fn == "q64_96_div_half_up") { expect_args(2); emit(OpCode::Q64_96DivHalfUp, 0, -1); }
+        else if (fn == "q64_96_sqrt" || fn == "q64_96_sqrt_floor") { expect_args(1); emit(OpCode::Q64_96SqrtFloor, 0, 0); }
+        else if (fn == "q64_96_sqrt_ceil") { expect_args(1); emit(OpCode::Q64_96SqrtCeil, 0, 0); }
+        else if (fn == "q64_96_sqrt_half_up") { expect_args(1); emit(OpCode::Q64_96SqrtHalfUp, 0, 0); }
         else throw Error("vm.parse", "unknown function: " + std::string(fn));
     }
 
@@ -390,6 +400,11 @@ private:
             }
             if (ident == "RAY" && (prog_.domain == NumericDomain::FixedU256 || prog_.domain == NumericDomain::FixedI128)) {
                 const std::uint32_t idx = add_const_token("1000000000000000000000000000");
+                emit(OpCode::PushConst, idx, +1);
+                return;
+            }
+            if (ident == "Q96" && (prog_.domain == NumericDomain::FixedU256 || prog_.domain == NumericDomain::FixedI128)) {
+                const std::uint32_t idx = add_const_token("79228162514264337593543950336");
                 emit(OpCode::PushConst, idx, +1);
                 return;
             }
@@ -529,6 +544,23 @@ U256 eval_u256(const BytecodeProgram& prog, const U256* slots, std::size_t num_s
         case OpCode::MulDivFloor: st[sp - 3] = U256::mul_div_floor(st[sp - 3], st[sp - 2], st[sp - 1]); sp -= 2; break;
         case OpCode::MulDivCeil: st[sp - 3] = U256::mul_div_ceil(st[sp - 3], st[sp - 2], st[sp - 1]); sp -= 2; break;
         case OpCode::MulDivHalfUp: st[sp - 3] = U256::mul_div_half_up(st[sp - 3], st[sp - 2], st[sp - 1]); sp -= 2; break;
+        case OpCode::Q64_96FromU64: {
+            const U256& v = st[sp - 1];
+            if ((v.w[1] | v.w[2] | v.w[3]) != 0) {
+                throw Error("fixed.overflow", "q64_96_from_u64 operand exceeds u64");
+            }
+            st[sp - 1] = U256::q64_96_from_u64(v.w[0]);
+            break;
+        }
+        case OpCode::Q64_96MulFloor: st[sp - 2] = U256::q64_96_mul(st[sp - 2], st[sp - 1], RoundingMode::Floor); --sp; break;
+        case OpCode::Q64_96MulCeil: st[sp - 2] = U256::q64_96_mul(st[sp - 2], st[sp - 1], RoundingMode::Ceil); --sp; break;
+        case OpCode::Q64_96MulHalfUp: st[sp - 2] = U256::q64_96_mul(st[sp - 2], st[sp - 1], RoundingMode::HalfUp); --sp; break;
+        case OpCode::Q64_96DivFloor: st[sp - 2] = U256::q64_96_div(st[sp - 2], st[sp - 1], RoundingMode::Floor); --sp; break;
+        case OpCode::Q64_96DivCeil: st[sp - 2] = U256::q64_96_div(st[sp - 2], st[sp - 1], RoundingMode::Ceil); --sp; break;
+        case OpCode::Q64_96DivHalfUp: st[sp - 2] = U256::q64_96_div(st[sp - 2], st[sp - 1], RoundingMode::HalfUp); --sp; break;
+        case OpCode::Q64_96SqrtFloor: st[sp - 1] = U256::q64_96_sqrt(st[sp - 1], RoundingMode::Floor); break;
+        case OpCode::Q64_96SqrtCeil: st[sp - 1] = U256::q64_96_sqrt(st[sp - 1], RoundingMode::Ceil); break;
+        case OpCode::Q64_96SqrtHalfUp: st[sp - 1] = U256::q64_96_sqrt(st[sp - 1], RoundingMode::HalfUp); break;
         default:
             throw Error("vm.domain", "opcode not supported in fixed_u256 domain");
         }

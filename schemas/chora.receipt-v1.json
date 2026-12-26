@@ -42,6 +42,7 @@
     "lane": { "enum": ["fast", "heavy"] },
     "flock_wait_ms": { "type": "number", "minimum": 0 },
     "spill_uri": { "type": ["string", "null"] },
+    "quarantine_receipt": { "type": ["string", "null"] },
     "summary": {
       "type": "object",
       "additionalProperties": false,

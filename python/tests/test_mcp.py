@@ -38,6 +38,10 @@ TOOLS = [
     "chora_sweep_with_logos_envelope",
     "chora_calibrate_from_laplace",
     "chora_des_sweep_for_laplace",
+    "compile_dynamical_model",
+    "sweep_envelope",
+    "inspect_witness_trajectory",
+    "project_csr_viewport",
 ]
 
 

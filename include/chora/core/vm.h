@@ -69,6 +69,17 @@ enum class OpCode : std::uint8_t {
     MulDivFloor,
     MulDivCeil,
     MulDivHalfUp,
+    // Exact Q64.96 (2^96 scale) Uniswap v3 fixed-point ops
+    Q64_96FromU64,
+    Q64_96MulFloor,
+    Q64_96MulCeil,
+    Q64_96MulHalfUp,
+    Q64_96DivFloor,
+    Q64_96DivCeil,
+    Q64_96DivHalfUp,
+    Q64_96SqrtFloor,
+    Q64_96SqrtCeil,
+    Q64_96SqrtHalfUp,
 };
 
 struct Instruction {

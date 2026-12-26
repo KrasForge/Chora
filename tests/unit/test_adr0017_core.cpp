@@ -175,6 +175,163 @@ void test_fixed_u256_i128_interval_and_vm() {
     (void)sx; (void)sy; (void)ray;
 }
 
+void test_q64_96_uniswap_v3_and_vm() {
+    // CHORA-232: Exact Q64.96 (2^96 scale) Uniswap v3 FullMath / SqrtPriceMath 1-ULP parity
+    const U256 q96 = U256::q96();
+    CHECK(q96.to_dec() == "79228162514264337593543950336");
+    CHECK(q64_96_from_u64(0) == U256::zero());
+    CHECK(q64_96_from_u64(1) == q96);
+    CHECK(q64_96_from_u64(4) == U256::mul_checked(U256(4), q96));
+
+    // Exact square roots of perfect squares in Q64.96
+    CHECK(q64_96_sqrt(U256::zero(), RoundingMode::Floor) == U256::zero());
+    CHECK(q64_96_sqrt(U256::zero(), RoundingMode::Ceil) == U256::zero());
+    CHECK(q64_96_sqrt(q96, RoundingMode::Floor) == q96);
+    CHECK(q64_96_sqrt(q96, RoundingMode::Ceil) == q96);
+    CHECK(q64_96_sqrt(q64_96_from_u64(4), RoundingMode::Floor) == q64_96_from_u64(2));
+    CHECK(q64_96_sqrt(q64_96_from_u64(4), RoundingMode::HalfUp) == q64_96_from_u64(2));
+
+    // Exact 1-ULP sqrtPriceX96 reference vectors: sqrt(2), sqrt(3), sqrt(2000)
+    const U256 sqrt2_fl = q64_96_sqrt(q64_96_from_u64(2), RoundingMode::Floor);
+    const U256 sqrt2_ce = q64_96_sqrt(q64_96_from_u64(2), RoundingMode::Ceil);
+    const U256 sqrt2_hu = q64_96_sqrt(q64_96_from_u64(2), RoundingMode::HalfUp);
+    CHECK(sqrt2_fl.to_dec() == "112045541949572279837463876454");
+    CHECK(sqrt2_ce.to_dec() == "112045541949572279837463876455");
+    CHECK(sqrt2_hu == sqrt2_ce); // remainder > s => HalfUp rounds up
+
+    const U256 sqrt3_fl = q64_96_sqrt(q64_96_from_u64(3), RoundingMode::Floor);
+    const U256 sqrt3_ce = q64_96_sqrt(q64_96_from_u64(3), RoundingMode::Ceil);
+    const U256 sqrt3_hu = q64_96_sqrt(q64_96_from_u64(3), RoundingMode::HalfUp);
+    CHECK(sqrt3_fl.to_dec() == "137227202865029797602485611888");
+    CHECK(sqrt3_ce.to_dec() == "137227202865029797602485611889");
+    CHECK(sqrt3_hu == sqrt3_fl); // remainder <= s => HalfUp rounds down
+
+    const U256 sqrt2000_fl = q64_96_sqrt(q64_96_from_u64(2000), RoundingMode::Floor);
+    const U256 sqrt2000_ce = q64_96_sqrt(q64_96_from_u64(2000), RoundingMode::Ceil);
+    const U256 sqrt2000_hu = q64_96_sqrt(q64_96_from_u64(2000), RoundingMode::HalfUp);
+    CHECK(sqrt2000_fl.to_dec() == "3543191142285914205922034323214");
+    CHECK(sqrt2000_ce.to_dec() == "3543191142285914205922034323215");
+    CHECK(sqrt2000_hu == sqrt2000_ce);
+    // Exact 1-ULP bracket: sqrt2000_fl^2 / Q96 <= 2000*Q96 <= sqrt2000_ce^2 / Q96
+    CHECK(q64_96_mul(sqrt2000_fl, sqrt2000_fl, RoundingMode::Floor) <= q64_96_from_u64(2000));
+    CHECK(q64_96_mul(sqrt2000_ce, sqrt2000_ce, RoundingMode::Ceil) >= q64_96_from_u64(2000));
+
+    // Uniswap v3 SqrtPriceMath.getAmount1Delta(Q96, sqrt(2000)*Q96, L=1e18): mulDiv(L, delta, Q96)
+    const U256 liq = U256::wad();
+    const U256 delta = U256::sub_checked(sqrt2000_fl, q96);
+    CHECK(q64_96_mul(liq, delta, RoundingMode::Floor).to_dec() == "43721359549995793928");
+    CHECK(q64_96_mul(liq, delta, RoundingMode::Ceil).to_dec() == "43721359549995793929");
+    CHECK(q64_96_mul(liq, delta, RoundingMode::HalfUp).to_dec() == "43721359549995793928");
+
+    // Uniswap v3 SqrtPriceMath.getNextSqrtPriceFromAmount1RoundingDown: (amount << 96) / L
+    const U256 amt = U256::from_dec("1234567890123456789012345");
+    const U256 liq2 = U256::from_dec("9876543210987654321");
+    CHECK(q64_96_div(amt, liq2, RoundingMode::Floor).to_dec() == "9903520224037213336515874368834062");
+    CHECK(q64_96_div(amt, liq2, RoundingMode::Ceil).to_dec() == "9903520224037213336515874368834063");
+    CHECK(q64_96_div(amt, liq2, RoundingMode::HalfUp).to_dec() == "9903520224037213336515874368834063");
+
+    // Exact halfway rounding boundary at 2^95
+    const U256 half_q96 = U256::half_q96();
+    CHECK(q64_96_mul(U256::one(), half_q96, RoundingMode::Floor) == U256::zero());
+    CHECK(q64_96_mul(U256::one(), half_q96, RoundingMode::Ceil) == U256::one());
+    CHECK(q64_96_mul(U256::one(), half_q96, RoundingMode::HalfUp) == U256::one());
+    CHECK(q64_96_mul(U256::one(), U256::sub_checked(half_q96, U256::one()), RoundingMode::HalfUp) == U256::zero());
+
+    // 512-bit intermediate phantom overflow avoidance: (2^180 * 2^160) / 2^96 = 2^244
+    const U256 two_180(0, 0, 1ULL << 52, 0);
+    const U256 two_160(0, 0, 1ULL << 32, 0);
+    const U256 two_244(0, 0, 0, 1ULL << 52);
+    CHECK(q64_96_mul(two_180, two_160, RoundingMode::Floor) == two_244);
+
+    // Checked 256-bit overflow & div-by-zero traps
+    const U256 two_200(0, 0, 0, 1ULL << 8);
+    CHECK(rejection([&]() { (void)q64_96_mul(two_200, two_200, RoundingMode::Floor); }) == "fixed.overflow");
+    CHECK(rejection([&]() { (void)q64_96_div(two_200, U256::one(), RoundingMode::Floor); }) == "fixed.overflow");
+    CHECK(rejection([&]() { (void)q64_96_div(U256::one(), U256::zero(), RoundingMode::Floor); }) == "fixed.div_zero");
+
+    // Bytecode VM Q64.96 opcodes + Q96 constant
+    SymbolTable syms;
+    syms.intern("liq");
+    syms.intern("amt");
+    syms.intern("price_int");
+    const auto p_sqrt = compile_expr("q64_96_sqrt_floor(q64_96_from_u64(price_int))", syms, NumericDomain::FixedU256);
+    const auto p_amt1 = compile_expr("q64_96_mul_ceil(liq, q64_96_sqrt_floor(q64_96_from_u64(price_int)) - Q96)", syms, NumericDomain::FixedU256);
+    const auto p_div = compile_expr("q64_96_div_half_up(amt, liq)", syms, NumericDomain::FixedU256);
+    U256 slots[3] = {liq, amt, U256(2000)};
+    CHECK(eval_u256(p_sqrt, slots, 3) == sqrt2000_fl);
+    CHECK(eval_u256(p_amt1, slots, 3).to_dec() == "43721359549995793929");
+    slots[0] = liq2;
+    CHECK(eval_u256(p_div, slots, 3).to_dec() == "9903520224037213336515874368834063");
+
+    // q64_96_from_u64 VM overflow trap on operand >= 2^64
+    const auto p_ovf = compile_expr("q64_96_from_u64(Q96)", syms, NumericDomain::FixedU256);
+    CHECK(rejection([&]() { (void)eval_u256(p_ovf, slots, 3); }) == "fixed.overflow");
+}
+
+void test_sab_chora_02_25k_determinism() {
+    // SAB-CHORA-02: 25,000-iteration ode_hybrid + fixed_u256 (WAD/RAY/Q64.96) threads=1 vs threads=8 bit-exactness
+    auto run_threads = [](const KernelModelSpec& spec, int th) {
+        return run_kernel_sweep(spec, [th](std::size_t n, const std::function<void(std::size_t)>& fn) {
+            chora::parallel(n, th, fn);
+        });
+    };
+
+    // 1. 25,000-trajectory ode_hybrid thermal RC sweep
+    KernelModelSpec ode;
+    ode.model_id = "sab_chora_02_ode_25k";
+    ode.mode = KernelMode::OdeHybrid;
+    ode.sampler = SamplerKind::Lhs;
+    ode.determinism.master_seed = 20261226;
+    ode.determinism.trajectories = 25000;
+    ode.determinism.steps = 8;
+    ode.determinism.dt = 0.05;
+    ode.determinism.integrator = OdeIntegrator::Rk4;
+    ode.parameters.push_back({"power_w", "f64", true, 5.0, "", true, 2.0, 9.0, false, SourceKind::MorpheLumped, "morphe://rc", "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"});
+    ode.parameters.push_back({"r_th", "f64", true, 10.0, "", false, 0.0, 0.0, false, SourceKind::MorpheLumped, "morphe://rc", ""});
+    ode.parameters.push_back({"c_th", "f64", true, 0.5, "", false, 0.0, 0.0, false, SourceKind::MorpheLumped, "morphe://rc", ""});
+    ode.state.push_back({"temp_c", "f64", 25.0, "", 0.0, 0.0, false});
+    TransitionSpec tr_ode;
+    tr_ode.id = "thermal_rc";
+    tr_ode.ode_rhs.push_back({"temp_c", "(power_w - (temp_c - 25.0) / r_th) / c_th"});
+    ode.transitions.push_back(tr_ode);
+    ode.invariants.push_back({"t_limit", "temp_c <= 85.0", "85.0 - temp_c"});
+
+    const auto o1 = run_threads(ode, 1);
+    const auto o8 = run_threads(ode, 8);
+    CHECK(o1.trajectories_executed == 25000);
+    CHECK(o1.output_sha256 == o8.output_sha256);
+    CHECK(o1.violations_count == o8.violations_count);
+
+    // 2. 25,000-trajectory fixed_u256 (WAD/RAY/Q64.96) sweep
+    KernelModelSpec fx;
+    fx.model_id = "sab_chora_02_fixed_u256_25k";
+    fx.mode = KernelMode::DiscreteStep;
+    fx.sampler = SamplerKind::Sobol;
+    fx.numeric_domain = NumericDomain::FixedU256;
+    fx.determinism.master_seed = 20261226;
+    fx.determinism.trajectories = 25000;
+    fx.determinism.steps = 2;
+    fx.parameters.push_back({"price_u64", "fixed_u256", true, 2000.0, "", true, 1500.0, 2500.0, false, SourceKind::MetronAttested, "metron://uni3", ""});
+    fx.parameters.push_back({"liq", "fixed_u256", true, 1e18, "1000000000000000000", false, 0.0, 0.0, false, SourceKind::AstExtracted, "repo://pool", ""});
+    fx.state.push_back({"sqrt_p", "fixed_u256", 0.0, "0", 0.0, 0.0, false});
+    fx.state.push_back({"wad_out", "fixed_u256", 0.0, "0", 0.0, 0.0, false});
+    fx.state.push_back({"ray_out", "fixed_u256", 0.0, "0", 0.0, 0.0, false});
+    TransitionSpec tr_fx;
+    tr_fx.id = "amm_step";
+    tr_fx.assignments.push_back({"sqrt_p", "q64_96_sqrt_floor(q64_96_from_u64(price_u64))"});
+    tr_fx.assignments.push_back({"wad_out", "wad_mul_half_up(liq, q64_96_mul_floor(liq, q64_96_sqrt_floor(q64_96_from_u64(price_u64)) - Q96))"});
+    tr_fx.assignments.push_back({"ray_out", "ray_div_ceil(price_u64, 3)"});
+    fx.transitions.push_back(tr_fx);
+    fx.invariants.push_back({"positive_sqrt", "sqrt_p > Q96", "sqrt_p - Q96"});
+
+    const auto f1 = run_threads(fx, 1);
+    const auto f8 = run_threads(fx, 8);
+    CHECK(f1.trajectories_executed == 25000);
+    CHECK(f1.status == "verified_envelope");
+    CHECK(f1.output_sha256 == f8.output_sha256);
+    CHECK(f1.final_state_exact == f8.final_state_exact);
+}
+
 void test_steppers_and_parallel_determinism() {
     // 1. Analytic harmonic oscillator: dx/dt = v, dv/dt = -x, x(0)=1, v(0)=0
     // Analytic at t = 2*pi: x(2*pi) = 1, v(2*pi) = 0, E = 0.5*(x^2 + v^2) = 0.5
@@ -390,7 +547,9 @@ void test_csr_kernel_and_500k_edges() {
 int main() {
     test_provenance_preflight();
     test_fixed_u256_i128_interval_and_vm();
+    test_q64_96_uniswap_v3_and_vm();
     test_steppers_and_parallel_determinism();
+    test_sab_chora_02_25k_determinism();
     test_csr_kernel_and_500k_edges();
     return finish("adr0017_core");
 }
