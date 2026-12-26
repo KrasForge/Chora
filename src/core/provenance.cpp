@@ -10,6 +10,7 @@ SourceKind parse_source_kind(const std::string& s) {
     if (s == "metron_attested") return SourceKind::MetronAttested;
     if (s == "noesis_cited") return SourceKind::NoesisCited;
     if (s == "morphe_lumped") return SourceKind::MorpheLumped;
+    if (s == "laplace_calibrated") return SourceKind::LaplaceCalibrated;
     if (s == "caller_assumed") return SourceKind::CallerAssumed;
     if (s == "unbound") return SourceKind::Unbound;
     return SourceKind::Unknown;
@@ -21,6 +22,7 @@ const char* source_kind_name(SourceKind k) {
     case SourceKind::MetronAttested: return "metron_attested";
     case SourceKind::NoesisCited: return "noesis_cited";
     case SourceKind::MorpheLumped: return "morphe_lumped";
+    case SourceKind::LaplaceCalibrated: return "laplace_calibrated";
     case SourceKind::CallerAssumed: return "caller_assumed";
     case SourceKind::Unbound: return "unbound";
     default: return "unknown";
@@ -51,6 +53,17 @@ void sha256_update_str(Sha256& h, const std::string& s) {
 }
 
 namespace {
+
+bool is_valid_sha256_digest(const std::string& digest) {
+    if (digest.size() != 7 + 64) return false;
+    if (digest.compare(0, 7, "sha256:") != 0) return false;
+    for (std::size_t i = 7; i < digest.size(); ++i) {
+        const char c = digest[i];
+        const bool is_hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        if (!is_hex) return false;
+    }
+    return true;
+}
 
 Digest hash_param_leaf(const ParameterSpec& p) {
     Sha256 h;
@@ -126,6 +139,10 @@ PreflightReport validate_provenance(const std::vector<ParameterSpec>& params,
             continue;
         }
         if (p->source_kind == SourceKind::Unknown) {
+            report.rejected_parameters.push_back(p->key);
+            continue;
+        }
+        if (p->source_kind == SourceKind::LaplaceCalibrated && !is_valid_sha256_digest(p->source_digest)) {
             report.rejected_parameters.push_back(p->key);
             continue;
         }

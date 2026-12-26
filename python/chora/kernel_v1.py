@@ -49,10 +49,18 @@ VALID_SOURCE_KINDS = frozenset(
         "metron_attested",
         "noesis_cited",
         "morphe_lumped",
+        "laplace_calibrated",
         "caller_assumed",
         "unbound",
     }
 )
+
+_SHA256_DIGEST_RE = re.compile(r"^sha256:[0-9a-fA-F]{64}$")
+
+
+def is_valid_sha256_digest(value: Any) -> bool:
+    """Return True iff ``value`` is a canonical ``sha256:<64-hex>`` digest."""
+    return isinstance(value, str) and bool(_SHA256_DIGEST_RE.match(value))
 
 FORBIDDEN_CORE_HEADERS = (
     "<fstream>",
@@ -190,6 +198,9 @@ def validate_provenance(model: Mapping[str, Any]) -> PreflightResult:
             missing.append(key)
             continue
         if source_kind not in VALID_SOURCE_KINDS:
+            rejected.append(key)
+            continue
+        if source_kind == "laplace_calibrated" and not is_valid_sha256_digest(p.get("source_digest")):
             rejected.append(key)
             continue
         if source_kind == "caller_assumed":

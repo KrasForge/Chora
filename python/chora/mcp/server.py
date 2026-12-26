@@ -13,7 +13,7 @@ from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent
 
 from chora import gate, jobs, kernel_v1
-from chora.bridges import logos_seam
+from chora.bridges import laplace_seam, logos_seam
 from chora.canonical import dumps
 from chora.errors import ChoraError
 from chora.keys import load_trusted
@@ -307,6 +307,40 @@ def make_server(
             source_kind=source_kind,
         )
 
+    @server.tool(structured_output=False)
+    async def chora_calibrate_from_laplace(
+        model_uri: str | dict[str, Any],
+        histograms_uri: str | dict[str, Any],
+        parameter_map: dict[str, str] | None = None,
+    ) -> str | CallToolResult:
+        """ADR-0022 (LAPLACE-308): bind laplace_calibrated empirical syscall/lock/DMA latency distributions
+        (p50, p95, p99, bucket CDFs) with canonical sha256: source_digest attestations into a des_calendar
+        chora.model-v1, leaving unmapped parameter slots strictly unbound (zero guessing)."""
+        return await call(
+            "chora_calibrate_from_laplace",
+            model_uri=model_uri,
+            histograms_uri=histograms_uri,
+            parameter_map=parameter_map,
+        )
+
+    @server.tool(structured_output=False)
+    async def chora_des_sweep_for_laplace(
+        model_uri: str | dict[str, Any],
+        event_map: dict[str, str] | None = None,
+        virtual_clock_start_ns: int = laplace_seam.DEFAULT_VIRTUAL_CLOCK_START_NS,
+        quantum_rbc: int = laplace_seam.DEFAULT_QUANTUM_RBC,
+    ) -> str | CallToolResult:
+        """ADR-0022 (LAPLACE-308): execute a deterministic des_calendar sweep over a calibrated chora.model-v1
+        (enforcing CHORA-INV-03 provenance preflight and two-lane Oikos admission) and lower any minimal
+        violating chora.witness-v1 into a laplace.schedule-v1 import_chora_timeline envelope."""
+        return await call(
+            "chora_des_sweep_for_laplace",
+            model_uri=model_uri,
+            event_map=event_map,
+            virtual_clock_start_ns=virtual_clock_start_ns,
+            quantum_rbc=quantum_rbc,
+        )
+
     @server.custom_route("/healthz", methods=["GET"])
     async def health(_: Any) -> Any:
         from starlette.responses import PlainTextResponse
@@ -359,6 +393,34 @@ def make_server(
                 source_kind = payload.get("source_kind")
                 res_text = await anyio.to_thread.run_sync(
                     lambda: logos_seam.envelope_sweep_service(ws, model_arg, env_arg, source_kind=source_kind)
+                )
+            elif op == "chora_calibrate_from_laplace":
+                model_arg = payload.get("model", payload.get("model_uri", payload.get("model_template")))
+                hist_arg = payload.get("histograms", payload.get("histograms_uri", payload.get("laplace_histograms")))
+                if model_arg is None or hist_arg is None:
+                    raise ChoraError(
+                        "request.invalid",
+                        "expected 'model' (or 'model_uri'/'model_template') and 'histograms' (or 'histograms_uri'/'laplace_histograms')",
+                    )
+                param_map = payload.get("parameter_map")
+                res_text = await anyio.to_thread.run_sync(
+                    lambda: laplace_seam.calibrate_from_laplace_service(ws, model_arg, hist_arg, parameter_map=param_map)
+                )
+            elif op == "chora_des_sweep_for_laplace":
+                model_arg = payload.get("model", payload.get("model_uri", payload))
+                event_map = payload.get("event_map")
+                vc_start = payload.get("virtual_clock_start_ns", laplace_seam.DEFAULT_VIRTUAL_CLOCK_START_NS)
+                quantum_rbc = payload.get("quantum_rbc", laplace_seam.DEFAULT_QUANTUM_RBC)
+                threads = payload.get("threads")
+                res_text = await anyio.to_thread.run_sync(
+                    lambda: laplace_seam.des_sweep_for_laplace_service(
+                        ws,
+                        model_arg,
+                        event_map=event_map,
+                        virtual_clock_start_ns=vc_start,
+                        quantum_rbc=quantum_rbc,
+                        threads=threads,
+                    )
                 )
             else:
                 raise ChoraError("request.invalid", f"unknown v2 operation: {op}")
@@ -425,6 +487,14 @@ def make_server(
     @server.custom_route("/v2/logos/envelope-sweep", methods=["POST"])
     async def v2_logos_envelope_sweep(request: Any) -> Any:
         return await _v2_route(request, "/v2/logos/envelope-sweep", "chora_sweep_with_logos_envelope")
+
+    @server.custom_route("/v2/laplace/calibrate", methods=["POST"])
+    async def v2_laplace_calibrate(request: Any) -> Any:
+        return await _v2_route(request, "/v2/laplace/calibrate", "chora_calibrate_from_laplace")
+
+    @server.custom_route("/v2/laplace/des-sweep", methods=["POST"])
+    async def v2_laplace_des_sweep(request: Any) -> Any:
+        return await _v2_route(request, "/v2/laplace/des-sweep", "chora_des_sweep_for_laplace")
 
     if trusted:
 

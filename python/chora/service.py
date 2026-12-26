@@ -10,7 +10,7 @@ import numpy as np
 import pyarrow as pa
 
 from chora import _engine, card, field, gate, kernel_v1, model, pictures, schema, sketch, sources, step, sweep, table
-from chora.bridges import life_sweep, logos_seam, mev_routing, mev_sweep, morphe_thermal, physics_sweep, system_cascade
+from chora.bridges import laplace_seam, life_sweep, logos_seam, mev_routing, mev_sweep, morphe_thermal, physics_sweep, system_cascade
 from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError, engine_errors
 from chora.files import read_bytes, read_document, read_json
@@ -878,12 +878,48 @@ def chora_sweep_with_logos_envelope(
     return logos_seam.envelope_sweep_service(ws, model_uri, envelope_uri, source_kind=source_kind, threads=threads)
 
 
+def chora_calibrate_from_laplace(
+    ws: Workspace,
+    model_uri: str | dict[str, Any],
+    histograms_uri: str | dict[str, Any],
+    parameter_map: dict[str, str] | None = None,
+) -> str:
+    """ADR-0022 (LAPLACE-308) bind ``laplace_calibrated`` empirical latency histograms into a DES ``chora.model-v1``."""
+    return laplace_seam.calibrate_from_laplace_service(
+        ws,
+        model_uri,
+        histograms_uri,
+        parameter_map=parameter_map,
+    )
+
+
+def chora_des_sweep_for_laplace(
+    ws: Workspace,
+    model_uri: str | dict[str, Any],
+    event_map: dict[str, str] | None = None,
+    virtual_clock_start_ns: int = laplace_seam.DEFAULT_VIRTUAL_CLOCK_START_NS,
+    quantum_rbc: int = laplace_seam.DEFAULT_QUANTUM_RBC,
+    threads: int | None = None,
+) -> str:
+    """ADR-0022 (LAPLACE-308) execute deterministic ``des_calendar`` sweep and lower violating witness into ``laplace.schedule-v1``."""
+    return laplace_seam.des_sweep_for_laplace_service(
+        ws,
+        model_uri,
+        event_map=event_map,
+        virtual_clock_start_ns=virtual_clock_start_ns,
+        quantum_rbc=quantum_rbc,
+        threads=threads,
+    )
+
+
 OPERATIONS = {
     "validate_model": validate_model,
     "run_sweep": run_sweep,
     "analyze_csr": analyze_csr,
     "chora_logos_boundary_hunt": chora_logos_boundary_hunt,
     "chora_sweep_with_logos_envelope": chora_sweep_with_logos_envelope,
+    "chora_calibrate_from_laplace": chora_calibrate_from_laplace,
+    "chora_des_sweep_for_laplace": chora_des_sweep_for_laplace,
     "sweep_system": sweep_system,
     "chora_mev_route_closure": chora_mev_route_closure,
     "chora_mev_sweep": chora_mev_sweep,
