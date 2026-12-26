@@ -19,6 +19,7 @@ enum class SourceKind : std::uint8_t {
     CallerAssumed = 4,
     Unbound = 5,
     Unknown = 6,
+    LaplaceCalibrated = 7,
 };
 
 SourceKind parse_source_kind(const std::string& s);

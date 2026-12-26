@@ -93,6 +93,7 @@
               "metron_attested",
               "noesis_cited",
               "morphe_lumped",
+              "laplace_calibrated",
               "caller_assumed",
               "unbound"
             ]

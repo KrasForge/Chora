@@ -67,6 +67,35 @@ void test_provenance_preflight() {
     mutated[0].source_digest = "sha256:deadbeef";
     const auto rep_mut = validate_provenance(mutated, exploratory);
     CHECK(rep_mut.input_provenance_merkle_root != rep_ok.input_provenance_merkle_root);
+
+    // ADR-0022 LAPLACE-308: laplace_calibrated requires a valid sha256:<64-hex> source_digest (CHORA-INV-03)
+    CHECK(parse_source_kind("laplace_calibrated") == SourceKind::LaplaceCalibrated);
+    CHECK(std::string(source_kind_name(SourceKind::LaplaceCalibrated)) == "laplace_calibrated");
+
+    ParameterSpec lp;
+    lp.key = "fsync_stall_ms";
+    lp.type = "f64";
+    lp.has_value = true;
+    lp.value_f64 = 12.5;
+    lp.has_range = true;
+    lp.range_lo = 2.0;
+    lp.range_hi = 65.0;
+    lp.source_kind = SourceKind::LaplaceCalibrated;
+    lp.source_ref = "laplace://histogram/fsync_stall_ms";
+    // Missing digest fails closed with provenance_rejected
+    const auto rep_lp_missing = validate_provenance({lp}, strict);
+    CHECK(rep_lp_missing.status == PreflightStatus::ProvenanceRejected);
+    CHECK(rep_lp_missing.rejected_parameters.size() == 1);
+    CHECK(rep_lp_missing.rejected_parameters[0] == "fsync_stall_ms");
+    // Malformed digest fails closed with provenance_rejected
+    lp.source_digest = "sha256:deadbeef";
+    const auto rep_lp_short = validate_provenance({lp}, strict);
+    CHECK(rep_lp_short.status == PreflightStatus::ProvenanceRejected);
+    // Valid 64-hex sha256: digest passes
+    lp.source_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    const auto rep_lp_ok = validate_provenance({lp}, strict);
+    CHECK(rep_lp_ok.status == PreflightStatus::Ok);
+    CHECK(rep_lp_ok.exploratory_assumptions == false);
 }
 
 void test_fixed_u256_i128_interval_and_vm() {

@@ -36,6 +36,8 @@ TOOLS = [
     "chora_analyze_csr",
     "chora_logos_boundary_hunt",
     "chora_sweep_with_logos_envelope",
+    "chora_calibrate_from_laplace",
+    "chora_des_sweep_for_laplace",
 ]
 
 
