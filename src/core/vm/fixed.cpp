@@ -42,6 +42,24 @@ U256 u256_shr1(const U256& a) {
     return out;
 }
 
+U256 u256_shl1(const U256& a) {
+    U256 out;
+    out.w[3] = (a.w[3] << 1) | (a.w[2] >> 63);
+    out.w[2] = (a.w[2] << 1) | (a.w[1] >> 63);
+    out.w[1] = (a.w[1] << 1) | (a.w[0] >> 63);
+    out.w[0] = (a.w[0] << 1);
+    return out;
+}
+
+U256 u256_shl2(const U256& a) {
+    U256 out;
+    out.w[3] = (a.w[3] << 2) | (a.w[2] >> 62);
+    out.w[2] = (a.w[2] << 2) | (a.w[1] >> 62);
+    out.w[1] = (a.w[1] << 2) | (a.w[0] >> 62);
+    out.w[0] = (a.w[0] << 2);
+    return out;
+}
+
 // Exact 256x256 -> 512-bit product in little-endian 64-bit limbs.
 std::array<std::uint64_t, 8> mul256x256(const U256& a, const U256& b) {
     std::array<std::uint64_t, 8> p{};
@@ -273,6 +291,49 @@ U256 U256::ray_mul(const U256& a, const U256& b, RoundingMode mode) {
 
 U256 U256::ray_div(const U256& a, const U256& b, RoundingMode mode) {
     return mul_div(a, ray(), b, mode);
+}
+
+U256 U256::q64_96_mul(const U256& a, const U256& b, RoundingMode mode) {
+    return mul_div(a, b, q96(), mode);
+}
+
+U256 U256::q64_96_div(const U256& a, const U256& b, RoundingMode mode) {
+    return mul_div(a, q96(), b, mode);
+}
+
+U256 U256::q64_96_sqrt(const U256& x, RoundingMode mode) {
+    // Exact integer square root of N = x * 2^96 (< 2^352), yielding result < 2^176.
+    // Restoring binary square root processes 176 two-bit groups of N from MSB to LSB.
+    // For k in [48..175], bits (2k+1, 2k) of (x << 96) are bits (2k-95, 2k-96) of x.
+    // For k in [0..47], bits (2k+1, 2k) of (x << 96) are 0.
+    U256 res = U256::zero();
+    U256 rem = U256::zero();
+    for (int k = 175; k >= 0; --k) {
+        std::uint64_t b2 = 0ULL;
+        if (k >= 48) {
+            const int bit_pos = 2 * k - 96;
+            b2 = (x.w[bit_pos / 64] >> (bit_pos % 64)) & 3ULL;
+        }
+        rem = u256_shl2(rem);
+        rem.w[0] |= b2;
+
+        U256 trial = u256_shl2(res);
+        trial.w[0] |= 1ULL;
+
+        res = u256_shl1(res);
+        if (compare(rem, trial) >= 0) {
+            rem = u256_sub_mod(rem, trial);
+            res.w[0] |= 1ULL;
+        }
+    }
+    if (mode == RoundingMode::Floor || rem.is_zero()) {
+        return res;
+    }
+    if (mode == RoundingMode::Ceil) {
+        return add_checked(res, U256::one());
+    }
+    // HalfUp: sqrt(N) >= res + 0.5  <=>  N >= res^2 + res + 1  <=>  rem > res
+    return compare(rem, res) > 0 ? add_checked(res, U256::one()) : res;
 }
 
 U256 U256::from_dec(std::string_view s) {

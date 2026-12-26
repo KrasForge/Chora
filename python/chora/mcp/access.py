@@ -21,7 +21,14 @@ from chora.errors import ChoraError
 READ, USE, VALIDATE = "chora:read", "chora:use", "chora:validate"
 SHORTEST_TOKEN = 32
 OPEN = {"/healthz"}
-READ_TOOLS = frozenset({"personalized_pagerank", "chora_mev_route_closure"})
+READ_TOOLS = frozenset(
+    {
+        "personalized_pagerank",
+        "chora_mev_route_closure",
+        "inspect_witness_trajectory",
+        "project_csr_viewport",
+    }
+)
 _READ_METHODS = frozenset({"initialize", "notifications/initialized", "tools/list", "ping"})
 _MAX_INSPECT_BODY = 1 << 20
 

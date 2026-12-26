@@ -341,6 +341,79 @@ def make_server(
             quantum_rbc=quantum_rbc,
         )
 
+    @server.tool(structured_output=False)
+    async def compile_dynamical_model(
+        model_uri: str | dict[str, Any],
+        changes: dict[str, Any] | None = None,
+        attempt_id: str | None = None,
+    ) -> str | CallToolResult:
+        """ADR-0017 canonical roadmap alias (TECHNE-130): validate and compile a chora.model-v1 (or legacy model)
+        with < 1 ms fail-closed provenance checking, writing a diagnostic receipt under
+        .praxis/quarantine/<attempt>/chora_quarantine_receipt.json on unbound or rejected parameters."""
+        return await call(
+            "compile_dynamical_model",
+            model_uri=model_uri,
+            changes=changes,
+            attempt_id=attempt_id,
+        )
+
+    @server.tool(structured_output=False)
+    async def sweep_envelope(
+        model_uri: str | dict[str, Any],
+        envelope_uri: str | dict[str, Any] | None = None,
+        sweep_spec: str | dict[str, Any] | None = None,
+        changes: dict[str, Any] | None = None,
+        facet_fraction: float | None = None,
+        source_kind: str | None = None,
+        attempt_id: str | None = None,
+    ) -> str | CallToolResult:
+        """ADR-0017 canonical roadmap alias (TECHNE-130 / CHORA-105): run a deterministic envelope sweep over a
+        chora.model-v1 (using facet-biased polytope boundary sampling when a logos.envelope-v1 is supplied) or a
+        legacy model, returning a < 2 KiB receipt and witness spill pointers."""
+        return await call(
+            "sweep_envelope",
+            model_uri=model_uri,
+            envelope_uri=envelope_uri,
+            sweep_spec=sweep_spec,
+            changes=changes,
+            facet_fraction=facet_fraction,
+            source_kind=source_kind,
+            attempt_id=attempt_id,
+            key=signing_key(),
+        )
+
+    @server.tool(structured_output=False)
+    async def inspect_witness_trajectory(
+        trace_or_witness_uri: str | dict[str, Any],
+        target_tick: int | None = None,
+        window: int = 20,
+        watch_vars: list[str] | None = None,
+    ) -> str | CallToolResult:
+        """ADR-0017 canonical roadmap alias (TECHNE-130): inspect a chora.witness-v1 or logos.witness-v1 collapse
+        trajectory (or rewind a run:// / Arrow trace URI) and return a compact < 2 KiB state-delta summary."""
+        return await call(
+            "inspect_witness_trajectory",
+            trace_or_witness_uri=trace_or_witness_uri,
+            target_tick=target_tick,
+            window=window,
+            watch_vars=watch_vars,
+        )
+
+    @server.tool(structured_output=False)
+    async def project_csr_viewport(
+        csr_uri: str | dict[str, Any],
+        algorithm: str = "force",
+        filter_expr: str | None = None,
+    ) -> str | CallToolResult:
+        """ADR-0017 canonical roadmap alias (TECHNE-130 / MODULO-230): analyze a chora.csr-v1 graph (or Arrow/Parquet
+        edge table) and stream a deterministic 64-byte-aligned CHORAVP1 viewport artifact with < 2 KiB response."""
+        return await call(
+            "project_csr_viewport",
+            csr_uri=csr_uri,
+            algorithm=algorithm,
+            filter_expr=filter_expr,
+        )
+
     @server.custom_route("/healthz", methods=["GET"])
     async def health(_: Any) -> Any:
         from starlette.responses import PlainTextResponse

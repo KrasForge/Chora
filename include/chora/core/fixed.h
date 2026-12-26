@@ -41,6 +41,9 @@ struct U256 {
     // RAY = 10^27 = 0x33b2e3c9fd0803ce8000000 (w0 = 0x9fd0803ce8000000, w1 = 0x33b2e3c)
     static constexpr U256 ray() { return U256(0x9fd0803ce8000000ULL, 0x33b2e3cULL, 0, 0); }
     static constexpr U256 half_ray() { return U256(0x4fe8401e74000000ULL, 0x19d971eULL, 0, 0); }
+    // Q96 = 2^96 (Uniswap v3 Q64.96 scale factor: bit 96 = w[1] bit 32)
+    static constexpr U256 q96() { return U256(0ULL, 1ULL << 32, 0ULL, 0ULL); }
+    static constexpr U256 half_q96() { return U256(0ULL, 1ULL << 31, 0ULL, 0ULL); }
 
     constexpr bool is_zero() const { return (w[0] | w[1] | w[2] | w[3]) == 0; }
 
@@ -62,6 +65,14 @@ struct U256 {
     static U256 ray_mul(const U256& a, const U256& b, RoundingMode mode = RoundingMode::Floor);
     static U256 ray_div(const U256& a, const U256& b, RoundingMode mode = RoundingMode::Floor);
 
+    // Exact Q64.96 (2^96 scale) Uniswap v3 FullMath / SqrtPriceMath fixed-point arithmetic.
+    static constexpr U256 q64_96_from_u64(std::uint64_t v) {
+        return U256(0ULL, v << 32, v >> 32, 0ULL);
+    }
+    static U256 q64_96_mul(const U256& a, const U256& b, RoundingMode mode = RoundingMode::Floor);
+    static U256 q64_96_div(const U256& a, const U256& b, RoundingMode mode = RoundingMode::Floor);
+    static U256 q64_96_sqrt(const U256& x, RoundingMode mode = RoundingMode::Floor);
+
     static U256 from_dec(std::string_view s);
     std::string to_dec() const;
     double to_double() const;
@@ -73,6 +84,18 @@ inline bool operator<(const U256& a, const U256& b) { return U256::compare(a, b)
 inline bool operator<=(const U256& a, const U256& b) { return U256::compare(a, b) <= 0; }
 inline bool operator>(const U256& a, const U256& b) { return U256::compare(a, b) > 0; }
 inline bool operator>=(const U256& a, const U256& b) { return U256::compare(a, b) >= 0; }
+
+// Free-function aliases for exact Q64.96 (2^96 scale) fixed-point operations.
+constexpr inline U256 q64_96_from_u64(std::uint64_t v) { return U256::q64_96_from_u64(v); }
+inline U256 q64_96_mul(const U256& a, const U256& b, RoundingMode mode = RoundingMode::Floor) {
+    return U256::q64_96_mul(a, b, mode);
+}
+inline U256 q64_96_div(const U256& a, const U256& b, RoundingMode mode = RoundingMode::Floor) {
+    return U256::q64_96_div(a, b, mode);
+}
+inline U256 q64_96_sqrt(const U256& x, RoundingMode mode = RoundingMode::Floor) {
+    return U256::q64_96_sqrt(x, mode);
+}
 
 // Exact signed 128-bit integer (two's complement via lo/hi limbs, portable pure C++17).
 struct I128 {

@@ -912,10 +912,209 @@ def chora_des_sweep_for_laplace(
     )
 
 
+def compile_dynamical_model(
+    ws: Workspace,
+    model_uri: str | dict[str, Any],
+    changes: dict[str, Any] | None = None,
+    attempt_id: str | None = None,
+) -> str:
+    """ADR-0017 canonical alias (`TECHNE-130`): validate & compile a `chora.model-v1` (or legacy model) with `< 1 ms` provenance gate."""
+    given = ws.document(model_uri)
+    if given.get("schema") == "chora.model-v1":
+        if changes:
+            given = sources.merge(given, changes)
+        return kernel_v1.validate_model_service(ws, given, attempt_id=attempt_id)
+    return validate_model(ws, model_uri, changes=changes)
+
+
+def sweep_envelope(
+    ws: Workspace,
+    model_uri: str | dict[str, Any],
+    envelope_uri: str | dict[str, Any] | None = None,
+    sweep_spec: str | dict[str, Any] | None = None,
+    changes: dict[str, Any] | None = None,
+    facet_fraction: float | None = None,
+    source_kind: str | None = None,
+    attempt_id: str | None = None,
+    key: str | None = None,
+) -> str:
+    """ADR-0017 canonical alias (`TECHNE-130` / `CHORA-105`): run a deterministic envelope sweep (facet-biased when a `logos.envelope-v1` is provided)."""
+    given = ws.document(model_uri)
+    if changes:
+        given = sources.merge(given, changes)
+    if envelope_uri is not None:
+        if given.get("schema") == "chora.model-v1":
+            frac = 0.65 if facet_fraction is None else facet_fraction
+            return logos_seam.facet_biased_envelope_sweep_service(
+                ws,
+                envelope_uri,
+                given,
+                facet_fraction=frac,
+                source_kind=source_kind,
+                attempt_id=attempt_id,
+            )
+        return logos_seam.envelope_sweep_service(ws, given, envelope_uri, source_kind=source_kind)
+    if given.get("schema") == "chora.model-v1":
+        return kernel_v1.run_sweep_service(ws, given, attempt_id=attempt_id)
+    return run_sweep(ws, model_uri, sweep_spec=sweep_spec, changes=changes, key=key)
+
+
+def _inspect_witness_document(
+    ws: Workspace,
+    doc: dict[str, Any],
+    *,
+    target_tick: int | None = None,
+    window: int = 20,
+    watch_vars: list[str] | None = None,
+) -> str:
+    """Inspect a `chora.witness-v1` or `logos.witness-v1` trajectory and return a compact `< 2 KiB` summary."""
+    witness_schema = str(doc.get("schema", ""))
+    events_raw: list[dict[str, Any]]
+    if witness_schema == "chora.witness-v1":
+        events_raw = [
+            {
+                "step": int(ev.get("step_or_time_ns", idx)),
+                "transition": str(ev.get("transition_id", "")),
+                "state": dict(ev.get("state_snapshot") or {}),
+            }
+            for idx, ev in enumerate(doc.get("ordered_events") or [])
+            if isinstance(ev, dict)
+        ]
+    else:
+        events_raw = [
+            {
+                "step": int(ev.get("step", idx)),
+                "transition": str(ev.get("transition", "")),
+                "state": dict(ev.get("state") or {}),
+            }
+            for idx, ev in enumerate(doc.get("trace") or [])
+            if isinstance(ev, dict)
+        ]
+
+    if target_tick is not None and events_raw:
+        start_step = max(0, target_tick - window)
+        windowed = [ev for ev in events_raw if start_step <= ev["step"] <= target_tick]
+        if not windowed:
+            windowed = events_raw[-max(1, min(window, len(events_raw))) :]
+    else:
+        windowed = events_raw[-max(1, min(window, len(events_raw))) :] if events_raw else []
+
+    deltas: list[dict[str, Any]] = []
+    if windowed:
+        first_state = windowed[0]["state"]
+        last_state = windowed[-1]["state"]
+        names = list(dict.fromkeys(watch_vars)) if watch_vars else sorted(set(first_state) | set(last_state))
+        for name in names:
+            v0 = float(first_state.get(name, 0.0))
+            v1 = float(last_state.get(name, 0.0))
+            scale = max(abs(v0), abs(v1))
+            deltas.append(
+                {
+                    "name": name,
+                    "start": _short(v0),
+                    "value": _short(v1),
+                    "change": _short(v1 - v0),
+                    "relative": _short((v1 - v0) / scale if scale else 0.0),
+                }
+            )
+        if not watch_vars:
+            deltas.sort(key=lambda d: (-abs(float(d["relative"] or 0.0)), str(d["name"])))
+
+    answer: dict[str, Any] = {
+        "ok": True,
+        "schema": witness_schema,
+        "model_id": doc.get("model_id"),
+        "invariant_id": doc.get("invariant_id"),
+        "margin": _short(doc.get("margin")),
+        "violation_step_or_time_ns": doc.get("violation_step_or_time_ns"),
+        "trajectory_id": doc.get("trajectory_id"),
+        "master_seed": doc.get("master_seed"),
+        "event_count": len(events_raw),
+        "window_events": len(windowed),
+        "parameter_point": _short(doc.get("parameter_point") or doc.get("input_assignment") or {}),
+        "values": deltas[:SHOWN],
+        "witness_sha256": doc.get("witness_sha256"),
+        "spill_uri": ws.artifact(dumps(doc).encode("utf-8"), "json"),
+    }
+    return ws.fit(answer, ("parameter_point", "values"))
+
+
+def inspect_witness_trajectory(
+    ws: Workspace,
+    trace_or_witness_uri: str | dict[str, Any],
+    target_tick: int | None = None,
+    window: int = 20,
+    watch_vars: list[str] | None = None,
+) -> str:
+    """ADR-0017 canonical alias (`TECHNE-130`): inspect a `chora.witness-v1`/`logos.witness-v1` artifact, `run://`, or trace."""
+    if isinstance(trace_or_witness_uri, dict):
+        return _inspect_witness_document(
+            ws,
+            trace_or_witness_uri,
+            target_tick=target_tick,
+            window=window,
+            watch_vars=watch_vars,
+        )
+
+    uri = trace_or_witness_uri
+    if not uri.startswith("run://") and not _is_table(ws, uri):
+        base = split(uri)[0]
+        path = ws.file(base)
+        if path.suffix.lower() == ".json":
+            doc = read_json(path)
+            if isinstance(doc, dict) and doc.get("schema") in ("chora.witness-v1", "logos.witness-v1"):
+                return _inspect_witness_document(
+                    ws,
+                    doc,
+                    target_tick=target_tick,
+                    window=window,
+                    watch_vars=watch_vars,
+                )
+
+    resolved_tick = target_tick
+    if resolved_tick is None:
+        if uri.startswith("run://"):
+            _, receipt = ws.run(split(uri)[0])
+            finding = receipt.get("finding")
+            resolved_tick = int(finding["tick"]) if isinstance(finding, dict) and "tick" in finding else 0
+        elif _is_table(ws, uri):
+            past = table.read(ws.file(uri))
+            if "tick" in past.column_names and past.num_rows > 0:
+                resolved_tick = int(past["tick"][-1].as_py())
+            else:
+                resolved_tick = 0
+        else:
+            resolved_tick = 0
+    return rewind_inspect(ws, uri, resolved_tick, window=window, watch_vars=watch_vars)
+
+
+def project_csr_viewport(
+    ws: Workspace,
+    csr_uri: str | dict[str, Any],
+    algorithm: str = "force",
+    filter_expr: str | None = None,
+) -> str:
+    """ADR-0017 canonical alias (`TECHNE-130` / `MODULO-230`): project a `chora.csr-v1` (or edge table) into a 64-byte `CHORAVP1` viewport."""
+    if isinstance(csr_uri, str) and not csr_uri.startswith("artifact://") and csr_uri.endswith((".arrow", ".parquet")):
+        return layout_graph(ws, csr_uri, algorithm=algorithm, filter_expr=filter_expr)
+    if isinstance(csr_uri, str) and _is_table(ws, csr_uri):
+        return layout_graph(ws, csr_uri, algorithm=algorithm, filter_expr=filter_expr)
+    doc = dict(ws.document(csr_uri))
+    ops = list(doc.get("operators") or [])
+    if "choravp1" not in ops:
+        ops.append("choravp1")
+    doc["operators"] = ops
+    return kernel_v1.analyze_csr_service(ws, doc)
+
+
 OPERATIONS = {
     "validate_model": validate_model,
     "run_sweep": run_sweep,
     "analyze_csr": analyze_csr,
+    "compile_dynamical_model": compile_dynamical_model,
+    "sweep_envelope": sweep_envelope,
+    "inspect_witness_trajectory": inspect_witness_trajectory,
+    "project_csr_viewport": project_csr_viewport,
     "chora_logos_boundary_hunt": chora_logos_boundary_hunt,
     "chora_sweep_with_logos_envelope": chora_sweep_with_logos_envelope,
     "chora_calibrate_from_laplace": chora_calibrate_from_laplace,

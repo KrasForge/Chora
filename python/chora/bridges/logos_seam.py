@@ -43,6 +43,7 @@ LOGOS_ENVELOPE_SCHEMA = "logos.envelope-v1"
 LOGOS_WITNESS_SCHEMA = "logos.witness-v1"
 BOUNDARY_HUNT_RESPONSE_SCHEMA = "chora.logos_boundary_hunt-v1"
 ENVELOPE_SWEEP_RESPONSE_SCHEMA = "chora.logos_envelope_sweep-v1"
+FACET_SWEEP_RESPONSE_SCHEMA = "chora.logos_facet_envelope_sweep-v1"
 
 LOGOS_FAST_LANE_ARENA_BYTES = kernel_v1.FAST_LANE_ARENA_BYTES  # 64 MiB
 LOGOS_FAST_LANE_WALL_MS = 100.0
@@ -1081,4 +1082,687 @@ def envelope_sweep_service(
     return ws.fit(
         compact,
         ("bound_parameters", "witness_uri", "worst_droop_mv", "peak_junction_c", "input_provenance_merkle_root"),
+    )
+
+
+def _eval_point_expr(node: ast.AST, point: Mapping[str, float]) -> float | None:
+    """Safely evaluate an arithmetic AST expression at a concrete numeric point."""
+    if isinstance(node, ast.Constant) and not isinstance(node.value, bool) and isinstance(node.value, (int, float)):
+        val = float(node.value)
+        return val if math.isfinite(val) else None
+    if isinstance(node, ast.Name):
+        v = point.get(node.id)
+        return float(v) if v is not None and math.isfinite(float(v)) else None
+    if isinstance(node, ast.UnaryOp):
+        inner = _eval_point_expr(node.operand, point)
+        if inner is None:
+            return None
+        if isinstance(node.op, ast.UAdd):
+            return inner
+        if isinstance(node.op, ast.USub):
+            return -inner
+        return None
+    if isinstance(node, ast.BinOp):
+        left = _eval_point_expr(node.left, point)
+        right = _eval_point_expr(node.right, point)
+        if left is None or right is None:
+            return None
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Div):
+            return None if abs(right) < 1e-15 else left / right
+        return None
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("min", "max") and len(node.args) >= 2:
+        vals = [_eval_point_expr(arg, point) for arg in node.args]
+        if any(item is None for item in vals):
+            return None
+        nums = [item for item in vals if item is not None]
+        return min(nums) if node.func.id == "min" else max(nums)
+    return None
+
+
+def _parse_single_clamps(clamps: list[Mapping[str, Any]]) -> list[tuple[str, ast.cmpop, ast.AST, ast.AST]]:
+    parsed_clamps: list[tuple[str, ast.cmpop, ast.AST, ast.AST]] = []
+    for clamp in clamps:
+        expr = str(clamp.get("expr", "")).strip()
+        if not expr:
+            continue
+        try:
+            node = ast.parse(expr, mode="eval").body
+        except SyntaxError:
+            continue
+        if isinstance(node, ast.Compare) and node.ops:
+            operands: list[ast.AST] = [node.left, *node.comparators]
+            for op, lhs, rhs in zip(node.ops, operands[:-1], operands[1:], strict=True):
+                parsed_clamps.append((expr, op, lhs, rhs))
+    return parsed_clamps
+
+
+def _point_satisfies_clamps(
+    point: Mapping[str, float],
+    parsed_clamps: list[tuple[str, ast.cmpop, ast.AST, ast.AST]],
+    *,
+    tol: float = 1e-9,
+) -> bool:
+    for _, op, lhs, rhs in parsed_clamps:
+        lv = _eval_point_expr(lhs, point)
+        rv = _eval_point_expr(rhs, point)
+        if lv is None or rv is None:
+            continue
+        if isinstance(op, (ast.LtE, ast.Lt)) and lv > rv + tol:
+            return False
+        if isinstance(op, (ast.GtE, ast.Gt)) and lv < rv - tol:
+            return False
+        if isinstance(op, ast.Eq) and abs(lv - rv) > tol:
+            return False
+    return True
+
+
+def _solve_hyperplane_root(
+    lhs: ast.AST,
+    rhs: ast.AST,
+    base_point: Mapping[str, float],
+    var_name: str,
+    lo: float,
+    hi: float,
+) -> float | None:
+    """Solve ``lhs(v) - rhs(v) == 0`` for ``v`` in ``[lo, hi]`` via deterministic bisection."""
+
+    def diff(val: float) -> float | None:
+        pt = dict(base_point)
+        pt[var_name] = val
+        lv = _eval_point_expr(lhs, pt)
+        rv = _eval_point_expr(rhs, pt)
+        if lv is None or rv is None:
+            return None
+        return lv - rv
+
+    f_lo = diff(lo)
+    f_hi = diff(hi)
+    if f_lo is None or f_hi is None:
+        return None
+    if abs(f_lo) <= 1e-12:
+        return lo
+    if abs(f_hi) <= 1e-12:
+        return hi
+    if (f_lo < 0.0 and f_hi < 0.0) or (f_lo > 0.0 and f_hi > 0.0):
+        return None
+
+    a, b = lo, hi
+    fa = f_lo
+    for _ in range(52):
+        mid = 0.5 * (a + b)
+        fm = diff(mid)
+        if fm is None:
+            return None
+        if abs(fm) <= 1e-12 or abs(b - a) <= 1e-12 * max(1.0, abs(a), abs(b)):
+            return mid
+        if (fa < 0.0 and fm < 0.0) or (fa > 0.0 and fm > 0.0):
+            a, fa = mid, fm
+        else:
+            b = mid
+    return 0.5 * (a + b)
+
+
+def _pin_model_parameters(
+    base_model: Mapping[str, Any],
+    pinned_values: Mapping[str, float],
+    *,
+    trajectories: int,
+    master_seed: int,
+    sampler: str = "boundary_hunt",
+    ranged_overrides: Mapping[str, tuple[float, float]] | None = None,
+) -> dict[str, Any]:
+    """Create a deterministic ``chora.model-v1`` slice with selected parameters pinned to a facet."""
+    sliced = copy.deepcopy(dict(base_model))
+    sliced["sampler"] = sampler
+    sliced["determinism"]["trajectories"] = max(1, int(trajectories))
+    sliced["determinism"]["master_seed"] = int(master_seed)
+    outputs = list(sliced.get("outputs") or [])
+    for req in ("receipt", "min_violating_witness"):
+        if req not in outputs:
+            outputs.append(req)
+    sliced["outputs"] = outputs
+
+    params = sliced["parameters"]
+    for name, val in pinned_values.items():
+        if name not in params:
+            continue
+        spec = params[name]
+        ptype = str(spec.get("type", "f64"))
+        spec.pop("range", None)
+        spec["value"] = round(val) if ptype in ("u64", "i64") else float(val)
+        spec["status"] = "bound"
+
+    if ranged_overrides:
+        for name, (lo, hi) in ranged_overrides.items():
+            if name not in params or name in pinned_values:
+                continue
+            spec = params[name]
+            ptype = str(spec.get("type", "f64"))
+            if hi <= lo + 1e-12:
+                spec.pop("range", None)
+                spec["value"] = round(lo) if ptype in ("u64", "i64") else float(lo)
+            else:
+                spec["range"] = [float(lo), float(hi)]
+                mid = 0.5 * (lo + hi)
+                spec["value"] = round(mid) if ptype in ("u64", "i64") else float(mid)
+            spec["status"] = "bound"
+    return sliced
+
+
+def _tighten_ranged_for_pinned(
+    ranged: list[tuple[str, float, float]],
+    fixed_point: Mapping[str, float],
+    pinned_name: str,
+    pinned_val: float,
+    parsed_clamps: list[tuple[str, ast.cmpop, ast.AST, ast.AST]],
+) -> dict[str, tuple[float, float]] | None:
+    """Tighten remaining ranged bounds when ``pinned_name == pinned_val`` under active clamps.
+
+    Returns ``None`` if the resulting box facet has an empty intersection with the proven polytope.
+    """
+    bounds: dict[str, tuple[float, float]] = {name: (lo, hi) for name, lo, hi in ranged if name != pinned_name}
+    base = dict(fixed_point)
+    base[pinned_name] = pinned_val
+    ranged_set = set(bounds.keys())
+
+    for _, op, lhs, rhs in parsed_clamps:
+        ids = (_collect_identifiers(lhs) | _collect_identifiers(rhs)) & ranged_set
+        if len(ids) != 1:
+            continue
+        var = next(iter(ids))
+        lo, hi = bounds[var]
+        pt_lo = dict(base)
+        pt_lo[var] = lo
+        pt_hi = dict(base)
+        pt_hi[var] = hi
+        ok_lo = _point_satisfies_clamps(pt_lo, [("", op, lhs, rhs)])
+        ok_hi = _point_satisfies_clamps(pt_hi, [("", op, lhs, rhs)])
+        if ok_lo and ok_hi:
+            continue
+        root = _solve_hyperplane_root(lhs, rhs, base, var, lo, hi)
+        if not ok_lo and not ok_hi:
+            if root is None:
+                return None
+            bounds[var] = (root, root)
+        elif ok_lo and not ok_hi:
+            if root is None:
+                return None
+            bounds[var] = (lo, min(hi, root))
+        elif not ok_lo and ok_hi:
+            if root is None:
+                return None
+            bounds[var] = (max(lo, root), hi)
+        if bounds[var][0] > bounds[var][1] + 1e-12:
+            return None
+    return bounds
+
+
+def _witness_sort_key(witness: Mapping[str, Any], facet_id: str) -> tuple[float, int, str, int]:
+    return (
+        float(witness["margin"]),
+        int(witness.get("violation_step_or_time_ns", 0)),
+        facet_id,
+        int(witness["trajectory_id"]),
+    )
+
+
+def facet_biased_envelope_sweep(
+    envelope: Mapping[str, Any],
+    model: Mapping[str, Any],
+    *,
+    facet_fraction: float = 0.65,
+    source_kind: str | None = None,
+    threads: int | None = None,
+    flock_path: Path | str | None = None,
+    fallback_dir: Path | None = None,
+    force_lane: str | None = None,
+    workspace_root: Path | str | None = None,
+    attempt_id: str | None = None,
+) -> dict[str, Any]:
+    """ADR-0017 / ADR-0021 (``CHORA-105`` / ``LOGOS-218``) facet-biased ``logos.envelope-v1`` sweep.
+
+    Validates ``envelope`` fail-closed, binds its proven polytope into ``model``, concentrates
+    at least ``facet_fraction`` (default ``0.65``) of sweep trajectories along the boundary
+    facets of the polytope (feasible vertices/corners, active constraint hyperplanes from
+    ``parameter_clamps``, and axis boundary faces), runs all trajectories through the C++17
+    ``kernel_v1`` binary, and emits the minimal violating ``chora.witness-v1`` collapse sequence
+    (plus ``logos.witness-v1``) back to ``Logos``.
+    """
+    if isinstance(facet_fraction, bool) or not isinstance(facet_fraction, (int, float)) or not (0.0 < float(facet_fraction) <= 1.0):
+        raise ChoraError("request.invalid", "facet_fraction must be a finite float in (0.0, 1.0]")
+
+    bound_model, binding_meta = bind_logos_envelope(model, envelope, source_kind=source_kind)
+    preflight = kernel_v1.validate_provenance(
+        bound_model,
+        workspace_root=workspace_root,
+        attempt_id=attempt_id,
+    )
+    if preflight.status != "ok":
+        halted = kernel_v1.run_sweep(
+            bound_model,
+            threads=threads,
+            flock_path=flock_path,
+            fallback_dir=fallback_dir,
+            force_lane=force_lane,
+            workspace_root=workspace_root,
+            attempt_id=attempt_id,
+        )
+        return {
+            "schema": FACET_SWEEP_RESPONSE_SCHEMA,
+            "ok": True,
+            "approved": False,
+            "status": str(halted["status"]),
+            "sampler": "facet_biased",
+            "facet_fraction_requested": float(facet_fraction),
+            "facet_fraction_actual": 0.0,
+            "total_trajectories": 0,
+            "facet_trajectories": 0,
+            "interior_trajectories": 0,
+            "violations_count": 0,
+            "facet_violations_count": 0,
+            "interior_violations_count": 0,
+            "facets_sampled": [],
+            "active_hyperplanes": [],
+            "bound_model_sha256": str(halted["model_sha256"]),
+            "output_sha256": str(halted["output_sha256"]),
+            "quarantine_receipt": halted.get("quarantine_receipt"),
+            "envelope_binding": binding_meta,
+            "receipt": halted,
+            "chora_witness": None,
+            "witness": None,
+            "logos_witness": None,
+            "winning_facet": None,
+        }
+
+    params = bound_model["parameters"]
+    ranged: list[tuple[str, float, float]] = []
+    base_point: dict[str, float] = {}
+    for name in sorted(params.keys()):
+        iv = _param_interval(params[name])
+        if iv is None:
+            continue
+        lo, hi = iv
+        base_point[name] = 0.5 * (lo + hi)
+        if hi > lo + 1e-12:
+            ranged.append((name, lo, hi))
+
+    raw_clamps = list((envelope.get("operating_bounds") or {}).get("parameter_clamps") or [])
+    parsed_clamps = _parse_single_clamps(raw_clamps)
+    base_seed = int(bound_model["determinism"]["master_seed"])
+    total_requested = max(1, int(bound_model["determinism"].get("trajectories", 64)))
+    bound_model_sha256 = digest(bound_model)
+
+    # Track every executed slice deterministically
+    slice_records: list[dict[str, Any]] = []
+    active_hyperplanes_set: set[str] = set()
+    best_witness: dict[str, Any] | None = None
+    best_witness_receipt: dict[str, Any] | None = None
+    best_witness_key: tuple[float, int, str, int] | None = None
+    best_facet_id: str | None = None
+
+    facet_trajectories = 0
+    interior_trajectories = 0
+    facet_violations = 0
+    interior_violations = 0
+    last_receipt: dict[str, Any] | None = None
+    slice_idx = 0
+
+    def _run_slice(
+        facet_id: str,
+        facet_kind: str,
+        sliced_model: dict[str, Any],
+        *,
+        is_facet: bool,
+        hyperplane: str | None = None,
+    ) -> None:
+        nonlocal best_witness, best_witness_receipt, best_witness_key, best_facet_id
+        nonlocal facet_trajectories, interior_trajectories, facet_violations, interior_violations, last_receipt, slice_idx
+        rec = kernel_v1.run_sweep(
+            sliced_model,
+            threads=threads,
+            flock_path=flock_path,
+            fallback_dir=fallback_dir,
+            force_lane=force_lane,
+        )
+        last_receipt = rec
+        executed = int(rec["trajectories_executed"])
+        viols = int(rec["violations_count"])
+        if is_facet:
+            facet_trajectories += executed
+            facet_violations += viols
+        else:
+            interior_trajectories += executed
+            interior_violations += viols
+
+        if hyperplane:
+            active_hyperplanes_set.add(hyperplane)
+
+        slice_records.append(
+            {
+                "facet_id": facet_id,
+                "facet_kind": facet_kind,
+                "hyperplane": hyperplane,
+                "trajectories": executed,
+                "violations": viols,
+                "output_sha256": str(rec["output_sha256"]),
+            }
+        )
+        w = rec.get("min_violating_witness")
+        if w is not None:
+            schema.check("chora.witness-v1", w)
+            key = _witness_sort_key(w, facet_id)
+            if best_witness_key is None or key < best_witness_key:
+                best_witness_key = key
+                best_witness = copy.deepcopy(w)
+                best_witness_receipt = rec
+                best_facet_id = facet_id
+        slice_idx += 1
+
+    if not ranged:
+        _run_slice(
+            "vertex_0d",
+            "corner",
+            _pin_model_parameters(bound_model, {}, trajectories=total_requested, master_seed=base_seed),
+            is_facet=True,
+        )
+    else:
+        target_facet = max(1, min(total_requested, math.ceil(total_requested * float(facet_fraction))))
+        target_interior = total_requested - target_facet
+        ranged_names = [name for name, _, _ in ranged]
+        ranged_map = {name: (lo, hi) for name, lo, hi in ranged}
+
+        # 1. Active constraint hyperplane points directly on clamp equality boundaries (lhs == rhs)
+        pinned_candidates: list[tuple[str, str, str | None, dict[str, float]]] = []
+        seen_points: set[tuple[tuple[str, float], ...]] = set()
+
+        def _add_pinned(fid: str, fkind: str, hplane: str | None, pt: Mapping[str, float]) -> None:
+            ranged_pt = {k: float(pt[k]) for k in ranged_names}
+            sig = tuple((k, round(ranged_pt[k], 9)) for k in ranged_names)
+            if sig in seen_points:
+                return
+            full_pt = dict(base_point)
+            full_pt.update(ranged_pt)
+            if not _point_satisfies_clamps(full_pt, parsed_clamps):
+                return
+            seen_points.add(sig)
+            pinned_candidates.append((fid, fkind, hplane, ranged_pt))
+
+        for c_idx, (expr_str, _, lhs, rhs) in enumerate(parsed_clamps):
+            clamp_vars = sorted((_collect_identifiers(lhs) | _collect_identifiers(rhs)) & set(ranged_names))
+            if not clamp_vars:
+                continue
+            for v_target in clamp_vars:
+                lo_t, hi_t = ranged_map[v_target]
+                other_vars = [v for v in ranged_names if v != v_target]
+                anchors: list[dict[str, float]] = [
+                    {v: ranged_map[v][1] for v in other_vars},
+                    {v: ranged_map[v][0] for v in other_vars},
+                    {v: 0.5 * (ranged_map[v][0] + ranged_map[v][1]) for v in other_vars},
+                ]
+                for a_idx, anchor in enumerate(anchors):
+                    probe = dict(base_point)
+                    probe.update(anchor)
+                    root = _solve_hyperplane_root(lhs, rhs, probe, v_target, lo_t, hi_t)
+                    if root is not None:
+                        probe[v_target] = root
+                        _add_pinned(
+                            f"hyperplane_{c_idx}_{v_target}_{a_idx}",
+                            "active_hyperplane",
+                            expr_str,
+                            probe,
+                        )
+
+        # 2. Polytope corners (vertices): prioritize all-hi, all-lo, and deterministic extreme corners
+        d = len(ranged)
+        corner_masks: list[int] = [(1 << d) - 1, 0]
+        for bit in range(d):
+            corner_masks.append(((1 << d) - 1) ^ (1 << bit))
+            corner_masks.append(1 << bit)
+        if d <= 4:
+            corner_masks.extend(range(1 << d))
+
+        dedup_masks = list(dict.fromkeys(corner_masks))[:8]
+        for mask in dedup_masks:
+            corner_pt = dict(base_point)
+            label_parts: list[str] = []
+            for bit, (name, lo, hi) in enumerate(ranged):
+                is_hi = bool((mask >> bit) & 1)
+                corner_pt[name] = hi if is_hi else lo
+                label_parts.append(f"{name}={'hi' if is_hi else 'lo'}")
+            _add_pinned("corner:" + ",".join(label_parts), "corner", None, corner_pt)
+
+        # 3. Axis boundary facets (box faces: x_k == lo_k and x_k == hi_k) tightened against proven clamps
+        box_facets: list[tuple[str, str, str, float, dict[str, tuple[float, float]]]] = []
+        for name, lo, hi in ranged:
+            for side, bound_val in (("hi", hi), ("lo", lo)):
+                tightened = _tighten_ranged_for_pinned(ranged, base_point, name, bound_val, parsed_clamps)
+                if tightened is None:
+                    continue
+                box_facets.append((f"face:{name}={side}", f"{name} == {bound_val:g}", name, bound_val, tightened))
+
+        # Allocate target_facet budget across pinned vertices/hyperplanes and box-facet hyperplanes
+        max_pinned = target_facet if not box_facets else min(len(pinned_candidates), max(1, target_facet // 2))
+        chosen_pinned = pinned_candidates[:max_pinned]
+        for fid, fkind, hplane, pt in chosen_pinned:
+            _run_slice(
+                fid,
+                fkind,
+                _pin_model_parameters(
+                    bound_model,
+                    pt,
+                    trajectories=1,
+                    master_seed=base_seed + 1009 * (slice_idx + 1),
+                    sampler="boundary_hunt",
+                ),
+                is_facet=True,
+                hyperplane=hplane,
+            )
+
+        rem_facet = target_facet - len(chosen_pinned)
+        if rem_facet > 0 and box_facets:
+            n_faces = len(box_facets)
+            base_alloc = rem_facet // n_faces
+            extra = rem_facet % n_faces
+            for idx_f, (fid, hplane, pname, pval, tightened) in enumerate(box_facets):
+                alloc = base_alloc + (1 if idx_f < extra else 0)
+                if alloc <= 0:
+                    continue
+                _run_slice(
+                    fid,
+                    "box_facet",
+                    _pin_model_parameters(
+                        bound_model,
+                        {pname: pval},
+                        trajectories=alloc,
+                        master_seed=base_seed + 1009 * (slice_idx + 1),
+                        sampler="boundary_hunt",
+                        ranged_overrides=tightened,
+                    ),
+                    is_facet=True,
+                    hyperplane=hplane,
+                )
+        elif rem_facet > 0 and chosen_pinned:
+            # All box faces were collapsed by coupled clamps; top up on the first active hyperplane/corner
+            fid, fkind, hplane, pt = chosen_pinned[0]
+            _run_slice(
+                f"{fid}:extra",
+                fkind,
+                _pin_model_parameters(
+                    bound_model,
+                    pt,
+                    trajectories=rem_facet,
+                    master_seed=base_seed + 1009 * (slice_idx + 1),
+                    sampler="boundary_hunt",
+                ),
+                is_facet=True,
+                hyperplane=hplane,
+            )
+
+        # 4. Remaining (1 - facet_fraction) interior trajectories
+        if target_interior > 0:
+            # Check whether all box corners satisfy coupled clamps; if not, tighten interior around feasible midpoint
+            all_corners_feasible = True
+            for mask in dedup_masks:
+                pt_chk = dict(base_point)
+                for bit, (name, lo, hi) in enumerate(ranged):
+                    pt_chk[name] = hi if ((mask >> bit) & 1) else lo
+                if not _point_satisfies_clamps(pt_chk, parsed_clamps):
+                    all_corners_feasible = False
+                    break
+
+            interior_model = copy.deepcopy(bound_model)
+            interior_model["sampler"] = "sobol"
+            interior_model["determinism"]["trajectories"] = target_interior
+            interior_model["determinism"]["master_seed"] = base_seed + 99991
+            if not all_corners_feasible and chosen_pinned:
+                # Filter out synthetic logos_clamp_* guards only if interior box is wider than a coupled hyperplane,
+                # and shrink the interior sampling box around feasible polytope vertices so every interior point is legal.
+                feasible_pts = [pt for _, _, _, pt in chosen_pinned]
+                if _point_satisfies_clamps(base_point, parsed_clamps):
+                    feasible_pts.append({k: base_point[k] for k in ranged_names})
+                center = {k: sum(p[k] for p in feasible_pts) / len(feasible_pts) for k in ranged_names}
+                shrunk: dict[str, tuple[float, float]] = {}
+                for name, lo, hi in ranged:
+                    c = center[name]
+                    half_span = 0.25 * min(c - lo, hi - c)
+                    lo_s = max(lo, c - half_span)
+                    hi_s = min(hi, c + half_span)
+                    shrunk[name] = (lo_s, hi_s) if hi_s > lo_s else (c, c)
+                interior_model = _pin_model_parameters(
+                    bound_model,
+                    {},
+                    trajectories=target_interior,
+                    master_seed=base_seed + 99991,
+                    sampler="sobol",
+                    ranged_overrides=shrunk,
+                )
+            _run_slice("interior_polytope", "interior", interior_model, is_facet=False)
+
+    total_executed = facet_trajectories + interior_trajectories
+    total_violations = facet_violations + interior_violations
+    status = "invariant_violated" if total_violations > 0 else "verified_envelope"
+
+    logos_witness: dict[str, Any] | None = None
+    if best_witness is not None and best_witness_receipt is not None:
+        logos_witness = build_logos_witness(best_witness_receipt, best_witness)
+
+    agg_output_sha256 = digest(
+        {
+            "schema": FACET_SWEEP_RESPONSE_SCHEMA,
+            "bound_model_sha256": bound_model_sha256,
+            "envelope_sha256": binding_meta["envelope_sha256"],
+            "facet_fraction": float(facet_fraction),
+            "slices": slice_records,
+        }
+    )
+
+    assert last_receipt is not None
+    summary_receipt: dict[str, Any] = {
+        "schema": "chora.receipt-v1",
+        "status": status,
+        "model_id": str(bound_model["model_id"]),
+        "chora_binary_sha256": str(last_receipt["chora_binary_sha256"]),
+        "model_sha256": bound_model_sha256,
+        "input_provenance_merkle_root": preflight.input_provenance_merkle_root,
+        "master_seed": base_seed,
+        "output_sha256": agg_output_sha256,
+        "trajectories_executed": total_executed,
+        "violations_count": total_violations,
+        "exploratory_assumptions": preflight.exploratory_assumptions,
+        "missing_parameters": [],
+        "rejected_parameters": [],
+        "lane": str(last_receipt.get("lane", "fast")),
+        "flock_wait_ms": float(last_receipt.get("flock_wait_ms", 0.0)),
+        "min_violating_witness": best_witness,
+    }
+    schema.check("chora.receipt-v1", summary_receipt)
+
+    return {
+        "schema": FACET_SWEEP_RESPONSE_SCHEMA,
+        "ok": True,
+        "approved": status == "verified_envelope",
+        "status": status,
+        "sampler": "facet_biased",
+        "facet_fraction_requested": float(facet_fraction),
+        "facet_fraction_actual": round(facet_trajectories / total_executed, 6) if total_executed else 0.0,
+        "total_trajectories": total_executed,
+        "facet_trajectories": facet_trajectories,
+        "interior_trajectories": interior_trajectories,
+        "violations_count": total_violations,
+        "facet_violations_count": facet_violations,
+        "interior_violations_count": interior_violations,
+        "facets_sampled": slice_records,
+        "active_hyperplanes": sorted(active_hyperplanes_set),
+        "bound_model_sha256": bound_model_sha256,
+        "output_sha256": agg_output_sha256,
+        "envelope_binding": binding_meta,
+        "receipt": summary_receipt,
+        "chora_witness": best_witness,
+        "witness": best_witness,
+        "logos_witness": logos_witness,
+        "winning_facet": best_facet_id,
+    }
+
+
+def facet_biased_envelope_sweep_service(
+    ws: Workspace,
+    envelope_uri: str | dict[str, Any],
+    model_uri: str | dict[str, Any],
+    *,
+    facet_fraction: float = 0.65,
+    source_kind: str | None = None,
+    threads: int | None = None,
+    flock_path: Path | str | None = None,
+    attempt_id: str | None = None,
+) -> str:
+    """Workspace-backed ``< 2 KiB`` service wrapper for ``facet_biased_envelope_sweep``."""
+    envelope_doc = ws.document(envelope_uri)
+    model_doc = ws.document(model_uri)
+    result = facet_biased_envelope_sweep(
+        envelope_doc,
+        model_doc,
+        facet_fraction=facet_fraction,
+        source_kind=source_kind,
+        threads=threads,
+        flock_path=flock_path,
+        fallback_dir=ws.root / ".chora",
+        workspace_root=ws.root,
+        attempt_id=attempt_id,
+    )
+    full_uri = ws.artifact(dumps(result).encode("utf-8"), "json")
+    compact: dict[str, Any] = {
+        "schema": result["schema"],
+        "ok": True,
+        "approved": result["approved"],
+        "status": result["status"],
+        "sampler": result["sampler"],
+        "facet_fraction_requested": result["facet_fraction_requested"],
+        "facet_fraction_actual": result["facet_fraction_actual"],
+        "total_trajectories": result["total_trajectories"],
+        "facet_trajectories": result["facet_trajectories"],
+        "interior_trajectories": result["interior_trajectories"],
+        "violations_count": result["violations_count"],
+        "facet_violations_count": result["facet_violations_count"],
+        "source_receipt_id": result["envelope_binding"]["source_receipt_id"],
+        "envelope_sha256": result["envelope_binding"]["envelope_sha256"],
+        "bound_model_sha256": result["bound_model_sha256"],
+        "output_sha256": result["output_sha256"],
+        "winning_facet": result["winning_facet"],
+        "spill_uri": full_uri,
+    }
+    if result.get("quarantine_receipt") is not None:
+        compact["quarantine_receipt"] = result["quarantine_receipt"]
+    if result.get("chora_witness") is not None:
+        compact["witness_uri"] = ws.artifact(dumps(result["chora_witness"]).encode("utf-8"), "json")
+    if result.get("logos_witness") is not None:
+        compact["logos_witness_uri"] = ws.artifact(dumps(result["logos_witness"]).encode("utf-8"), "json")
+    return ws.fit(
+        compact,
+        ("logos_witness_uri", "winning_facet", "facet_violations_count", "source_receipt_id", "bound_model_sha256"),
     )

@@ -309,9 +309,13 @@ TrajectoryResult run_fixed_u256(const CompiledKernelModel& compiled,
     std::vector<U256> slots(compiled.symbols.names.size(), U256::zero());
     for (std::size_t i = 0; i < compiled.param_slots.size(); ++i) {
         const auto& p = spec.parameters[i];
-        slots[compiled.param_slots[i]] = !p.value_exact.empty()
-                                             ? U256::from_dec(p.value_exact)
-                                             : U256(static_cast<std::uint64_t>(std::max(0.0, p.value_f64)));
+        if (p.has_range && i < param_point.size()) {
+            slots[compiled.param_slots[i]] = U256(static_cast<std::uint64_t>(std::max(0.0, std::floor(param_point[i]))));
+        } else {
+            slots[compiled.param_slots[i]] = !p.value_exact.empty()
+                                                 ? U256::from_dec(p.value_exact)
+                                                 : U256(static_cast<std::uint64_t>(std::max(0.0, p.value_f64)));
+        }
     }
     for (std::size_t i = 0; i < compiled.state_slots.size(); ++i) {
         const auto& s = spec.state[i];
@@ -327,6 +331,10 @@ TrajectoryResult run_fixed_u256(const CompiledKernelModel& compiled,
 
     for (std::uint32_t step = 0; step < steps; ++step) {
         slots[compiled.step_slot] = U256(step);
+        for (std::size_t s = 0; s < compiled.stoch_slots.size(); ++s) {
+            const double sample = sample_stochastic(spec.stochastic[s], spec.determinism.master_seed, trajectory_id, step, s);
+            slots[compiled.stoch_slots[s]] = U256(static_cast<std::uint64_t>(std::max(0.0, std::floor(sample))));
+        }
         for (std::size_t i = 0; i < compiled.state_slots.size(); ++i) next_state[i] = slots[compiled.state_slots[i]];
         for (const auto& tr : compiled.transitions) {
             if (tr.has_guard && eval_u256(tr.guard_prog, slots.data(), slots.size()).is_zero()) continue;

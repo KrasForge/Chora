@@ -15,6 +15,7 @@ import contextlib
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -28,11 +29,21 @@ from pathlib import Path
 from typing import Any
 
 from chora import schema
-from chora.canonical import dumps, sha256
+from chora.canonical import digest, dumps, sha256
 from chora.errors import ChoraError
 from chora.workspace import LIMIT, Workspace
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+Q96 = 1 << 96
+HALF_Q96 = 1 << 95
+U64_MAX = (1 << 64) - 1
+U256_MAX = (1 << 256) - 1
+VALID_ROUNDING_MODES = frozenset({"floor", "ceil", "half_up"})
+
+QUARANTINE_DIR = ".praxis/quarantine"
+QUARANTINE_RECEIPT_FILENAME = "chora_quarantine_receipt.json"
+_UNSAFE_ATTEMPT_CHARS = str.maketrans({c: "_" for c in '/\\:\0'})
 
 FAST_LANE_ARENA_BYTES = 64 * 1024 * 1024  # 64 MiB
 FAST_LANE_WALL_MS = 250.0
@@ -102,6 +113,120 @@ class PreflightResult:
     exploratory_assumptions: bool
     input_provenance_merkle_root: str
     elapsed_ms: float
+    quarantine_receipt_path: str | None = None
+
+
+def _check_u256(value: int, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ChoraError("fixed.parse", f"{name} must be an integer")
+    if value < 0:
+        raise ChoraError("fixed.underflow", f"{name} must be non-negative")
+    if value > U256_MAX:
+        raise ChoraError("fixed.overflow", f"{name} exceeds U256 range")
+    return value
+
+
+def _check_rounding(rounding: str) -> str:
+    if rounding not in VALID_ROUNDING_MODES:
+        raise ChoraError("fixed.rounding", f"invalid rounding mode: {rounding!r} (expected floor, ceil, or half_up)")
+    return rounding
+
+
+def mul_div_u256(a: int, b: int, denom: int, *, rounding: str = "floor") -> int:
+    """Exact 512-bit intermediate ``(a * b) / denom`` matching C++ ``U256::mul_div`` bit-for-bit."""
+    a_i = _check_u256(a, "a")
+    b_i = _check_u256(b, "b")
+    d_i = _check_u256(denom, "denom")
+    mode = _check_rounding(rounding)
+    if d_i == 0:
+        raise ChoraError("fixed.div_zero", "division by zero in U256")
+    prod = a_i * b_i
+    q, r = divmod(prod, d_i)
+    if r != 0:
+        if mode == "ceil":
+            q += 1
+        elif mode == "half_up":
+            half = d_i - (d_i >> 1)
+            if r >= half:
+                q += 1
+    if q > U256_MAX:
+        raise ChoraError("fixed.overflow", "512/256 quotient exceeds U256")
+    return q
+
+
+def q64_96_from_u64(v: int) -> int:
+    """Convert an unsigned 64-bit integer to exact ``Q64.96`` (``v * 2^96``), matching C++ ``q64_96_from_u64``."""
+    if isinstance(v, bool) or not isinstance(v, int):
+        raise ChoraError("fixed.parse", "q64_96_from_u64 operand must be an integer")
+    if v < 0:
+        raise ChoraError("fixed.underflow", "q64_96_from_u64 operand must be non-negative")
+    if v > U64_MAX:
+        raise ChoraError("fixed.overflow", "q64_96_from_u64 operand exceeds u64")
+    return v << 96
+
+
+def q64_96_mul(a: int, b: int, *, rounding: str = "floor") -> int:
+    """Exact ``Q64.96`` multiplication ``(a * b) / 2^96`` matching C++ ``U256::q64_96_mul`` bit-for-bit."""
+    return mul_div_u256(a, b, Q96, rounding=rounding)
+
+
+def q64_96_div(a: int, b: int, *, rounding: str = "floor") -> int:
+    """Exact ``Q64.96`` division ``(a * 2^96) / b`` matching C++ ``U256::q64_96_div`` bit-for-bit."""
+    return mul_div_u256(a, Q96, b, rounding=rounding)
+
+
+def q64_96_sqrt(x: int, *, rounding: str = "floor") -> int:
+    """Exact ``Q64.96`` square root ``sqrt(x * 2^96)`` matching C++ ``U256::q64_96_sqrt`` bit-for-bit."""
+    x_i = _check_u256(x, "x")
+    mode = _check_rounding(rounding)
+    scaled = x_i << 96
+    root = math.isqrt(scaled)
+    rem = scaled - root * root
+    if rem != 0 and (mode == "ceil" or (mode == "half_up" and rem > root)):
+        root += 1
+    if root > U256_MAX:
+        raise ChoraError("fixed.overflow", "q64_96_sqrt result exceeds U256")
+    return root
+
+
+def _sanitize_attempt_id(attempt_id: str) -> str:
+    cleaned = attempt_id.translate(_UNSAFE_ATTEMPT_CHARS).replace("..", "_").lstrip(".")[:128]
+    return cleaned or "attempt"
+
+
+def write_quarantine_receipt(
+    workspace_root: Path | str,
+    attempt_id: str,
+    diagnostic: Mapping[str, Any],
+) -> str:
+    """Write a compact diagnostic receipt to ``.praxis/quarantine/<attempt>/chora_quarantine_receipt.json``.
+
+    Returns the workspace-relative POSIX path to the written quarantine receipt.
+    """
+    root = Path(workspace_root).resolve()
+    safe_attempt = _sanitize_attempt_id(attempt_id)
+    rel_dir = Path(QUARANTINE_DIR) / safe_attempt
+    target_dir = (root / rel_dir).resolve()
+    if not target_dir.is_relative_to(root):
+        raise ChoraError("workspace.outside", "quarantine attempt path escapes workspace")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target_file = target_dir / QUARANTINE_RECEIPT_FILENAME
+
+    body: dict[str, Any] = {
+        "schema": "chora.quarantine-receipt-v1",
+        "attempt_id": safe_attempt,
+        "status": str(diagnostic.get("status", "needs_parameters")),
+        "model_id": str(diagnostic.get("model_id", "")),
+        "model_sha256": str(diagnostic.get("model_sha256", "")),
+        "input_provenance_merkle_root": str(diagnostic.get("input_provenance_merkle_root", "")),
+        "missing_parameters": list(diagnostic.get("missing_parameters") or []),
+        "rejected_parameters": list(diagnostic.get("rejected_parameters") or []),
+        "exploratory_assumptions": bool(diagnostic.get("exploratory_assumptions", False)),
+        "elapsed_ms": round(float(diagnostic.get("elapsed_ms", 0.0)), 4),
+    }
+    body["receipt_sha256"] = digest(body)
+    target_file.write_text(dumps(body), encoding="utf-8")
+    return (rel_dir / QUARANTINE_RECEIPT_FILENAME).as_posix()
 
 
 def _u64_le(val: int) -> bytes:
@@ -170,8 +295,19 @@ def _merkle_root(leaves: list[bytes]) -> str:
     return level[0].hex()
 
 
-def validate_provenance(model: Mapping[str, Any]) -> PreflightResult:
-    """Pure `< 1 ms` pre-flight provenance check matching C++ `chora::core::validate_provenance`."""
+def validate_provenance(
+    model: Mapping[str, Any],
+    *,
+    workspace_root: Path | str | None = None,
+    attempt_id: str | None = None,
+) -> PreflightResult:
+    """Pure `< 1 ms` pre-flight provenance check matching C++ `chora::core::validate_provenance`.
+
+    When halted with ``needs_parameters`` or ``provenance_rejected`` and ``workspace_root`` is
+    supplied, writes a compact diagnostic receipt to
+    ``.praxis/quarantine/<attempt>/chora_quarantine_receipt.json`` and returns its relative path
+    in ``PreflightResult.quarantine_receipt_path``.
+    """
     t0 = time.perf_counter_ns()
     policy = model.get("provenance_policy") or {}
     allow_caller = bool(policy.get("allow_caller_assumed", False))
@@ -215,6 +351,26 @@ def validate_provenance(model: Mapping[str, Any]) -> PreflightResult:
         status = "provenance_rejected"
     else:
         status = "ok"
+
+    quarantine_path: str | None = None
+    if status != "ok" and workspace_root is not None:
+        resolved_attempt = attempt_id or f"preflight-{root_hex[:12]}"
+        elapsed_so_far_ms = (time.perf_counter_ns() - t0) / 1e6
+        quarantine_path = write_quarantine_receipt(
+            workspace_root,
+            resolved_attempt,
+            {
+                "status": status,
+                "model_id": str(model.get("model_id", "")),
+                "model_sha256": sha256(dumps(dict(model)).encode("utf-8")),
+                "input_provenance_merkle_root": root_hex,
+                "missing_parameters": missing,
+                "rejected_parameters": rejected,
+                "exploratory_assumptions": exploratory,
+                "elapsed_ms": elapsed_so_far_ms,
+            },
+        )
+
     elapsed_ms = (time.perf_counter_ns() - t0) / 1e6
     return PreflightResult(
         status=status,
@@ -223,6 +379,7 @@ def validate_provenance(model: Mapping[str, Any]) -> PreflightResult:
         exploratory_assumptions=exploratory,
         input_provenance_merkle_root=root_hex,
         elapsed_ms=elapsed_ms,
+        quarantine_receipt_path=quarantine_path,
     )
 
 
@@ -250,9 +407,19 @@ def find_chora_cli() -> Path:
     raise ChoraError("kernel.binary", "compiled chora-cli binary not found; build with CMake or set CHORA_CLI_BIN")
 
 
+_BINARY_SHA256_CACHE: dict[tuple[str, int, int], str] = {}
+
+
 def binary_sha256(cli_path: Path | None = None) -> str:
     path = cli_path or find_chora_cli()
-    return sha256(path.read_bytes())
+    st = path.stat()
+    cache_key = (str(path), st.st_mtime_ns, st.st_size)
+    cached = _BINARY_SHA256_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    digest_hex = sha256(path.read_bytes())
+    _BINARY_SHA256_CACHE[cache_key] = digest_hex
+    return digest_hex
 
 
 def estimate_model_arena_bytes(model: Mapping[str, Any]) -> int:
@@ -357,10 +524,12 @@ def validate_model(
     model: Mapping[str, Any],
     *,
     cli_path: Path | None = None,
+    workspace_root: Path | str | None = None,
+    attempt_id: str | None = None,
 ) -> dict[str, Any]:
     """Pre-flight schema + `< 1 ms` provenance validation for ``chora.model-v1``."""
     schema.check("chora.model-v1", model)
-    preflight = validate_provenance(model)
+    preflight = validate_provenance(model, workspace_root=workspace_root, attempt_id=attempt_id)
     canonical_str = dumps(dict(model))
     model_sha = sha256(canonical_str.encode("utf-8"))
     bin_sha = binary_sha256(cli_path)
@@ -385,6 +554,8 @@ def validate_model(
             "flock_wait_ms": 0.0,
             "min_violating_witness": None,
         }
+        if preflight.quarantine_receipt_path is not None:
+            receipt["quarantine_receipt"] = preflight.quarantine_receipt_path
         schema.check("chora.receipt-v1", receipt)
         return receipt
 
@@ -403,15 +574,40 @@ def run_sweep(
     flock_path: Path | str | None = None,
     fallback_dir: Path | None = None,
     force_lane: str | None = None,
+    workspace_root: Path | str | None = None,
+    attempt_id: str | None = None,
 ) -> dict[str, Any]:
     """Execute ``chora.model-v1`` sweep in C++17 with provenance gate and two-lane Oikos admission."""
     schema.check("chora.model-v1", model)
-    preflight = validate_provenance(model)
+    preflight = validate_provenance(model, workspace_root=workspace_root, attempt_id=attempt_id)
     canonical_str = dumps(dict(model))
 
     # Halt in < 1 ms before launching C++ sweep or acquiring flock if provenance fails!
     if preflight.status != "ok":
-        return validate_model(model)
+        model_sha = sha256(canonical_str.encode("utf-8"))
+        out_sha = sha256(f"{preflight.status}|{model_sha}|{preflight.input_provenance_merkle_root}".encode())
+        halted_receipt: dict[str, Any] = {
+            "schema": "chora.receipt-v1",
+            "status": preflight.status,
+            "model_id": str(model["model_id"]),
+            "chora_binary_sha256": binary_sha256(),
+            "model_sha256": model_sha,
+            "input_provenance_merkle_root": preflight.input_provenance_merkle_root,
+            "master_seed": int((model.get("determinism") or {}).get("master_seed", 0)),
+            "output_sha256": out_sha,
+            "trajectories_executed": 0,
+            "violations_count": 0,
+            "exploratory_assumptions": preflight.exploratory_assumptions,
+            "missing_parameters": preflight.missing_parameters,
+            "rejected_parameters": preflight.rejected_parameters,
+            "lane": "fast",
+            "flock_wait_ms": 0.0,
+            "min_violating_witness": None,
+        }
+        if preflight.quarantine_receipt_path is not None:
+            halted_receipt["quarantine_receipt"] = preflight.quarantine_receipt_path
+        schema.check("chora.receipt-v1", halted_receipt)
+        return halted_receipt
 
     decision = classify_model_lane(model, requested_threads=threads)
     if force_lane in ("fast", "heavy") and decision.lane != "budget_exceeded":
@@ -460,6 +656,28 @@ def run_sweep(
     if receipt.get("min_violating_witness") is not None:
         schema.check("chora.witness-v1", receipt["min_violating_witness"])
     return receipt
+
+
+def run_model_v1(
+    model: Mapping[str, Any],
+    *,
+    threads: int | None = None,
+    flock_path: Path | str | None = None,
+    fallback_dir: Path | None = None,
+    force_lane: str | None = None,
+    workspace_root: Path | str | None = None,
+    attempt_id: str | None = None,
+) -> dict[str, Any]:
+    """Canonical ``chora.model-v1`` sweep entry point with provenance gate and quarantine receipt support."""
+    return run_sweep(
+        model,
+        threads=threads,
+        flock_path=flock_path,
+        fallback_dir=fallback_dir,
+        force_lane=force_lane,
+        workspace_root=workspace_root,
+        attempt_id=attempt_id,
+    )
 
 
 def analyze_csr(
@@ -595,6 +813,7 @@ def spill_compact_response(
             "lane",
             "flock_wait_ms",
             "spill_uri",
+            "quarantine_receipt",
             "viewport_uri",
             "choravp1_sha256",
             "missing_parameters",
@@ -605,9 +824,14 @@ def spill_compact_response(
     return ws.fit(minimal, ("missing_parameters", "rejected_parameters", "viewport_uri"))
 
 
-def validate_model_service(ws: Workspace, model_uri: str | dict[str, Any]) -> str:
+def validate_model_service(
+    ws: Workspace,
+    model_uri: str | dict[str, Any],
+    *,
+    attempt_id: str | None = None,
+) -> str:
     doc = ws.document(model_uri)
-    receipt = validate_model(doc)
+    receipt = validate_model(doc, workspace_root=ws.root, attempt_id=attempt_id)
     receipt["ok"] = True
     receipt["approved"] = receipt["status"] == "verified_envelope"
     return spill_compact_response(ws, receipt, optional_keys=("summary", "min_violating_witness"))
@@ -619,9 +843,17 @@ def run_sweep_service(
     *,
     threads: int | None = None,
     flock_path: Path | str | None = None,
+    attempt_id: str | None = None,
 ) -> str:
     doc = ws.document(model_uri)
-    receipt = run_sweep(doc, threads=threads, flock_path=flock_path, fallback_dir=ws.root / ".chora")
+    receipt = run_sweep(
+        doc,
+        threads=threads,
+        flock_path=flock_path,
+        fallback_dir=ws.root / ".chora",
+        workspace_root=ws.root,
+        attempt_id=attempt_id,
+    )
     receipt["ok"] = True
     receipt["approved"] = receipt["status"] == "verified_envelope"
     if receipt.get("min_violating_witness") is not None:
